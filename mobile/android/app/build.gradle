@@ -15,7 +15,10 @@ android {
         resValue 'string', 'google_client_id', webId
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
-    packaging { resources.excludes += ['META-INF/DEPENDENCIES', 'META-INF/NOTICE*', 'META-INF/LICENSE*'] }
+    packaging {
+        resources.excludes += ['META-INF/INDEX.LIST']
+        resources.merges += ['META-INF/DEPENDENCIES', 'META-INF/NOTICE*', 'META-INF/LICENSE*', 'META-INF/services/**']
+    }
     androidResources { noCompress += ['db'] }
     signingConfigs {
         release {

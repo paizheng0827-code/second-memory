@@ -82,7 +82,7 @@ npm start
 首次运行测试、启动或打包时，会从 `data/` 中的压缩数据和项目自带词表重建本地 SQLite 词典，无需另外下载词典。也可以使用 `npm run dictionary` 单独生成。已有数据库会保留。词典来源和使用条件见 [第三方声明](THIRD_PARTY_NOTICES.txt)。
 
 - `npm run test:desktop` 使用临时用户目录运行 Electron 界面测试，需先准备词典并安装英语（美国）语音。
-- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.12.1/`。首次安装依赖和下载打包组件需要联网。
+- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.12.2/`。首次安装依赖和下载打包组件需要联网。
 - 打包后可双击 `启动 Second Memory.cmd` 启动本地构建。
 
 
