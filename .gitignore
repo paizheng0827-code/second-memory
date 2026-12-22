@@ -1,0 +1,33 @@
+# Local data and tooling
+.local-*/
+.env
+.env.*
+*.local
+*.log
+*.key
+*.pfx
+*.pem
+*.token
+*.db
+*.db-*
+*.sqlite*
+*.exe
+*.blockmap
+node_modules/
+release*/
+dist/
+out/
+tests/*/
+tests/*.png
+tests/*.wav
+tests/*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# The reusable dictionary inputs are compressed in data/.
+ecdict-source.csv
+sat-source.jsonl
+wordnet-source/
+wordnet-source.tar.gz

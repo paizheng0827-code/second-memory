@@ -1,0 +1,23 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}iframe{border:0;width:100%;height:100%}output{position:fixed;right:8px;bottom:8px;background:white;color:#222;font:12px sans-serif;padding:5px;z-index:100}</style></head><body><iframe id="app"></iframe><output>CHECKING</output><script>
+const frame = document.querySelector('#app');
+fetch('../index.html').then(response => response.text()).then(html => { frame.srcdoc = html.replace('<head>', '<head><base href="../">').replace('<script src="app.js">', '<script src="tests/dictionary-mock.js"><\/script><script src="tests/personal-mock.js"><\/script><script src="app.js">'); });
+frame.addEventListener('load', () => setTimeout(async () => {
+  try {
+    const doc = frame.contentDocument, win = frame.contentWindow;
+    const style = doc.createElement('style'); style.textContent = '*, *::before, *::after { animation:none !important;transition:none !important; }'; doc.head.append(style);
+    doc.querySelector('[data-view="dictionary"]').click(); await new Promise(resolve => setTimeout(resolve, 60));
+    doc.querySelector('#dictionaryQuery').value = 'apple'; doc.querySelector('#dictionarySearchForm').requestSubmit(); await new Promise(resolve => setTimeout(resolve, 60));
+    const rows = doc.querySelectorAll('.dictionary-result'); if (rows.length !== 2 || !rows[0].textContent.includes('我的单词')) throw Error('personal and reference results');
+    rows[0].click(); await new Promise(resolve => setTimeout(resolve, 60));
+    const detail = doc.querySelector('#dictionaryDetail').textContent;
+    if (!detail.includes('我的苹果释义') || !detail.includes('n. 苹果') || !detail.includes('orchard apple') || !detail.includes('WordNet')) throw Error('merged data');
+    doc.querySelector('#dictionarySave').click(); if (!JSON.parse(win.localStorage.getItem('sm_saved_ids')).includes('mine-apple')) throw Error('personal save');
+    doc.querySelector('[data-dictionary-level="mine"]').click(); doc.querySelector('#dictionaryQuery').value = 'zorb'; doc.querySelector('#dictionarySearchForm').requestSubmit();
+    if (!doc.querySelector('.dictionary-result')?.textContent.includes('zorb')) throw Error('custom word not in dictionary');
+    doc.querySelector('.dictionary-result').click(); await new Promise(resolve => setTimeout(resolve, 60));
+    if (!doc.querySelector('#dictionaryDetail').textContent.includes('我的自造词')) throw Error('custom detail');
+    if (JSON.parse(win.localStorage.getItem('sm_custom_words')).length !== 2) throw Error('personal data changed');
+    document.querySelector('output').textContent = 'PASS: personal entries, merged fields and saved data';
+  } catch (error) { document.querySelector('output').textContent = 'FAIL: ' + error.message; }
+}, 120));
+</script></body></html>

@@ -1,0 +1,63 @@
+{
+  "name": "second-memory",
+  "version": "1.11.0",
+  "description": "A dreamy SAT vocabulary desktop app",
+  "main": "main.js",
+  "scripts": {
+    "dictionary": "node scripts/prepare-dictionary.js",
+    "prestart": "npm run dictionary",
+    "start": "electron .",
+    "pretest": "npm run dictionary",
+    "test": "node scripts/run-tests.js",
+    "test:desktop": "electron tests/study-desktop.js",
+    "prebuild": "npm run dictionary",
+    "build": "electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "^35.7.5",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.secondmemory.desktop",
+    "productName": "Second Memory",
+    "directories": {
+      "output": "release-1.11.0"
+    },
+    "files": [
+      "index.html",
+      "styles.css",
+      "study.css",
+      "pronunciation.js",
+      "pronunciation.css",
+      "speech-audio.js",
+      "app.js",
+      "study.js",
+      "today.js",
+      "daily-quiz.js",
+      "sat-words.js",
+      "THIRD_PARTY_NOTICES.txt",
+      "capture.html",
+      "capture.css",
+      "capture.js",
+      "lookup.html",
+      "lookup.css",
+      "lookup.js",
+      "main.js",
+      "preload.js"
+    ],
+    "extraResources": [{ "from": "ocr.ps1", "to": "ocr.ps1" }, { "from": "selection-monitor.ps1", "to": "selection-monitor.ps1" }, { "from": "selection-monitor.cs", "to": "selection-monitor.cs" }, { "from": "dictionary-worker.js", "to": "dictionary-worker.js" }, { "from": "dictionary-1.8.db", "to": "dictionary.db" }, { "from": "THIRD_PARTY_NOTICES.txt", "to": "THIRD_PARTY_NOTICES.txt" }],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "allowScripts": {
+    "electron@35.7.5": true,
+    "electron-winstaller@5.4.0": true
+  }
+}

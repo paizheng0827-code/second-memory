@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}iframe{border:0;width:100%;height:100%}output{position:fixed;right:8px;bottom:8px;background:#fff;color:#222;font:12px sans-serif;padding:5px;z-index:100}</style></head><body><iframe id="app"></iframe><output>CHECKING</output><script>
+const frame = document.querySelector('#app');
+fetch('../index.html').then(response => response.text()).then(html => { frame.srcdoc = html.replace('<head>', '<head><base href="../">').replace('<script src="app.js">', '<script src="tests/dictionary-mock.js"><\/script><script src="app.js">'); });
+frame.addEventListener('load', () => setTimeout(async () => {
+  try {
+    const doc = frame.contentDocument, win = frame.contentWindow;
+    const style = doc.createElement('style'); style.textContent = '*, *::before, *::after { animation:none !important;transition:none !important; }'; doc.head.append(style);
+    doc.querySelector('[data-view="dictionary"]').click(); await new Promise(resolve => setTimeout(resolve, 70));
+    if (!doc.querySelector('#dictionaryCount').textContent.includes('770,610') || !doc.querySelector('.dictionary-result')) throw Error('dictionary opening');
+    doc.querySelector('#dictionaryQuery').value = 'apple'; doc.querySelector('#dictionarySearchForm').requestSubmit(); await new Promise(resolve => setTimeout(resolve, 70));
+    doc.querySelector('.dictionary-result').click();
+    if (!doc.querySelector('#dictionaryDetail').textContent.includes('苹果') || !doc.querySelector('#dictionaryDetail').textContent.includes('常用')) throw Error('details or difficulty');
+    doc.querySelector('#dictionarySave').click();
+    const saved = JSON.parse(win.localStorage.getItem('sm_saved_ids') || '[]');
+    if (!saved.includes('dict:123')) throw Error('save dictionary entry');
+    await win.__dictionaryCallback({ requestId: 1, operation: 'query', payload: 'apple' });
+    if (!win.__dictionaryReplies.find(reply => reply.requestId === 1 && reply.value?.found)) throw Error('lookup fallback');
+    document.querySelector('output').textContent = 'PASS: dictionary search, difficulty, detail and save';
+  } catch (error) { document.querySelector('output').textContent = 'FAIL: ' + error.message; }
+}, 120));
+</script></body></html>

@@ -1,0 +1,17 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}iframe{border:0;width:100%;height:100%}output{position:fixed;right:8px;bottom:8px;background:#fff;color:#222;font:12px sans-serif;padding:5px;z-index:100}</style></head><body><iframe id="app"></iframe><output>CHECKING</output><script>
+const frame = document.querySelector('#app');
+fetch('../index.html').then(response => response.text()).then(html => { frame.srcdoc = html.replace('<head>', '<head><base href="../">').replace('<script src="app.js">', '<script src="tests/settings-mock.js"><\/script><script src="app.js">'); });
+frame.addEventListener('load', () => setTimeout(async () => {
+  try {
+    const doc = frame.contentDocument;
+    const style = doc.createElement('style'); style.textContent = '*, *::before, *::after { animation:none !important;transition:none !important; }'; doc.head.append(style);
+    doc.querySelector('[data-view="settings"]').click();
+    if (!doc.querySelector('#screenshotEnabled').checked || doc.querySelector('#selectionEnabled').checked) throw Error('defaults');
+    doc.querySelector('#screenshotEnabled').checked = false; doc.querySelector('#selectionEnabled').checked = true; doc.querySelector('#captureShortcut').value = 'Alt+Shift+W';
+    doc.querySelector('#captureSettingsForm').requestSubmit(); await new Promise(resolve => setTimeout(resolve, 50));
+    if (!doc.querySelector('#startCapture').disabled || !doc.querySelector('#captureShortcutStatus').textContent.includes('选中取词已启用') || doc.querySelector('#captureShortcut').value !== 'Alt+Shift+W') throw Error('save settings');
+    doc.querySelector('.capture-settings').scrollIntoView();
+    document.querySelector('output').textContent = 'PASS: switches, shortcut and save';
+  } catch (error) { document.querySelector('output').textContent = 'FAIL: ' + error.message; }
+}, 100));
+</script></body></html>

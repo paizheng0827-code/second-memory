@@ -1,0 +1,302 @@
+const { app, BrowserWindow, ipcMain, shell, screen, desktopCapturer, globalShortcut, Notification: DesktopNotification } = require('electron');
+const path = require('node:path');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const { execFile, spawn } = require('node:child_process');
+const { Worker } = require('node:worker_threads');
+
+let mainWindow = null;
+let captureWindow = null;
+let lookupWindow = null;
+let captureBusy = false;
+let shortcutRegistered = false;
+let registeredShortcut = null;
+let selectionMonitor = null;
+let selectionState = 'off';
+let selectionError = '';
+const captureDefaults = { screenshotEnabled: true, selectionEnabled: false, shortcut: 'CommandOrControl+Shift+X' };
+let captureSettings = { ...captureDefaults };
+let requestNumber = 0;
+const pendingRequests = new Map();
+let dictionaryWorker = null;
+let dictionaryRequestId = 0;
+const dictionaryPending = new Map();
+
+function createWindow() {
+  const window = new BrowserWindow({ width: 1440, height: 960, minWidth: 900, minHeight: 650, backgroundColor: '#e5ddf4', title: 'Second Memory', autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  mainWindow = window;
+  window.loadFile('index.html');
+  window.webContents.setWindowOpenHandler(({ url }) => { if (url.startsWith('https://platform.openai.com/')) shell.openExternal(url); return { action: 'deny' }; });
+  window.on('closed', () => { if (mainWindow === window) { mainWindow = null; if (captureWindow && !captureWindow.isDestroyed()) captureWindow.close(); if (lookupWindow && !lookupWindow.isDestroyed()) lookupWindow.close(); } });
+}
+app.whenReady().then(async () => {
+  await loadCaptureSettings(); createWindow();
+  if (process.platform === 'win32') {
+    try { updateRegisteredShortcut(captureSettings); } catch { shortcutRegistered = false; }
+    if (captureSettings.selectionEnabled) startSelectionMonitor();
+  }
+});
+app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
+app.on('will-quit', () => { stopSelectionMonitor(); globalShortcut.unregisterAll(); if (dictionaryWorker) dictionaryWorker.terminate(); });
+
+function getDictionaryWorker() {
+  if (dictionaryWorker) return dictionaryWorker;
+  const root = app.isPackaged ? process.resourcesPath : __dirname;
+  const worker = new Worker(path.join(root, 'dictionary-worker.js'), { workerData: { dbPath: path.join(root, app.isPackaged ? 'dictionary.db' : 'dictionary-1.8.db') } });
+  dictionaryWorker = worker;
+  worker.on('message', message => { const pending = dictionaryPending.get(message.id); if (!pending) return; clearTimeout(pending.timer); dictionaryPending.delete(message.id); if (message.error) pending.reject(new Error(message.error)); else pending.resolve(message.value); });
+  const failed = () => { if (dictionaryWorker !== worker) return; dictionaryWorker = null; for (const pending of dictionaryPending.values()) { clearTimeout(pending.timer); pending.reject(new Error('无法打开本地词典，请检查应用文件。')); } dictionaryPending.clear(); };
+  worker.on('error', failed); worker.on('exit', failed);
+  return worker;
+}
+function requestLargeDictionary(operation, payload = {}) {
+  return new Promise((resolve, reject) => {
+    const id = ++dictionaryRequestId;
+    const timer = setTimeout(() => { dictionaryPending.delete(id); reject(new Error('词典查询超时，请缩小查询范围。')); }, 30000);
+    dictionaryPending.set(id, { resolve, reject, timer });
+    try { getDictionaryWorker().postMessage({ id, operation, payload }); }
+    catch { clearTimeout(timer); dictionaryPending.delete(id); reject(new Error('无法启动本地词典。')); }
+  });
+}
+ipcMain.handle('dictionary-search', (event, payload) => { if (event.sender !== mainWindow?.webContents) throw new Error('无效请求。'); return requestLargeDictionary('search', payload); });
+ipcMain.handle('dictionary-exact', (event, query) => { if (event.sender !== mainWindow?.webContents) throw new Error('无效请求。'); return requestLargeDictionary('exact', { query }); });
+ipcMain.handle('dictionary-translations', (event, terms) => {
+  if (event.sender !== mainWindow?.webContents) throw new Error('无效请求。');
+  return requestLargeDictionary('translations', terms);
+});
+
+function validShortcut(value) {
+  if (typeof value !== 'string') return false;
+  const parts = value.split('+'), key = parts.pop(), allowed = ['CommandOrControl', 'Control', 'Alt', 'Shift'];
+  return parts.length > 0 && parts.every(part => allowed.includes(part)) && new Set(parts).size === parts.length && parts.some(part => ['CommandOrControl', 'Control', 'Alt'].includes(part)) && /^(?:[A-Z0-9]|F(?:[1-9]|1[0-2]))$/.test(key);
+}
+
+ipcMain.handle('pronunciation-audio', (event, text) => {
+  if (!event.sender || (event.sender !== mainWindow?.webContents && event.sender !== lookupWindow?.webContents)) {
+    throw new Error('无效的朗读请求。');
+  }
+  return require('./speech-audio.js').renderUSAudio(text);
+});
+async function loadCaptureSettings() {
+  try {
+    const saved = JSON.parse(await fs.readFile(path.join(app.getPath('userData'), 'capture-settings.json'), 'utf8'));
+    captureSettings = { screenshotEnabled: typeof saved.screenshotEnabled === 'boolean' ? saved.screenshotEnabled : true, selectionEnabled: saved.selectionEnabled === true, shortcut: validShortcut(saved.shortcut) ? saved.shortcut : captureDefaults.shortcut };
+  } catch { captureSettings = { ...captureDefaults }; }
+}
+function shortcutAction() {
+  startScreenCapture().then(result => { if (!result.ok && DesktopNotification.isSupported()) new DesktopNotification({ title: '屏幕取词', body: result.message }).show(); });
+}
+function updateRegisteredShortcut(settings) {
+  const wanted = settings.screenshotEnabled ? settings.shortcut : null;
+  if (wanted === registeredShortcut) { shortcutRegistered = Boolean(wanted); return; }
+  const previous = registeredShortcut;
+  if (previous) globalShortcut.unregister(previous);
+  registeredShortcut = null; shortcutRegistered = false;
+  if (wanted) {
+    let ok = false; try { ok = globalShortcut.register(wanted, shortcutAction); } catch { ok = false; }
+    if (!ok) {
+      if (previous) { try { if (globalShortcut.register(previous, shortcutAction)) { registeredShortcut = previous; shortcutRegistered = true; } } catch {} }
+      throw new Error('快捷键已被占用或不可用，请换一个组合。');
+    }
+    registeredShortcut = wanted; shortcutRegistered = true;
+  }
+}
+function captureState() { return { ...captureSettings, shortcutRegistered, selectionState, selectionError, supported: process.platform === 'win32' }; }
+function sendCaptureState() { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('capture-settings-status', captureState()); }
+function stopSelectionMonitor() {
+  const child = selectionMonitor; selectionMonitor = null; selectionState = 'off'; selectionError = '';
+  if (child && !child.killed) child.kill();
+}
+function startSelectionMonitor() {
+  if (selectionMonitor || process.platform !== 'win32') return;
+  selectionState = 'starting'; selectionError = ''; sendCaptureState();
+  const script = app.isPackaged ? path.join(process.resourcesPath, 'selection-monitor.ps1') : path.join(__dirname, 'selection-monitor.ps1');
+  const executable = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  let child;
+  try { child = spawn(executable, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-OwnerPid', String(process.pid)], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); }
+  catch { selectionState = 'error'; selectionError = '选中取词无法启动，请检查 Windows 无障碍组件。'; sendCaptureState(); return; }
+  selectionMonitor = child; let buffer = '';
+  child.stdout.setEncoding('utf8'); child.stdout.on('data', chunk => {
+    if (selectionMonitor !== child || !captureSettings.selectionEnabled) return;
+    buffer += chunk; if (buffer.length > 8192) buffer = '';
+    let newline; while ((newline = buffer.indexOf('\n')) >= 0) {
+      const line = buffer.slice(0, newline).trim(); buffer = buffer.slice(newline + 1);
+      if (line === 'READY') { selectionState = 'running'; sendCaptureState(); continue; }
+      const match = line.match(/^TEXT\|(-?\d+)\|(-?\d+)\|([A-Za-z0-9+/=]+)$/); if (!match || captureBusy) continue;
+      const text = Buffer.from(match[3], 'base64').toString('utf8').trim();
+      if (text.length > 120 || !/^[a-zA-Z]+(?:[-'][a-zA-Z]+)*(?: [a-zA-Z]+(?:[-'][a-zA-Z]+)*)*$/.test(text)) continue;
+      let point = { x: Number(match[1]), y: Number(match[2]) }; if (!Number.isSafeInteger(point.x) || !Number.isSafeInteger(point.y)) continue;
+      try { point = screen.screenToDipPoint(point); } catch {}
+      popupAt({ x: point.x, y: point.y, width: 0, height: 0 }, { text, status: '' });
+    }
+  });
+  child.stderr.on('data', () => {});
+  const failed = () => { if (selectionMonitor !== child) return; selectionMonitor = null; selectionState = 'error'; selectionError = '选中取词已停止，请检查 Windows 无障碍组件并重新保存设置。'; sendCaptureState(); };
+  child.on('error', failed); child.on('exit', failed);
+}
+async function saveCaptureSettings(value) {
+  if (!value || typeof value.screenshotEnabled !== 'boolean' || typeof value.selectionEnabled !== 'boolean' || !validShortcut(value.shortcut)) throw new Error('请选择有效的快捷键组合。');
+  if (process.platform !== 'win32') throw new Error('屏幕取词和选中取词目前支持 Windows。');
+  const next = { screenshotEnabled: value.screenshotEnabled, selectionEnabled: value.selectionEnabled, shortcut: value.shortcut };
+  const previous = captureSettings;
+  updateRegisteredShortcut(next);
+  try { await fs.mkdir(app.getPath('userData'), { recursive: true }); await fs.writeFile(path.join(app.getPath('userData'), 'capture-settings.json'), JSON.stringify(next), 'utf8'); }
+  catch { try { updateRegisteredShortcut(previous); } catch {} throw new Error('设置保存失败，请检查应用的数据目录。'); }
+  captureSettings = next;
+  if (next.selectionEnabled) { if (selectionState === 'error') stopSelectionMonitor(); startSelectionMonitor(); } else stopSelectionMonitor();
+  if (!next.screenshotEnabled && captureWindow && !captureWindow.isDestroyed()) captureWindow.close();
+  sendCaptureState(); return captureState();
+}
+
+function popupAt(bounds, initial = { text: '', status: '正在本机识别英文…' }) {
+  if (lookupWindow && !lookupWindow.isDestroyed()) lookupWindow.close();
+  const area = screen.getDisplayNearestPoint({ x: bounds.x, y: bounds.y }).workArea;
+  const width = Math.min(430, area.width), height = Math.min(600, area.height);
+  const x = Math.max(area.x, Math.min(bounds.x, area.x + area.width - width));
+  const y = Math.max(area.y, Math.min(bounds.y + bounds.height + 10, area.y + area.height - height));
+  const window = new BrowserWindow({ x, y, width, height, minWidth: 350, minHeight: 400, frame: false, resizable: true, alwaysOnTop: true, skipTaskbar: true, backgroundColor: '#f8f3fc', show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  lookupWindow = window;
+  window._lookupInitial = initial;
+  window.loadFile('lookup.html');
+  window.once('ready-to-show', () => window.show());
+  window.on('closed', () => { if (lookupWindow === window) lookupWindow = null; });
+  return window;
+}
+
+async function runLocalOcr(image) {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'second-memory-ocr-'));
+  const imagePath = path.join(directory, 'selection.png');
+  try {
+    await fs.writeFile(imagePath, image.toPNG());
+    const script = app.isPackaged ? path.join(process.resourcesPath, 'ocr.ps1') : path.join(__dirname, 'ocr.ps1');
+    return await new Promise((resolve, reject) => {
+      const executable = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+      execFile(executable, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-ImagePath', imagePath], { windowsHide: true, timeout: 20000, maxBuffer: 1024 * 1024, encoding: 'utf8' }, (error, stdout, stderr) => {
+        if (error) return reject(new Error(stderr.includes('OCR_LANGUAGE_UNAVAILABLE') ? '请先在 Windows 设置中安装英语文字识别语言包。' : '本机文字识别失败，请检查 Windows 英语 OCR 组件。'));
+        resolve(stdout.trim());
+      });
+    });
+  } finally {
+    await fs.unlink(imagePath).catch(() => {});
+    await fs.rmdir(directory).catch(() => {});
+  }
+}
+
+async function startScreenCapture() {
+  if (process.platform !== 'win32') return { ok: false, message: '屏幕取词目前支持 Windows。' };
+  if (!captureSettings.screenshotEnabled) return { ok: false, message: '请先在设置中开启截图取词。' };
+  if (captureBusy) return { ok: false, message: '请先完成或取消当前框选。' };
+  captureBusy = true;
+  try {
+    const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+    const displays = screen.getAllDisplays();
+    const maxWidth = Math.max(...displays.map(d => Math.ceil(d.bounds.width * d.scaleFactor)));
+    const maxHeight = Math.max(...displays.map(d => Math.ceil(d.bounds.height * d.scaleFactor)));
+    const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: maxWidth, height: maxHeight }, fetchWindowIcons: false });
+    const source = sources.find(item => item.display_id === String(display.id)) || (sources.length === 1 ? sources[0] : null);
+    if (!source || source.thumbnail.isEmpty()) throw new Error('无法读取当前屏幕，请检查系统的屏幕录制权限。');
+    const screenshot = source.thumbnail; const bounds = display.bounds;
+    const overlay = new BrowserWindow({ ...bounds, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, movable: false, alwaysOnTop: true, skipTaskbar: true, hasShadow: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+    captureWindow = overlay;
+    overlay.loadFile('capture.html');
+    overlay.once('ready-to-show', () => { overlay.show(); overlay.focus(); });
+    overlay.on('closed', () => { if (captureWindow === overlay) { captureWindow = null; captureBusy = false; } });
+    overlay.webContents.once('did-finish-load', () => overlay.webContents.send('capture-ready'));
+    overlay._captureImage = screenshot;
+    overlay._displayBounds = bounds;
+    return { ok: true };
+  } catch (error) { captureBusy = false; return { ok: false, message: error.message || '无法开始屏幕框选。' }; }
+}
+
+ipcMain.handle('capture-start', async event => event.sender === mainWindow?.webContents ? startScreenCapture() : { ok: false, message: '无法启动屏幕取词。' });
+ipcMain.handle('capture-shortcut-status', event => event.sender === mainWindow?.webContents && shortcutRegistered);
+ipcMain.handle('capture-settings-get', event => { if (event.sender !== mainWindow?.webContents) throw new Error('无效请求。'); return captureState(); });
+ipcMain.handle('capture-settings-save', (event, settings) => { if (event.sender !== mainWindow?.webContents) throw new Error('无效请求。'); return saveCaptureSettings(settings); });
+ipcMain.on('capture-cancel', event => { if (captureWindow && event.sender === captureWindow.webContents) captureWindow.close(); });
+ipcMain.on('capture-selection', async (event, rectangle) => {
+  if (!captureWindow || event.sender !== captureWindow.webContents) return;
+  const overlay = captureWindow; const bounds = overlay._displayBounds; const image = overlay._captureImage;
+  const values = ['x', 'y', 'width', 'height'].map(key => Number(rectangle?.[key]));
+  if (values.some(value => !Number.isFinite(value)) || values[2] < 6 || values[3] < 6) { overlay.close(); return; }
+  const [left, top, width, height] = values;
+  const size = image.getSize();
+  const x1 = Math.max(0, Math.min(size.width - 1, Math.floor(left * size.width / bounds.width)));
+  const y1 = Math.max(0, Math.min(size.height - 1, Math.floor(top * size.height / bounds.height)));
+  const x2 = Math.max(x1 + 1, Math.min(size.width, Math.ceil((left + width) * size.width / bounds.width)));
+  const y2 = Math.max(y1 + 1, Math.min(size.height, Math.ceil((top + height) * size.height / bounds.height)));
+  let crop = image.crop({ x: x1, y: y1, width: x2 - x1, height: y2 - y1 });
+  if (x2 - x1 < 1200 && y2 - y1 < 2000) crop = crop.resize({ width: Math.min(2400, (x2 - x1) * 2), quality: 'best' });
+  overlay.close();
+  const popup = popupAt({ x: Math.round(bounds.x + left), y: Math.round(bounds.y + top), width, height });
+  try {
+    const text = await runLocalOcr(crop);
+    popup._lookupInitial = { text, status: text ? '' : '没有识别到文字，可以直接输入英文单词或词组。' };
+  } catch (error) { popup._lookupInitial = { text: '', status: error.message }; }
+  if (!popup.isDestroyed() && lookupWindow === popup) popup.webContents.send('lookup-ocr-result', popup._lookupInitial);
+});
+
+function requestDictionary(operation, payload) {
+  if (!mainWindow || mainWindow.isDestroyed()) return Promise.reject(new Error('请先打开 Second Memory 主窗口。'));
+  return new Promise((resolve, reject) => {
+    const requestId = ++requestNumber;
+    const timer = setTimeout(() => { pendingRequests.delete(requestId); reject(new Error('词库暂时没有响应，请重试。')); }, 10000);
+    pendingRequests.set(requestId, { resolve, reject, timer });
+    mainWindow.webContents.send('dictionary-request', { requestId, operation, payload });
+  });
+}
+ipcMain.handle('lookup-initial', event => event.sender === lookupWindow?.webContents ? lookupWindow._lookupInitial : { text: '', status: '' });
+ipcMain.handle('lookup-query', (event, term) => { if (event.sender !== lookupWindow?.webContents) throw new Error('无效请求。'); return requestDictionary('query', term); });
+ipcMain.handle('lookup-save', (event, payload) => { if (event.sender !== lookupWindow?.webContents) throw new Error('无效请求。'); return requestDictionary('save', payload); });
+ipcMain.on('lookup-close', event => { if (lookupWindow && event.sender === lookupWindow.webContents) lookupWindow.close(); });
+ipcMain.on('dictionary-reply', (event, response) => {
+  if (event.sender !== mainWindow?.webContents) return;
+  const pending = pendingRequests.get(response?.requestId); if (!pending) return;
+  clearTimeout(pending.timer); pendingRequests.delete(response.requestId);
+  if (response.error) pending.reject(new Error(response.error)); else pending.resolve(response.value);
+});
+
+ipcMain.handle('ask-ai', async (_event, { key, question, word }) => {
+  if (typeof key !== 'string' || typeof question !== 'string' || !key.trim() || !question.trim()) throw new Error('请输入 API 密钥和问题。');
+  const response = await fetch('https://api.openai.com/v1/responses', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key.trim()}` },
+    body: JSON.stringify({ model: 'gpt-6.3-astra', instructions: '你是一位耐心、准确的 SAT 英语词汇老师。用中文简洁回答问题，需要时提供英文例句。', input: `当前学习单词：${String(word).slice(0, 100)}。\n学生的问题：${question.slice(0, 5000)}` })
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error?.message || `请求失败 (${response.status})`);
+  return (data.output || []).flatMap(item => item.content || []).filter(item => item.type === 'output_text').map(item => item.text).join('\n') || '没有收到文本回复，请重试。';
+});
+
+const wordFields = ['partOfSpeech', 'phonetic', 'meaning', 'root', 'hook', 'synonyms', 'antonyms', 'forms', 'phrases', 'example', 'translation'];
+const wordSchema = {
+  type: 'object', additionalProperties: false, required: wordFields,
+  properties: Object.fromEntries(wordFields.map(field => [field, ['synonyms', 'antonyms'].includes(field)
+    ? { type: 'array', items: { type: 'string' } }
+    : { type: 'string' }]))
+};
+
+ipcMain.handle('generate-word', async (_event, { key, word }) => {
+  if (typeof key !== 'string' || !key.trim()) throw new Error('请先输入 OpenAI API 密钥。');
+  if (typeof word !== 'string' || !/^[a-zA-Z]+(?:[-'][a-zA-Z]+)*$/.test(word) || word.length > 80) throw new Error('请输入一个英文单词。');
+  const response = await fetch('https://api.openai.com/v1/responses', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key.trim()}` },
+    signal: AbortSignal.timeout(60000),
+    body: JSON.stringify({
+      model: 'gpt-6.3-astra',
+      instructions: '你是严谨的 SAT 英语词典编辑。为给定英文单词填写词条，中文解释简明准确。包含常见词性、国际音标、主要中文释义、词源或词根词缀、记忆提示、英文同义词和反义词、动词时态或其他词形变化、英文常用短语、英文例句和例句中文翻译。不要编造词源或反义词：不确定时明确写“暂无可靠信息”，没有常见同义词或反义词时返回空数组。不要把普通名词的复数误称为时态。',
+      input: word,
+      text: { format: { type: 'json_schema', name: 'vocabulary_entry', strict: true, schema: wordSchema } }
+    })
+  });
+  let data;
+  try { data = await response.json(); } catch { throw new Error('AI 返回的数据无法读取，请重试。'); }
+  if (!response.ok) throw new Error(data.error?.message || `请求失败 (${response.status})`);
+  const text = (data.output || []).flatMap(item => item.content || []).filter(item => item.type === 'output_text').map(item => item.text).join('');
+  let entry;
+  try { entry = JSON.parse(text); } catch { throw new Error('AI 未返回完整词条，请重试。'); }
+  if (!entry || wordFields.some(field => ['synonyms', 'antonyms'].includes(field)
+    ? !Array.isArray(entry[field]) || entry[field].some(item => typeof item !== 'string')
+    : typeof entry[field] !== 'string' || !entry[field].trim())) throw new Error('AI 返回的词条不完整，请重试。');
+  return Object.fromEntries(wordFields.map(field => [field, entry[field]]));
+});

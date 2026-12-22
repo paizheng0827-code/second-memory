@@ -1,0 +1,16 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}iframe{border:0;width:100%;height:100%}output{position:fixed;right:8px;bottom:8px;background:white;color:#222;font:13px sans-serif;padding:5px}</style></head>
+<body><iframe id="frame" src="../capture.html"></iframe><output>CHECKING</output><script>
+document.querySelector('#frame').addEventListener('load', event => {
+  try {
+    const frame = event.currentTarget, doc = frame.contentDocument, win = frame.contentWindow; let result;
+    win.desktop = { selectCapture: rect => { result = rect; }, cancelCapture() {} };
+    doc.dispatchEvent(new win.PointerEvent('pointerdown', { button: 0, clientX: 20, clientY: 30 }));
+    doc.dispatchEvent(new win.PointerEvent('pointermove', { clientX: 220, clientY: 90 }));
+    const box = doc.querySelector('#selection').getBoundingClientRect();
+    if (box.width !== 200 || box.height !== 60) throw Error('selection box geometry');
+    doc.dispatchEvent(new win.PointerEvent('pointerup', { clientX: 220, clientY: 90 }));
+    if (!result || result.x !== 20 || result.y !== 30 || result.width !== 200 || result.height !== 60) throw Error('selection coordinates');
+    document.querySelector('output').textContent = 'PASS: capture box and coordinates';
+  } catch (error) { document.querySelector('output').textContent = 'FAIL: ' + error.message; }
+});
+</script></body></html>

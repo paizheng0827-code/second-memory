@@ -1,0 +1,34 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}iframe{border:0;width:100%;height:100%}output{position:fixed;right:8px;bottom:8px;background:#fff;color:#222;font:12px sans-serif;padding:4px;z-index:100}</style></head>
+<body><iframe id="app"></iframe><output id="result">CHECKING</output><script>
+fetch('../index.html').then(response => response.text()).then(html => {
+  document.querySelector('#app').srcdoc = html.replace('<head>', '<head><base href="../">').replace('<script src="app.js">', '<script src="tests/quiz-fixture.js"><\/script><script src="app.js">');
+});
+document.querySelector('#app').addEventListener('load', event => {
+  try {
+    const frame = event.currentTarget, doc = frame.contentDocument, win = frame.contentWindow;
+    const style = doc.createElement('style'); style.textContent = '*, *::before, *::after { animation: none !important; transition: none !important; }'; doc.head.append(style);
+    const click = selector => { const item = doc.querySelector(selector); if (!item) throw Error('missing ' + selector); item.click(); };
+    const shown = selector => !doc.querySelector(selector).hidden;
+    const seed = { lucid: '清晰的，易懂的；神志清醒的', ephemeral:'短暂的，转瞬即逝的', candid:'坦率的，直言不讳的；抓拍的', mitigate:'减轻，缓和', resilient:'有韧性的；能迅速恢复的' };
+    const answerFor = word => seed[word] || win.SAT_WORDS.find(item => item.word === word)?.senses[0].meaning;
+    if (doc.querySelectorAll('.study-row').length !== 5) throw Error('personal daily list');
+    doc.querySelector('#quizOptionCount').value = '8'; doc.querySelector('#quizQuestionCount').value = '5'; click('#startQuiz');
+    if (!shown('#quizPlay') || doc.querySelectorAll('.quiz-option').length !== 8) throw Error('quiz start');
+    let word = doc.querySelector('#quizWord').textContent, right = answerFor(word);
+    if (!seed[word]) throw Error('word outside personal list');
+    let options = [...doc.querySelectorAll('.quiz-option')]; let wrong = options.find(option => option.querySelector('b').textContent !== right);
+    wrong.click(); if (!doc.querySelector('.quiz-option.incorrect') || !doc.querySelector('.quiz-option.correct') || !shown('#nextQuiz')) throw Error('incorrect feedback');
+    const firstSchedule = JSON.parse(win.localStorage.getItem('sm_schedule')); if (!Object.values(firstSchedule).some(value => value > Date.now() && value < Date.now() + 65000)) throw Error('wrong answer schedule');
+    click('#nextQuiz'); word = doc.querySelector('#quizWord').textContent; right = answerFor(word);
+    options = [...doc.querySelectorAll('.quiz-option')]; const correct = options.find(option => option.querySelector('b').textContent === right); if (!correct) throw Error('answer missing');
+    correct.click(); if (!doc.querySelector('#quizFeedback').textContent.includes('答对')) throw Error('correct feedback');
+    const tomorrow = new Date(); tomorrow.setHours(24, 0, 0, 0);
+    const nextSchedule = JSON.parse(win.localStorage.getItem('sm_schedule')); if (nextSchedule[word] !== tomorrow.getTime()) throw Error('correct answer schedule');
+    click('#nextQuiz'); click('#skipQuiz'); click('#skipQuiz'); click('#skipQuiz');
+    if (!shown('#quizResult') || !doc.querySelector('#quizSummary').textContent.includes('答对 1') || !doc.querySelector('#quizSummary').textContent.includes('答错 1') || !doc.querySelector('#quizSummary').textContent.includes('跳过 3')) throw Error('incorrect summary');
+    click('#retryMistakes'); if (!shown('#quizPlay') || doc.querySelectorAll('.quiz-option').length !== 8) throw Error('retry');
+    doc.querySelector('.quiz-panel').scrollIntoView();
+    document.querySelector('#result').textContent = 'PASS: daily scope, 8 options, grading, scheduling, skip and retry';
+  } catch (error) { document.querySelector('#result').textContent = 'FAIL: ' + error.message; }
+});
+</script></body></html>

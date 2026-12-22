@@ -1,0 +1,15 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><link rel="stylesheet" href="../styles.css"></head>
+<body><main style="width: 700px; margin:40px auto">
+<article class="word-card"><div class="word-hero"><div><div class="word-title-line"><h2>ephemeral</h2><button class="pronounce">◖</button></div><p class="phonetic">/ɪˈfemərəl/ · adjective</p><p class="memory-hook">一朵短暂的花。</p></div><div class="meaning-orbit"><span>clear</span></div></div></article>
+<article class="word-card"><div class="word-hero"><div><div class="word-title-line"><h2>pneumonoultramicroscopicsilicovolcanoconiosis</h2><button class="pronounce">◖</button></div><p class="phonetic">/example/ · noun</p></div><div class="meaning-orbit"><span>clear</span></div></div></article>
+<pre id="result">checking</pre></main>
+<script>
+const cards = [...document.querySelectorAll('.word-card')];
+const failures = cards.flatMap((card, i) => {
+  const title = card.querySelector('h2').getBoundingClientRect();
+  const phonetic = card.querySelector('.phonetic').getBoundingClientRect();
+  const cardBox = card.getBoundingClientRect();
+  return [title.bottom > phonetic.top && `card ${i + 1}: title overlaps phonetic`, title.left < cardBox.left || title.right > cardBox.right ? `card ${i + 1}: title exceeds card` : false].filter(Boolean);
+});
+document.querySelector('#result').textContent = failures.length ? failures.join('; ') : 'PASS: title and phonetic do not overlap; long word stays inside the card.';
+</script></body></html>

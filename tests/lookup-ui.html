@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;display:grid;place-items:center;background:#dcd6e8}iframe{width:430px;height:600px;border:0;border-radius:16px;box-shadow:0 10px 40px #34263d66}output{position:fixed;right:8px;bottom:8px;background:white;color:#222;font:13px sans-serif;padding:5px}</style></head>
+<body><iframe id="frame"></iframe><output>CHECKING</output><script>
+const frame = document.querySelector('#frame');
+fetch('../lookup.html').then(response => response.text()).then(html => {
+  frame.srcdoc = html.replace('<head>', '<head><base href="../">').replace('<script src="lookup.js">', '<script src="tests/lookup-mock.js"><\/script><script src="lookup.js">');
+});
+frame.addEventListener('load', () => setTimeout(async () => {
+  try {
+    const doc = frame.contentDocument, win = frame.contentWindow;
+    if (doc.querySelector('#result').hidden || !doc.querySelector('#meaning').value.includes('药房') || !doc.querySelector('#meaning').readOnly) throw Error('known word display');
+    doc.querySelector('#save').click(); await new Promise(resolve => setTimeout(resolve, 50));
+    if (win.__savedLookup.length !== 1 || !doc.querySelector('#status').textContent.includes('已加入')) throw Error('save known word');
+    const input = doc.querySelector('#term'); input.value = 'new phrase'; input.dispatchEvent(new win.Event('input', { bubbles: true }));
+    doc.querySelector('#search').requestSubmit(); await new Promise(resolve => setTimeout(resolve, 50));
+    if (doc.querySelector('#result').hidden || doc.querySelector('#meaning').readOnly) throw Error('unknown phrase display');
+    doc.querySelector('#meaning').value = '新的短语'; doc.querySelector('#save').click(); await new Promise(resolve => setTimeout(resolve, 50));
+    if (win.__savedLookup.length !== 2 || win.__savedLookup[1].meaning !== '新的短语') throw Error('save unknown phrase');
+    input.value = 'trienniall'; input.dispatchEvent(new win.Event('input', { bubbles: true })); doc.querySelector('#search').requestSubmit(); await new Promise(resolve => setTimeout(resolve, 50));
+    if (doc.querySelector('#suggestions').hidden || doc.querySelector('#suggestionList button')?.textContent !== 'triennial' || win.__savedLookup.length !== 2) throw Error('spelling suggestion');
+    doc.querySelector('#suggestionList button').click(); await new Promise(resolve => setTimeout(resolve, 50));
+    if (doc.querySelector('#term').value !== 'triennial' || !doc.querySelector('#meaning').value.includes('三年')) throw Error('suggestion lookup');
+    input.value = 'trienniall'; input.dispatchEvent(new win.Event('input', { bubbles: true })); doc.querySelector('#search').requestSubmit();
+    document.querySelector('output').textContent = 'PASS: recognition, lookup, known and unknown saving';
+  } catch (error) { document.querySelector('output').textContent = 'FAIL: ' + error.message; }
+}, 100));
+</script></body></html>

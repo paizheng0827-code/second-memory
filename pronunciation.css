@@ -1,0 +1,34 @@
+.spoken-line { display: flex; align-items: center; min-width: 0; max-width: 100%; gap: 7px; }
+.spoken-line > :first-child { min-width: 0; overflow-wrap: anywhere; }
+button.speech-btn, .study-en button.speech-btn {
+  --size: 26px;
+  display: inline-grid; place-items: center; align-self: center;
+  box-sizing: border-box; flex: 0 0 var(--size);
+  width: var(--size); height: var(--size); padding: 0; margin: 0;
+  border-radius: 50%; background: var(--mint, #eee4f8); color: var(--leaf, #705699);
+  border: 1px solid transparent; transform: none; vertical-align: middle; cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.speech-btn svg { pointer-events: none; width: 62%; height: 62%; }
+.speech-btn:focus-visible { outline: 2px solid var(--leaf, #705699); outline-offset: 3px; }
+button.speech-btn:enabled:hover, button.speech-btn.speaking, .study-en button.speech-btn:enabled:hover, .study-en button.speech-btn.speaking {
+  color: white; background: var(--leaf, #705699);
+}
+button.speech-btn:disabled { opacity: .5; cursor: default; }
+#wordPronounce, #soundButton { --size: 37px; }
+#wordPronounce { align-self: flex-start; margin-top: clamp(8px, 1.5vw, 23px); }
+#soundButton { background: var(--paper); border-color: var(--line); }
+#soundButton:enabled:hover, #soundButton.speaking { background: var(--leaf); }
+.dictionary-result { cursor: pointer; }
+.dictionary-headword { color: inherit; text-align: left; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.dictionary-result .spoken-line { align-items: flex-start; }
+.dictionary-result .speech-btn { --size: 24px; }
+.dictionary-result.selected .speech-btn:not(:hover):not(.speaking) { background: var(--paper); }
+.quiz-panel .spoken-line .speech-btn, .dictionary-detail-head .speech-btn, #libraryWordDialog .speech-btn { --size: 32px; }
+.spoken-option { display: grid; position: relative; min-width: 0; }
+.spoken-option .quiz-option { width: 100%; padding-right: 44px; }
+.spoken-option .speech-btn { position: absolute; right: 11px; top: 11px; }
+.speech-note { color: var(--leaf); font-size: 13px; }
+#wordPreview .spoken-line { margin: 12px 0 24px; }
+#wordPreview .spoken-line h3 { margin: 0; }
+.result-head .spoken-line { flex: 0 1 auto; }

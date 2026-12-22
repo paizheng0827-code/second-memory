@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1d3b31" />
+    <title>Second Memory · SAT 单词</title>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'; connect-src 'none'" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="study.css" />
+    <link rel="stylesheet" href="pronunciation.css" />
+  </head>
+  <body>
+    <div class="grain"></div>
+    <main class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#learn" aria-label="Second Memory 首页">
+          <span class="brand-mark"><i></i><i></i><i></i></span>
+          <span>SECOND<br /><em>MEMORY</em></span>
+        </a>
+
+        <nav class="nav" aria-label="主导航">
+          <button class="nav-link active" data-view="learn"><span>◉</span> 今日学习 <b id="reviewBadge">0</b></button>
+          <button class="nav-link" data-view="plan"><span>◷</span> 计划</button>
+          <button class="nav-link" data-view="dictionary"><span>▤</span> 大词典</button>
+          <button class="nav-link" data-view="library"><span>⌕</span> 我的词库</button>
+          <button class="nav-link" data-view="add"><span>＋</span> 添加单词</button>
+          <button class="nav-link" data-view="chat"><span>✦</span> 问问 AI</button>
+          <button class="nav-link" data-view="settings"><span>⚙</span> 设置</button>
+        </nav>
+
+        <section class="streak-box" aria-label="学习连续天数">
+          <p><span class="tiny-dot"></span> KEEP THE FLAME</p>
+          <strong id="streakCount">00</strong><span class="day-label"> DAYS</span>
+          <div class="flames" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <small>今天也把一个词钉进脑海。</small>
+        </section>
+
+        <button class="reminder-mini" id="openReminder"><span>◷</span><span><small>STUDY PING</small><b id="reminderState">设置提醒</b></span></button>
+        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.11 / 本地保存</p>
+      </aside>
+
+      <section class="content">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow" id="pageKicker">DAILY DOSE / 03 DEC 2026</p>
+            <h1 id="pageTitle">让单词，<span>长在脑海里。</span></h1>
+          </div>
+          <div class="top-actions">
+            <button type="button" class="icon-button" id="soundButton" data-speak-target="wordName" aria-label="播放美式发音"></button>
+            <button class="profile" aria-label="个人资料">Z<span>z</span></button>
+          </div>
+        </header>
+
+        <section class="view" id="planView">
+          <div class="plan-panel study-panel">
+            <p class="eyebrow">DAILY GOAL / 学习计划</p>
+            <div class="plan-title"><label for="dailyGoal">每天学习多少个词？</label><strong><output id="goalValue" for="dailyGoal">12</output> 个 / 天</strong></div>
+            <input type="range" id="dailyGoal" min="1" max="100" step="1" value="12">
+            <div class="slider-scale"><span>1 个</span><span>100 个</span></div>
+            <p class="plan-note">拖动即可保存。每天先安排到期复习，再从「我的词库」补入新词。调低目标时，今天练过的词会保留。</p>
+            <div class="plan-breakdown">
+              <div><strong id="planReview">0</strong><span>今日复习</span></div>
+              <div><strong id="planNew">0</strong><span>今日新词</span></div>
+              <div><strong id="planDone">0</strong><span>已经完成</span></div>
+            </div>
+            <p id="planNote" class="plan-note" role="status"></p>
+            <div class="plan-actions"><button class="primary-button" data-go="learn">进入今日学习 →</button><button class="quiz-secondary" data-go="dictionary">去大词典选词</button></div>
+          </div>
+        </section>
+
+        <section class="view active" id="learnView">
+          <div class="progress-row">
+            <div><span>TODAY'S MISSION</span><b id="missionText"></b></div>
+            <div class="progress-track"><i id="missionProgress"></i></div>
+            <div class="study-jumps"><button class="text-button" data-go="plan" id="planShortcut">调整计划</button><button class="text-button" data-jump="dailyListPanel">单词表 ↓</button><button class="text-button" data-jump="dailyQuiz">测试 ↓</button></div>
+          </div>
+          <section id="studyNotice" class="study-panel" hidden>
+            <p class="eyebrow" id="noticeLabel"></p><h2 id="noticeTitle"></h2><p id="noticeText"></p>
+            <div class="plan-actions"><button class="primary-button" id="noticeAction"></button><button class="quiz-secondary" id="noticeExtra"></button></div>
+          </section>
+          <article class="word-card" id="wordCard">
+            <div class="card-topline">
+              <div class="card-index-group"><span class="card-index" id="wordIndex"></span><span id="cardStars"></span></div>
+              <button class="save-button" id="saveWord"><span>♧</span> 保存这个词</button>
+            </div>
+            <div class="word-hero">
+              <div>
+                <div class="word-title-line"><h2 id="wordName">lucid</h2><button type="button" class="pronounce" id="wordPronounce" data-speak-target="wordName" aria-label="播放美式发音"></button></div>
+                <p class="phonetic" id="wordPhonetic">/ˈluːsɪd/ <span>·</span> <em>adjective</em></p>
+                <div id="wordDifficulty" class="word-difficulty" aria-label="单词难度"></div>
+                <p class="memory-hook" id="memoryHook">像一束光穿过晨雾：清楚、明亮、毫不含糊。</p>
+              </div>
+              <div class="meaning-orbit" aria-hidden="true"><span>✦</span><i></i><i></i><i></i></div>
+            </div>
+            <button class="reveal-button" id="revealButton"><span>按住空格</span> 或点击，揭开单词的全部记忆 <b>↓</b></button>
+            <div class="word-details" id="wordDetails">
+              <div class="meaning-grid">
+                <div><label>核心词意</label><p id="wordMeaning">清晰的，易懂的；神志清醒的</p></div>
+                <div><label>词根 · 前后缀</label><p id="wordRoot">luc / light（光）+ -id（具有…性质）</p></div>
+                <div><label>近义词（视语境）</label><p class="tag-list" id="wordSynonyms"></p></div>
+                <div><label>反义词（视语境）</label><p class="tag-list warm" id="wordAntonyms"></p></div>
+              </div>
+              <div class="detail-row">
+                <div><label>时态 · 词形变化</label><p id="wordForms">lucidly <span>adv.</span>　lucidity <span>n.</span></p></div>
+                <div><label>常用短语</label><p id="wordPhrases">a lucid explanation · lucid dream</p></div>
+              </div>
+              <div id="wordEnglishSection" class="word-english" hidden><label>英文释义</label><p id="wordEnglish"></p></div>
+              <blockquote id="wordExample">“Her lucid explanation turned a difficult idea into something everyone could grasp.” <small>她清晰的解释让每个人都理解了这个难题。</small></blockquote>
+            </div>
+          </article>
+
+          <section class="recall-panel" id="recallPanel">
+            <div><span class="eyebrow">ACTIVE RECALL</span><h3>现在，你想起它了吗？</h3></div>
+            <div class="recall-actions">
+              <button class="answer-button again" id="againButton"><b>还不熟</b><small>1 min 后再见</small></button>
+              <button class="answer-button good" id="goodButton"><b>记住了</b><small>明天来复习</small></button>
+              <button class="answer-button easy" id="easyButton"><b>太简单</b><small>4 天后再见</small></button>
+            </div>
+          </section>
+
+          <section class="study-panel" id="dailyListPanel" aria-labelledby="listTitle">
+            <div class="list-heading"><div><p class="eyebrow">WORD LIST / TODAY</p><h3 id="listTitle">今日单词表</h3></div><p id="listBreakdown"></p></div>
+            <div class="list-tools">
+              <button id="toggleEnglish" aria-pressed="false">隐藏英文</button>
+              <button id="toggleChinese" aria-pressed="false">隐藏中文</button>
+              <button id="shuffleList">⇄　打乱顺序</button>
+              <button id="sortList">A–Z　字典序</button>
+            </div>
+            <div id="dailyList"></div>
+          </section>
+
+          <section id="dailyQuiz" class="quiz-panel" aria-labelledby="quizHeading">
+            <div class="quiz-heading"><div><p class="eyebrow">DAILY QUIZ / 今日单词表</p><h3 id="quizHeading">今日测试</h3></div><span class="quiz-spark" aria-hidden="true">✽</span></div>
+            <div id="quizSetup">
+              <div class="quiz-modes" aria-label="测试方式">
+                <button data-quiz-mode="meaning" aria-pressed="true">词义测试</button>
+                <button data-quiz-mode="relation" aria-pressed="false">同 / 反义词测试</button>
+              </div>
+              <p id="quizInstructions"></p>
+              <div class="quiz-setup">
+                <label id="optionLabel">每题选项<select id="quizOptionCount"><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+                <label>题目数量<select id="quizQuestionCount"><option value="all">今日全部</option><option>5</option><option>10</option><option>20</option></select></label>
+                <button class="primary-button" id="startQuiz" type="button">开始测试 →</button>
+              </div>
+              <p id="quizSetupStatus" role="status"></p>
+            </div>
+            <div id="quizPlay" hidden>
+              <div class="quiz-progress"><span id="quizProgress"></span><button type="button" id="quitQuiz">结束并查看总结</button></div>
+              <p class="quiz-prompt" id="quizPrompt"></p><div class="spoken-line"><h4 id="quizWord"></h4><button type="button" data-speak-target="quizWord" aria-label="播放美式发音"></button></div><p id="quizWordPos" class="quiz-pos"></p>
+              <div id="quizOptions" class="quiz-options"></div><div id="quizFeedback" class="quiz-feedback" role="status" aria-live="polite"></div>
+              <div class="quiz-actions"><button type="button" id="skipQuiz" class="quiz-secondary">先跳过</button><button type="button" id="confirmQuiz" class="primary-button" hidden>确认答案</button><button type="button" id="nextQuiz" class="primary-button" hidden>下一题 →</button></div>
+            </div>
+            <div id="quizResult" class="quiz-result" hidden>
+              <p class="eyebrow">ROUND COMPLETE</p><h4 id="quizResultTitle">本轮总结</h4><p id="quizSummary"></p>
+              <div id="quizReview"></div>
+              <div class="quiz-actions"><button type="button" id="retryMistakes" class="quiz-secondary">重练错词</button><button type="button" id="resetQuiz" class="primary-button">再来一轮 →</button></div>
+            </div>
+          </section>
+        </section>
+
+        <section class="view" id="dictionaryView">
+          <div class="dictionary-heading"><p class="eyebrow">THE WORD UNIVERSE / 离线大词典</p><h2>每一个词，都有自己的星球。</h2><p id="dictionaryCount">正在打开词典…</p></div>
+          <form id="dictionarySearchForm" class="dictionary-search"><label class="sr-only" for="dictionaryQuery">输入英文前缀或中文释义</label><input id="dictionaryQuery" maxlength="120" placeholder="输入英文单词、前缀或中文释义…" autocomplete="off"><button class="primary-button" type="submit">查一查 ⌕</button></form>
+          <div class="dictionary-filters" aria-label="按难度筛选"><button type="button" class="active" data-dictionary-level="all" aria-pressed="true">全部</button><button type="button" data-dictionary-level="mine" aria-pressed="false">我的单词</button><button type="button" data-dictionary-level="common" aria-pressed="false">常用</button><button type="button" data-dictionary-level="uncommon" aria-pressed="false">少见</button><button type="button" data-dictionary-level="rare" aria-pressed="false">罕见</button><button type="button" data-dictionary-level="sat" aria-pressed="false">SAT</button><button type="button" data-dictionary-level="unranked" aria-pressed="false">绝无仅有 *</button></div>
+          <p class="dictionary-explanation">按词频排名估计：常用 ≤ 5,000，少见 5,001–20,000，罕见 20,001 以后；SAT 可与其他标签重叠。*“绝无仅有”表示原词频资料未收录，<strong>不代表已证实极其罕见</strong>。</p>
+          <div class="dictionary-workspace"><div class="dictionary-list-panel"><p id="dictionaryStatus" role="status">输入词语查询，或选择标签浏览。</p><div id="dictionarySuggestions" class="dictionary-suggestions"></div><div id="dictionaryResults" class="dictionary-results"></div><div class="library-pagination"><button id="dictionaryPrev" type="button">← 上一页</button><span id="dictionaryPage">第 1 页</span><button id="dictionaryNext" type="button">下一页 →</button></div></div>
+            <section class="dictionary-detail" id="dictionaryDetail" aria-live="polite"><p class="dictionary-empty">☁<br>点选左边的词，<br>打开它的小宇宙。</p></section></div>
+        </section>
+
+        <section class="view" id="libraryView">
+          <div class="library-heading"><h2>我的词库</h2><label class="search"><span>⌕</span><input id="searchWords" placeholder="搜索单词或释义" aria-label="搜索单词或释义" /></label></div>
+          <div class="library-tabs" aria-label="按记忆程度筛选">
+            <button class="active" data-filter="all">全部 <b id="allCount">0</b></button>
+            <button data-filter="mastered">熟记 <span>5 星</span> <b id="masteredCount">0</b></button>
+            <button data-filter="learning">正在记 <span>3–4 星</span> <b id="learningCount">0</b></button>
+            <button data-filter="weak">没记住 <span>0–2 星</span> <b id="weakCount">0</b></button>
+          </div>
+          <p class="memory-guide">测试答对加 1 星，答错减 1 星。跳过和翻卡不影响星级。</p>
+          <div class="word-table" id="wordTable"></div>
+          <div class="library-pagination"><button id="prevPage" type="button">← 上一页</button><span id="pageInfo"></span><button id="nextPage" type="button">下一页 →</button></div>
+        </section>
+
+        <section class="view" id="addView">
+          <div class="add-heading"><p class="eyebrow">MAKE IT YOURS</p><h2>收下一枚新单词</h2><p>选择 AI 帮你整理，或亲手填写词条；一个单词可以有多种词性和含义。</p></div>
+          <div class="add-modes" aria-label="选择添加方式"><button type="button" class="active" data-add-mode="ai" aria-pressed="true">✦ AI 自动填写</button><button type="button" data-add-mode="manual" aria-pressed="false">✎ 手动填写</button></div>
+          <div id="aiAddPanel">
+          <form class="word-form" id="wordForm">
+            <label>英文单词<input id="newWord" name="word" required maxlength="80" placeholder="例如: apple" autocomplete="off" /></label>
+            <label class="add-key-label">OpenAI API 密钥（与“问问 AI”共用）<input id="addApiKey" type="password" autocomplete="off" placeholder="首次使用时输入" /></label>
+            <p class="chat-hint">密钥只在本次运行期间保留；生成词条需要联网并会产生 API 用量。</p>
+            <div class="form-footer"><span id="wordGenerationStatus" role="status">AI 生成的内容请核对后保存。</span><button type="submit" id="generateWord" class="primary-button">生成完整词条 <b>✦</b></button></div>
+          </form>
+          <section id="wordPreview" class="word-form word-preview" hidden aria-live="polite"><p class="eyebrow">YOUR NEW WORD / AI GENERATED</p><div class="spoken-line"><h3 id="previewTitle"></h3><button type="button" data-speak-target="previewTitle" aria-label="播放美式发音"></button></div><div id="previewFields" class="preview-grid"></div><div class="form-footer"><span>确认内容后保存到本地词库。</span><button id="saveGeneratedWord" class="primary-button" type="button">确认并保存 <b>→</b></button></div></section>
+          </div>
+          <form class="word-form manual-form" id="manualWordForm" hidden>
+            <div class="form-grid"><label>英文单词 *<input name="word" required maxlength="80" placeholder="例如: light" autocomplete="off" /></label><label>音标<input name="phonetic" placeholder="例如: /laɪt/" /></label></div>
+            <div class="senses-heading"><div><label>词性与含义 *</label><p>每组填写一种词性和对应释义；同一词性也可以添加多组。</p></div><button type="button" class="add-sense" id="addSense">＋ 添加一组</button></div>
+            <div id="senseList"><div class="sense-row"><label>词性 *<input name="partOfSpeech" required placeholder="例如: noun / 名词" /></label><label>含义 *<input name="meaning" required placeholder="例如: 光；光线" /></label><button type="button" class="remove-sense" aria-label="删除这组词性和含义" disabled>×</button></div></div>
+            <div class="form-grid manual-details"><label>词根与前后缀<input name="root" placeholder="例如: luc（光）" /></label><label>记忆钩子<input name="hook" placeholder="写一句帮助记忆的话" /></label><label>同义词<input name="synonyms" placeholder="用逗号分隔" /></label><label>反义词<input name="antonyms" placeholder="用逗号分隔" /></label><label>时态 / 词形变化<input name="forms" placeholder="例如: lit · lighting" /></label><label>常用短语<input name="phrases" placeholder="例如: turn on the light" /></label></div>
+            <label>例句<textarea name="example" rows="2" placeholder="输入英文例句"></textarea></label><label class="translation-label">例句翻译<textarea name="translation" rows="2" placeholder="输入例句的中文翻译"></textarea></label>
+            <div class="form-footer"><span id="manualStatus" role="status">带 * 为必填项，其余内容可按需填写。</span><button type="submit" class="primary-button">保存到我的词库 <b>→</b></button></div>
+          </form>
+        </section>
+        <section class="view" id="chatView">
+          <div class="add-heading"><p class="eyebrow">A LITTLE LIGHT IN THE FOG</p><h2>问问记忆向导 ✦</h2><p>词义辨析、词根、例句，或者任何你想弄懂的英语问题。</p></div>
+          <div class="chat-card">
+            <label>OpenAI API 密钥 <input id="apiKey" type="password" autocomplete="off" placeholder="sk-..." /></label>
+            <p class="chat-hint">密钥仅保留在本次运行的输入框中；提问内容会发送至 OpenAI。API 使用单独计费。</p>
+            <div class="chat-log" id="chatLog" aria-live="polite"><p class="ai-message">你好，我是你的记忆向导。今天有什么单词让你困惑？</p></div>
+            <form id="chatForm"><textarea id="chatQuestion" required rows="3" placeholder="比如：lucid 和 clear 有什么区别？"></textarea><button class="primary-button" id="sendChat" type="submit">发送问题 ✦</button></form>
+          </div>
+        </section>
+        <section class="view" id="settingsView">
+          <div class="settings-heading"><p class="eyebrow">MAKE IT FEEL LIKE YOU</p><h2>风格</h2><p>给你的记忆小世界，换一套喜欢的心情。</p></div>
+          <div class="theme-grid" aria-label="选择应用风格">
+            <button class="theme-choice" type="button" data-theme-choice="dream" aria-pressed="true"><span class="theme-preview dream-preview" aria-hidden="true"><i class="preview-moon">✦</i><i class="preview-cloud"></i><i class="preview-card">Aa <small>dream a little</small></i><i class="preview-dot">✧</i></span><span class="theme-copy"><strong>梦核风</strong><small>云雾紫 · 柔软的梦境</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
+            <button class="theme-choice" type="button" data-theme-choice="soda" aria-pressed="false"><span class="theme-preview soda-preview" aria-hidden="true"><i class="bubble bubble-one"></i><i class="bubble bubble-two"></i><i class="bubble bubble-three"></i><i class="preview-card">Aa <small>little bubbles</small></i><i class="preview-dot">✳</i></span><span class="theme-copy"><strong>汽水风</strong><small>蜜桃粉 · 清爽的气泡</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
+            <button class="theme-choice" type="button" data-theme-choice="tech" aria-pressed="false"><span class="theme-preview tech-preview" aria-hidden="true"><i class="preview-grid-lines"></i><i class="preview-card">Aa <small>memory / 01</small></i><i class="preview-dot">＋</i></span><span class="theme-copy"><strong>科技风</strong><small>星际蓝 · 未来的记忆</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
+          </div>
+          <p class="theme-note"><span>✦</span> 点一下即可切换，风格会自动保存。</p>
+          <section class="capture-settings"><div class="capture-settings-content"><p class="eyebrow">LOOKUP / 取词设置</p><h3>把遇到的单词收进口袋</h3><p>两种取词都在本机处理。应用运行时可最小化，关闭应用后功能停止。</p>
+            <form id="captureSettingsForm" class="capture-controls">
+              <label class="capture-toggle"><input type="checkbox" id="screenshotEnabled"><span><strong>截图取词</strong><small>按快捷键后拖动框选；需要 Windows 英语 OCR。</small></span></label>
+              <label class="shortcut-field">截图取词快捷键<input id="captureShortcut" type="text" autocomplete="off" spellcheck="false" placeholder="Ctrl+Shift+X"><small>手动输入组合，例如 Ctrl+Shift+X 或 Alt+Shift+W。</small></label>
+              <label class="capture-toggle"><input type="checkbox" id="selectionEnabled"><span><strong>选中取词</strong><small>开启后，监听选择操作并通过 Windows 无障碍接口读取所选英文；不修改剪贴板。部分应用可能不支持。</small></span></label>
+              <div class="capture-actions"><button id="saveCaptureSettings" class="primary-button" type="submit">保存取词设置</button><button id="startCapture" class="capture-secondary" type="button">现在截图取词 ✦</button></div>
+            </form><p id="captureShortcutStatus" role="status">正在读取取词设置…</p></div></section>
+        </section>
+      </section>
+    </main>
+
+    <dialog id="addedTimeDialog" class="study-panel">
+      <form id="addedTimeForm">
+        <p class="eyebrow">我的词库 · 补填添加时间</p>
+        <h2 id="addedTimeWord"></h2>
+        <label>原添加日期和时间<input type="datetime-local" id="addedTimeInput" required></label>
+        <p class="memory-guide">旧版没有保存这个词的添加时间。不确定时可以留空并取消。</p>
+        <div class="plan-actions"><button class="primary-button" type="submit">保存时间</button><button class="quiz-secondary" id="cancelAddedTime" type="button">取消</button></div>
+      </form>
+    </dialog>
+    <dialog id="libraryWordDialog" class="study-panel">
+      <button class="dialog-close" id="closeLibraryWord" aria-label="关闭">×</button>
+      <p class="eyebrow">我的词库 · 计划外浏览</p>
+      <div class="spoken-line"><h2 id="libraryWordName"></h2><button type="button" data-speak-target="libraryWordName" aria-label="播放美式发音"></button></div><p id="libraryWordMeaning"></p>
+      <div id="libraryWordDetails" class="study-details"></div>
+    </dialog>
+    <dialog class="reminder-dialog" id="reminderDialog">
+      <button class="dialog-close" id="closeReminder" aria-label="关闭">×</button>
+      <p class="eyebrow">STUDY PING</p><h2>让未来的你，<br />回来见一面。</h2>
+      <p>选一个适合大脑吸收新词的时刻。应用运行时会在设定时间提醒你。</p>
+      <label class="time-input">每天 <input type="time" id="reminderTime" value="20:30" /></label>
+      <button class="primary-button full" id="saveReminder">开启背词提醒 <b>↗</b></button>
+      <small id="notificationNote">我们会请求浏览器通知权限。</small>
+    </dialog>
+
+    <div class="toast" id="toast" role="status"></div>
+    <script src="sat-words.js"></script>
+    <script src="study.js"></script>
+    <script src="pronunciation.js"></script>
+    <script src="daily-quiz.js"></script>
+    <script src="today.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
