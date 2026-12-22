@@ -214,6 +214,7 @@ function gradeQuiz(index) {
   const right = relation ? matches.every(Boolean) : question.options[index].correct;
   session.answered = true;
   const rating = scoreWord(question.word.id, right);
+  document.dispatchEvent(new CustomEvent('quiz-graded', { detail: { correct: right } }));
   session.results.push({ question, outcome: right ? 'correct' : 'wrong', matches, choices: [...session.choices], index, rating });
   $('#quizOptions').querySelectorAll('[data-quiz-option]').forEach((button, i) => {
     const option = question.options[i];

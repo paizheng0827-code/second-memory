@@ -10,13 +10,16 @@
     <link rel="stylesheet" href="study.css" />
     <link rel="stylesheet" href="pronunciation.css" />
     <link rel="stylesheet" href="account.css" />
+    <link rel="stylesheet" href="mascot.css" />
+    <link rel="stylesheet" href="starry.css" />
+    <link rel="icon" href="assets/xinggu.png" />
   </head>
   <body>
     <div class="grain"></div>
     <main class="app-shell">
       <aside class="sidebar">
         <a class="brand" href="#learn" aria-label="Second Memory 首页">
-          <span class="brand-mark"><i></i><i></i><i></i></span>
+          <img class="brand-icon" src="assets/xinggu.png" width="52" height="52" alt="星咕" />
           <span>SECOND<br /><em>MEMORY</em></span>
         </a>
 
@@ -30,15 +33,22 @@
           <button class="nav-link" data-view="settings"><span>⚙</span> 设置</button>
         </nav>
 
-        <section class="streak-box" aria-label="学习连续天数">
-          <p><span class="tiny-dot"></span> KEEP THE FLAME</p>
-          <strong id="streakCount">00</strong><span class="day-label"> DAYS</span>
-          <div class="flames" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <small>今天也把一个词钉进脑海。</small>
+        <section id="companion" class="streak-box" aria-label="星咕 · 学习伙伴">
+          <div class="buddy-head"><b>✦ 星咕</b><span>连续学习 <b id="streakCount">00</b> 天</span></div>
+          <div class="buddy-stage">
+            <i aria-hidden="true" class="spark left-spark">✦</i><i aria-hidden="true" class="spark right-spark">✧</i>
+            <button id="patBuddy" type="button" aria-label="摸摸星咕的头" title="摸摸头"></button>
+            <i id="treat" aria-hidden="true">★</i><i id="doze" aria-hidden="true">z Z</i>
+          </div>
+          <span id="buddyLine" role="status">点点我的小犄角！</span>
+          <div class="buddy-actions">
+            <button id="feedBuddy" type="button">喂星星</button>
+            <button id="restBuddy" type="button" aria-pressed="false">睡一会</button>
+          </div>
         </section>
 
         <button class="reminder-mini" id="openReminder"><span>◷</span><span><small>STUDY PING</small><b id="reminderState">设置提醒</b></span></button>
-        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.14.1 / 本地保存</p>
+        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.15.0 / 本地保存</p>
       </aside>
 
       <section class="content">
@@ -234,6 +244,7 @@
             <button class="theme-choice" type="button" data-theme-choice="dream" aria-pressed="true"><span class="theme-preview dream-preview" aria-hidden="true"><i class="preview-moon">✦</i><i class="preview-cloud"></i><i class="preview-card">Aa <small>dream a little</small></i><i class="preview-dot">✧</i></span><span class="theme-copy"><strong>梦核风</strong><small>云雾紫 · 柔软的梦境</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
             <button class="theme-choice" type="button" data-theme-choice="soda" aria-pressed="false"><span class="theme-preview soda-preview" aria-hidden="true"><i class="bubble bubble-one"></i><i class="bubble bubble-two"></i><i class="bubble bubble-three"></i><i class="preview-card">Aa <small>little bubbles</small></i><i class="preview-dot">✳</i></span><span class="theme-copy"><strong>汽水风</strong><small>蜜桃粉 · 清爽的气泡</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
             <button class="theme-choice" type="button" data-theme-choice="tech" aria-pressed="false"><span class="theme-preview tech-preview" aria-hidden="true"><i class="preview-grid-lines"></i><i class="preview-card">Aa <small>memory / 01</small></i><i class="preview-dot">＋</i></span><span class="theme-copy"><strong>科技风</strong><small>星际蓝 · 未来的记忆</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
+            <button class="theme-choice" type="button" data-theme-choice="starry" aria-pressed="false"><span class="theme-preview starry-preview" aria-hidden="true"><i class="preview-card">Aa <small>starry night</small></i></span><span class="theme-copy"><strong>星月夜</strong><small>深海蓝 · 夜间油画</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
           </div>
           <p class="theme-note"><span>✦</span> 点一下即可切换，风格会自动保存。</p>
           <section class="capture-settings"><div class="capture-settings-content"><p class="eyebrow">LOOKUP / 取词设置</p><h3>把遇到的单词收进口袋</h3><p>两种取词都在本机处理。应用运行时可最小化，关闭应用后功能停止。</p>
@@ -287,5 +298,6 @@
     <script src="daily-quiz.js"></script>
     <script src="today.js"></script>
     <script src="app.js"></script>
+    <script src="mascot.js"></script>
   </body>
 </html>

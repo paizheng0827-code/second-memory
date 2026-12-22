@@ -126,9 +126,13 @@ app.whenReady().then(async()=>{
   assert.equal(await windows[0].webContents.executeJavaScript('personalWords().length'),12);
   console.log('200 ordered confirmations, ten distinct terms');
   active.close();
+  await windows[0].webContents.executeJavaScript("applyTheme('starry',true)");
   const one=await open(['ephemeral'],315);
   assert.equal(one.length,1);
+  await view("document.documentElement.dataset.theme==='starry'");
   await shot('single');
+  await windows[0].webContents.executeJavaScript("applyTheme('dream',true)");
+  await view("document.documentElement.dataset.theme==='dream'");
   await click('#save');await view('complete');
   assert.equal(await windows[0].webContents.executeJavaScript('personalWords().length'),13);
   assert.deepEqual(errors,[]);

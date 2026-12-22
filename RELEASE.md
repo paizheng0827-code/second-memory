@@ -1,11 +1,12 @@
-## Second Memory 1.14.1 · Windows 版
+## Second Memory 1.15.0 · 星月夜与星咕
 
-- 在“今日学习 → 测试 → 测试范围”中选择“本组未达标”，即可专练本组尚未达标的词。两种测试都支持，全部达标后可切回“本组全部”。
-- 词义题隐藏题目下方的词性，正确答案和干扰项都去掉词性、时态和其他词形提示。例如 `believed` 的选项显示“相信；认为”，遇到 `went` 这类只标明原形的条目，会从本机词典查询中文释义。
-- 词卡、单词表和大词典里的原始资料保留。
+- 打开“设置 → 风格 → 星月夜”，把词卡、测试、词典和取词弹窗切换为夜间配色。已有的三种风格和你的选择都会保留。
+- 星咕是新的应用标志，出现在 Windows 图标和应用左上角。它有一对月牙角，喜欢抱着星星。
+- 在侧栏点星咕摸摸头，或点“喂星星”投喂。它会跟着鼠标看，也会在答题时做出反应。想安静学习，可以点“睡一会”。休息状态会在下次启动时保留。
+- 投喂和摸头不会改变单词的星级。
 
 ### 安装
 
-适用于 Windows 10 / 11 x64。从 Assets 下载 `Second-Memory-Setup-1.14.1.exe` 安装，或完整解压 `Second-Memory-1.14.1-win-x64.zip` 后打开 Second Memory.exe。程序暂未使用代码签名证书，系统可能提示未知开发者。可用 `SHA256SUMS.txt` 校验下载文件。
+适用于 Windows 10 / 11 x64。从 Assets 下载 `Second-Memory-Setup-1.15.0.exe` 安装，或完整解压 `Second-Memory-1.15.0-win-x64.zip` 后打开 Second Memory.exe。程序暂未使用代码签名证书，系统可能提示未知开发者。可用 `SHA256SUMS.txt` 校验下载文件。
 
 [使用说明](https://github.com/paizheng0827-code/second-memory#readme) · [历史版本](https://github.com/paizheng0827-code/second-memory/releases)

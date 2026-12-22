@@ -1,6 +1,6 @@
 # Second Memory
 
-Second Memory 是一款面向 Windows、macOS、Android 和 iOS 的英语学习应用。用离线大词典建立自己的词库，再按每日计划翻卡、听美式发音、复习和测试。界面可在“设置 → 风格”中切换梦核风、汽水风和科技风。
+Second Memory 是一款面向 Windows、macOS、Android 和 iOS 的英语学习应用。用离线大词典建立自己的词库，再按每日计划翻卡、听美式发音、复习和测试。界面可在“设置 → 风格”中切换梦核风、汽水风、科技风和星月夜。
 
 ## 下载与运行
 
@@ -18,6 +18,14 @@ Second Memory 是一款面向 Windows、macOS、Android 和 iOS 的英语学习�
 iPhone 暂无面向公众的 TestFlight 或 App Store 安装链接。Xcode 工程和模拟器包均不能从 Safari 直接安装到 iPhone。Windows 版尚未使用代码签名证书，macOS 版仅有本地签名，未由 Apple 公证。系统可能提示未知开发者。Android 使用项目专用密钥签名。可用 SHA-256 对照每个版本的 `SHA256SUMS.txt`。
 
 访客可使用离线词典、手动添加、每日计划和测试。Android 首次打开词典会在应用私有目录中准备数据库，请预留至少 250 MB 额外空间。手机提醒需要通知权限，Android 可能根据省电策略延后提醒。电脑端提醒在应用运行时生效。系统级截图取词和选中取词目前仅支持 Windows。
+
+## 星月夜和星咕
+
+选择“设置 → 风格 → 星月夜”开启夜间配色。切换后立即保存，词卡、测试、词典和取词弹窗会一起切换。以前选择的风格会保留到你主动更换。
+
+左上角和 Windows 图标里的小怪兽叫星咕。四种风格里都可以在侧栏和它互动。靠近它时眼睛会跟着鼠标移动，点一下可以摸头，点“喂星星”可以投喂。答题时它会给出表情反馈。点“睡一会”可以让它保持安静，点“叫醒它”或小怪兽即可恢复。互动不改变学习星级和进度。
+
+[查看星咕图标和夜景素材](assets/ARTWORK.md)
 
 ## 账号和隐私
 
@@ -106,8 +114,9 @@ npm start
 首次运行测试、启动或打包时，会从 `data/` 中的压缩数据和项目自带词表重建本地 SQLite 词典，无需另外下载词典。也可以使用 `npm run dictionary` 单独生成。已有数据库会保留。词典来源和使用条件见 [第三方声明](THIRD_PARTY_NOTICES.txt)。
 
 - `npm run test:desktop` 使用临时用户目录运行 Electron 界面测试，需先准备词典并安装英语（美国）语音。
+- `npm run test:night` 在临时词库中检查四种外观、夜间模式保存、吉祥物交互与小窗口布局。
 - `npm run test:capture` 使用合成图片和 Windows 英语 OCR 测试原图标记、短语匹配、拼写纠错和 200 次依次确认。请先运行 `npm test` 准备词典。
-- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.14.1/`。首次安装依赖和下载打包组件需要联网。
+- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.15.0/`。首次安装依赖和下载打包组件需要联网。
 - 打包后可双击 `启动 Second Memory.cmd` 启动本地构建。
 
 

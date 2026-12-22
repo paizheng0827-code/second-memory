@@ -6,6 +6,10 @@ if (!['ios','android'].includes(target)) throw Error('Use npm run mobile -- andr
 const out = target === 'ios' ? 'mobile/ios/Resources' : 'mobile/android/app/src/main/assets';
 const dir = path.join(out, 'www');
 fs.mkdirSync(dir, {recursive:true});
+fs.mkdirSync(path.join(dir,'assets'), {recursive:true});
+for (const file of ['starry.css','mascot.css','mascot.js','assets/starry-night.png','assets/xinggu.png']) {
+  fs.copyFileSync(file, path.join(dir,file));
+}
 for (const file of ['styles.css','study.css','pronunciation.css','account.css','account.js','ai.js','app.js','today.js',
   'daily-quiz.js','dictionary-core.js','sat-words.js','study.js','pronunciation.js','THIRD_PARTY_NOTICES.txt']) {
   fs.copyFileSync(file, path.join(dir,file));

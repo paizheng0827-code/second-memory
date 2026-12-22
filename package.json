@@ -1,15 +1,17 @@
 {
   "name": "second-memory",
-  "version": "1.14.1",
+  "version": "1.15.0",
   "description": "A dreamy SAT vocabulary desktop app",
   "main": "main.js",
   "scripts": {
     "dictionary": "node scripts/prepare-dictionary.js",
+    "icons": "electron scripts/build-icons.js",
     "prestart": "npm run dictionary",
     "start": "electron .",
     "pretest": "npm run dictionary",
     "test": "node scripts/run-tests.js",
     "test:capture": "electron tests/capture-desktop.js",
+    "test:night": "electron tests/night-desktop.js",
     "test:desktop": "electron tests/study-desktop.js",
     "test:mobile": "npm run mobile -- android && electron tests/mobile-desktop.js",
     "prebuild": "npm run dictionary",
@@ -31,6 +33,11 @@
       "index.html",
       "styles.css",
       "study.css",
+      "starry.css",
+      "mascot.js",
+      "mascot.css",
+      "assets/xinggu.png",
+      "assets/starry-night.png",
       "pronunciation.js",
       "pronunciation.css",
       "speech-audio.js",
@@ -87,11 +94,14 @@
       }
     ],
     "win": {
+      "icon": "assets/xinggu.ico",
       "target": [
         "nsis"
       ]
     },
     "nsis": {
+      "installerIcon": "assets/xinggu.ico",
+      "uninstallerIcon": "assets/xinggu.ico",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
     },

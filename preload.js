@@ -1,6 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('desktop', {
   platform: process.platform,
+  setNightMode: enabled => ipcRenderer.send('night-mode', enabled),
+  onNightMode: callback => ipcRenderer.on('night-mode', (_event, enabled) => callback(enabled)),
   googleStatus: () => ipcRenderer.invoke('google-status'),
   googleLogin: () => ipcRenderer.invoke('google-login'),
   askAI: request => ipcRenderer.invoke('ask-ai', request),

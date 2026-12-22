@@ -1,0 +1,87 @@
+/* 星咕 shares the navigation column, so it never covers text or quiz choices. */
+.brand-icon { display:block; flex:none; filter:drop-shadow(0 3px 5px #150d3e45); }
+.brand { gap:11px; font-size:14px; line-height:1.08; }
+.brand:hover .brand-icon { transform:rotate(-6deg); }
+#companion {
+  position:relative; padding:13px; text-align:center; border-radius:21px;
+  background:radial-gradient(ellipse at 50% 50%,#928fe347,transparent 65%),#17153f45;
+  border:1px solid #d8daff45; color:#fcf6ff;
+}
+.buddy-head,.buddy-actions { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+.buddy-head { font:12px/1.5 var(--sans); white-space:nowrap; }
+.buddy-head b { color:var(--lime); }
+.buddy-head span { font-size:11px; }
+.buddy-stage { position:relative; display:grid; place-items:center; min-height:0; }
+#patBuddy {
+  z-index:1; display:block; width:clamp(100px,14vh,148px); aspect-ratio:1;
+  color:inherit; border:0; border-radius:50%; background:none; padding:0; position:relative;
+  user-select:none; touch-action:manipulation;
+}
+#patBuddy svg { display:block; width:100%; height:100%; overflow:visible; filter:drop-shadow(0 5px 6px #10143761); }
+.buddy-stage::before {
+  content:""; position:absolute; bottom:4%; width:46%; height:8%; border-radius:50%; background:#1a124861; filter:blur(3px);
+}
+#buddyLine { display:block; font-size:12px; line-height:1.5; margin:3px -6px 9px; min-height:18px; }
+.buddy-actions button {
+  flex:1; padding:6px 0; border:1px solid #d8daff45; color:inherit; font-size:12px;
+  border-radius:14px; background:#ffffff10; transition:background .18s;
+}
+.buddy-actions button:enabled:hover,.buddy-actions button[aria-pressed=true] { background:#fff1d12e; border-color:var(--lime); }
+.buddy-actions button:disabled { cursor:default; opacity:.45; }
+#companion button:focus-visible { outline:2px solid var(--lime); outline-offset:2px; }
+.spark,#doze,#treat { pointer-events:none; position:absolute; color:var(--lime); font-style:normal; }
+.left-spark { left:7%; top:38%; font-size:19px; }
+.right-spark { right:9%; top:23%; font-size:23px; }
+#treat { z-index:2; font-size:29px; opacity:0; text-shadow:0 0 10px #ffc260; }
+#doze { opacity:0; top:5%; right:12%; font:italic 700 16px var(--serif); }
+#companion .monster,#companion .fluff,#companion .hug,#companion .open-eye { transform-box:fill-box; transform-origin:center bottom; }
+#companion .open-eye { transform-origin:center; animation:blink 5.8s infinite; }
+#companion .fluff { animation:breathe 4.6s ease-in-out infinite; }
+#companion .pupil { transform:translate(var(--look-x,0), var(--look-y,0)); transition:transform .1s linear; }
+#companion:is([data-mood="cheer"],[data-mood="pat"],[data-mood="sleep"]) .open-eye,
+#companion:is([data-mood="sleep"],[data-mood="think"],[data-mood="snack"]) .smile { opacity:0; }
+#companion:is([data-mood="cheer"],[data-mood="pat"]) .happy-eye,
+#companion:is([data-mood="think"],[data-mood="snack"]) .round-mouth,
+#companion[data-mood="sleep"] :is(.sleep-eye,.sleep-mouth,#doze) { opacity:1; }
+#companion[data-mood="sleep"] .monster { transform:rotate(-8deg) scale(.93,.85); }
+#companion[data-mood="sleep"] :is(.fluff,.open-eye) { animation:none; }
+#companion[data-mood="sleep"] .spark { opacity:.25; }
+#companion[data-mood="cheer"] .monster { animation:bounce .75s ease-out; }
+#companion[data-mood="cheer"] .spark { animation:glint .8s ease-in-out 2; }
+#companion[data-mood="pat"] .monster { animation:wiggle .58s ease-in-out; }
+#companion[data-mood="think"] .monster { transform:rotate(7deg); }
+#companion[data-mood="snack"] #treat { animation:snack .9s ease-in forwards; }
+#companion[data-mood="snack"] .hug { animation:lift .8s ease-in-out; }
+#companion[data-mood="snack"] .monster { animation:wiggle .55s .78s; }
+@keyframes breathe { 50% { transform:scale(1.018,.97); } }
+@keyframes blink { 0%,43%,47%,90%,94%,100% { transform:scaleY(1); } 45%,92% { transform:scaleY(.07); } }
+@keyframes bounce { 15% { transform:scale(1.08,.87); } 40% { transform:translateY(-10%) scale(.94,1.05); } 73% { transform:scale(1.05,.94); } }
+@keyframes wiggle { 23% { transform:rotate(-8deg) scale(1.02,.93); } 66% { transform:rotate(6deg); } }
+@keyframes glint { 50% { transform:scale(1.5) rotate(40deg); color:#fff5d8; } }
+@keyframes lift { 60% { transform:translateY(-17px); } }
+@keyframes snack { 0% { opacity:0; transform:translate(-145%,100%) rotate(-50deg); } 40% { opacity:1; transform:translate(-102%,-65%) rotate(-25deg); } 88% { opacity:1; } 100% { transform:translate(0,28%) scale(.2); opacity:0; } }
+@media (min-width:851px) {
+  .sidebar .nav { margin-top:clamp(20px,4vh,49px); margin-bottom:16px; }
+  #companion { flex-shrink:0; }
+}
+@media (max-height:860px) and (min-width:851px) {
+  .sidebar { padding-top:19px; padding-bottom:14px; }
+  .sidebar .nav { margin-top:18px; gap:2px; margin-bottom:12px; }
+  .sidebar .nav-link { padding:9px 11px; }
+  #companion { padding:10px; }
+  #patBuddy { width:102px; }
+  .sidebar .reminder-mini { padding:12px 7px; }
+}
+@media (max-height:730px) and (min-width:851px) {
+  .sidebar .brand-icon { width:42px; height:42px; }
+  .sidebar .nav { margin-top:12px; }
+  .sidebar .nav-link { padding:7px 11px; }
+  #patBuddy { width:81px; }
+  #buddyLine { margin:0 -6px 5px; }
+  .sidebar .sidebar-foot { display:none; }
+}
+@media(max-width:850px) { .brand-icon { width:36px; height:36px; } }
+@media(prefers-reduced-motion:reduce) {
+  #companion *, .brand-icon { transition:none !important; animation:none !important; }
+  .brand:hover .brand-icon { transform:none; }
+}

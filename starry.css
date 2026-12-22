@@ -1,0 +1,178 @@
+/* Four theme previews. The night sample uses the same oil painting as the card. */
+.theme-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; }
+.theme-choice .theme-preview { width:100%; }
+.theme-choice .theme-copy { width:100%; padding:13px 6px 9px; }
+.theme-choice .theme-check { top:17px; bottom:auto; right:16px; box-shadow:0 1px 8px #16234840; }
+.starry-preview { background:#112044 url("assets/starry-night.png") 90% 50%/cover; }
+.starry-preview .preview-card { color:#f9df9e; border:1px solid #a5b5f75e; background:#182b54da; }
+.starry-preview .preview-card small { color:#d1d8ff; }
+@media(max-width:1180px) { .theme-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .theme-choice { max-width:none; } }
+@media(max-width:520px) { .theme-grid { grid-template-columns:1fr; } }
+
+html[data-theme="starry"] {
+  color-scheme:dark;
+  --cream:#0c142a; --paper:#172440; --ink:#e7ebff; --soft-ink:#b1bedb;
+  --leaf:#f2d28a; --lime:#f7d895; --mint:#283a60; --line:#364a70; --coral:#f4adc6;
+  --highlight:#99d3ff; --night-button:#e8c985; --deep:#121c35; --night-gold:#222443;
+  --shadow:0 14px 35px #0208224d, inset 0 1px 0 #cedaff0a;
+  --painting:url("assets/starry-night.png");
+  background:var(--cream);
+  scrollbar-color:#4c6389 #111c33;
+  & ::selection { background:#58669b; color:#fff8d8; }
+  & :is(button,input,select,textarea,a):focus-visible { outline:2px solid var(--leaf); outline-offset:3px; }
+  & body { background:var(--cream); color:var(--ink); }
+  & .app-shell {
+    background:
+      radial-gradient(ellipse at 7% 20%,#72589929,transparent 52%),
+      linear-gradient(115deg,#0c1430f7 17%,#0c1930dd 64%,#162042c9 100%),
+      var(--painting) right center/cover;
+    background-attachment:fixed;
+  }
+  & .grain { opacity:.065; }
+  & .sidebar {
+    background:linear-gradient(155deg,#1c274a 0%,#101a35 48%,#192244 94%);
+    color:var(--ink); border-right:1px solid #51689d5c; box-shadow:4px 0 40px #030a2136;
+  }
+  & .nav-link { color:#c3cfea; }
+  & .nav-link span { color:#9dbae9; }
+  & .nav-link:hover { background:#364d775c; }
+  & .nav-link.active {
+    color:#fff1c8; background:linear-gradient(100deg,#394873,#30416a99);
+    box-shadow:inset 0 0 0 1px #95abe237;
+  }
+  & .nav-link.active span, & .brand em { color:var(--leaf); }
+  & .nav-link b { background:var(--night-button); color:var(--night-gold); font-weight:700; }
+  & .sidebar-foot, & .reminder-mini small { color:#98a8cc; }
+  & .reminder-mini { color:var(--ink); }
+  & #companion {
+    border-color:#667eb65e;
+    background:linear-gradient(155deg,#28265077 25%,#10193491 52%,#181b3ed4 82%),var(--painting) 68% center/cover;
+  }
+  & .buddy-actions button { background:#1d2b52d9; }
+  & .buddy-actions :is(button:hover,button[aria-pressed=true]) { border-color:var(--leaf); }
+  & .topbar h1, & .library-heading h2 { color:#eaeafd; text-shadow:0 3px 18px #060a2855; }
+  & .topbar h1 span { color:#b8b5ee; }
+  & :is(.eyebrow,.progress-row span,.card-index,.phonetic,.phonetic em,.word-details label) { color:var(--soft-ink); }
+  & .progress-row b, & .progress-track i, & .topbar .eyebrow { color:var(--leaf); }
+  & .progress-track i { background:linear-gradient(90deg,#8eaff3,#cdbcef,#efce83); }
+  & :is(.word-form,.word-table,.chat-card,.quiz-panel,.study-panel,.capture-settings,
+    .dictionary-list-panel,.dictionary-detail,.theme-choice,.reminder-dialog,.review-item) {
+    background:var(--paper); border-color:var(--line); color:var(--ink); box-shadow:var(--shadow);
+  }
+  & .theme-choice.selected { border-color:var(--leaf); }
+  & .theme-choice .theme-check, & .profile { background:var(--night-button); color:var(--night-gold); }
+  & .theme-choice:not([data-theme-choice="starry"]) .preview-card { color:#504365; }
+  & .theme-choice[data-theme-choice="tech"] .preview-card { color:#d4eeff; }
+  & .plan-panel, & .account-panel { background:linear-gradient(106deg,#172440 31%,#192647ed 58%,#1a294bdb),var(--painting) right center/cover; }
+  & #studyNotice {
+    background:linear-gradient(93deg,#15213dfa 16%,#152341ef 53%,#15254830),var(--painting) right top/cover;
+    min-height:242px; padding-right:34%;
+  }
+  & #studyNotice h2 { color:#fff0c5; }
+  & #studyNotice #noticeText { color:#d0dcf4; }
+  & #wordCard {
+    background:#14213f; color:var(--ink); border-color:#455f8d; box-shadow:var(--shadow);
+    isolation:isolate;
+  }
+  & #wordCard::before {
+    content:""; position:absolute; inset:0 0 auto; height:100%; max-height:490px; z-index:-1;
+    background:linear-gradient(90deg,#111c3bec 1%,#112147cc 32%,#0b1a3b57 64%,#111e4321),
+      linear-gradient(0deg,#14213f,transparent 26%,transparent 83%,#14213f 96%),
+      var(--painting) right 0 top 32px/cover no-repeat;
+  }
+  & #wordCard::after, & #wordCard .meaning-orbit { display:none; }
+  & .word-title-line h2 { color:#fff0cb; text-shadow:0 3px 22px #060e32, 0 1px 4px #070e27; }
+  & .word-title-line { max-width:90%; }
+  & .word-title-line h2.long-word { font-size:clamp(38px,5.5vw,74px); letter-spacing:-.04em; }
+  & .card-index, & .memory-hook, & .phonetic, & .phonetic em { color:#d1dcfa; text-shadow:0 1px 6px #0c1532; }
+  & .memory-hook { max-width:78%; }
+  & #saveWord { padding:5px 11px; background:#101a37cc; border-radius:16px; color:#f8dfad; }
+  & .reveal-button { color:#c4cfee; background:#172542d9; border-color:#5772a6; }
+  & .reveal-button:hover { background:#28395c; }
+  & .word-details { background:#14213f; }
+  & .word-details p, & .word-details blockquote, & .meaning-grid, & .word-english { color:var(--ink); border-color:var(--line); }
+  & .word-details blockquote { background:#202e4e; }
+  & .word-details blockquote small, & .detail-row span { color:var(--soft-ink); }
+  & .recall-panel {
+    background:linear-gradient(110deg,#273764,#353860 60%,#243765);
+    color:var(--ink); border:1px solid #495a84; box-shadow:var(--shadow);
+  }
+  & .answer-button { color:var(--ink); background:#17274883; }
+  & .answer-button:not(.easy):hover { background:#475a88; }
+  & :is(.answer-button.easy,.answer-button.easy small,.primary-button,.primary-button:hover,.theme-check) { color:var(--night-gold); }
+  & .answer-button.easy, & .primary-button { background:var(--night-button); border-color:#eed290; }
+  & .primary-button:enabled:hover, & .answer-button.easy:hover { background:#f3dba1; }
+  & :is(.tag,.dictionary-result-tags i,.word-difficulty span,.library-tabs b,.quiz-option span,.study-en small) {
+    color:#bfdfff; background:#2d426a;
+  }
+  & .warm .tag, & .study-en .state-again { color:#ffccaa; background:#503343; }
+  & .study-en .state-done { color:#a1e7d2; background:#204347; }
+  & #groupTabs button, & .quiz-option { background:#1d2e4f; }
+  & #groupTabs button[aria-pressed=true], & .list-tools button[aria-pressed=true],
+  & .library-tabs button.active b, & .quiz-modes button[aria-pressed=true], & .dictionary-filters button.active,
+  & .expand-word:is(:hover,[aria-expanded=true]), & .add-modes button.active,
+  & button.speech-btn:is(:enabled:hover,.speaking), & #soundButton:is(:enabled:hover,.speaking) {
+    background:var(--night-button); border-color:var(--night-button); color:var(--night-gold);
+  }
+  & #groupTabs b { background:#334770; color:#d8e3ff; }
+  & #groupTabs [aria-pressed=true] b { background:#f8e2ae; color:#3e3855; }
+  & :is(.quiz-option.correct,.quiz-option:not(:disabled)[data-choice=synonyms]) {
+    background:#163d45; color:#b1f7d6; border-color:#5fc59c;
+  }
+  & :is(.quiz-option.incorrect,.quiz-option:not(:disabled)[data-choice=antonyms]) {
+    background:#46283f; color:#ffcccf; border-color:#ce7d93;
+  }
+  & .quiz-record.correct summary { color:#9de8ce; }
+  & .quiz-record.wrong summary { color:#ffadb9; }
+  & .memory-stars { --star-color:#ff8898; }
+  & .memory-stars[data-stars="1"] { --star-color:#ff9878; }
+  & .memory-stars[data-stars="2"] { --star-color:#ffc17e; }
+  & .memory-stars[data-stars="3"] { --star-color:#f5d484; }
+  & .memory-stars[data-stars="4"] { --star-color:#bcde81; }
+  & .memory-stars[data-stars="5"] { --star-color:#7ddab8; }
+  & .memory-stars b { color:var(--star-color); }
+  & .library-tabs button { color:var(--soft-ink); }
+  & .library-tabs button.active { color:var(--leaf); }
+  & .table-row, & .table-row:last-child { border-color:var(--line); }
+  & .table-row:hover, & .study-row:hover, & .dictionary-result:is(:hover,.selected) { background:#25385b; }
+  & .remove-word, & .remove-sense { color:#ffb8c7; }
+  & .remove-word:hover { background:#672b4c; border-color:#a95578; }
+  & #confirmRemoveWord { color:#fff0f4; }
+  & :is(.form-footer,.senses-heading p,.empty-state,.word-form label,.chat-card label,.chat-hint,
+    .add-heading>p:last-child,.reminder-dialog>p:not(.eyebrow),.reminder-dialog small,.preview-grid p) { color:var(--soft-ink); }
+  & .add-modes button, & .add-sense, & .dialog-close, & .account-panel #googleAccount {
+    color:var(--ink); background:#293b60; border-color:#506286;
+  }
+  & .add-modes button.active { background:var(--night-button); color:var(--night-gold); }
+  & :is(.sense-row,.capture-toggle,.chat-log,.ai-message,.chat-log .ai-message) { background:#1d3051; color:var(--ink); }
+  & .chat-log .user-message { background:#423963; color:#fff2cf; }
+  & .chat-card :is(input,textarea), & .word-form :is(input,textarea), & .time-input input,
+  & .search input, & .dictionary-search input, & .quiz-setup select, & #captureShortcut {
+    color:var(--ink); background:var(--deep); border-color:#4e6388;
+  }
+  & :is(input,textarea)::placeholder { color:#98a8c8; }
+  & .toast { background:#354571; color:#fff1cf; }
+  & dialog::backdrop { background:#040a1fb5; }
+}
+@media(max-width:960px) {
+  html[data-theme="starry"] #studyNotice { padding:27px 24px; background-position:right top; }
+  html[data-theme="starry"] #studyNotice #noticeText { max-width:72%; }
+}
+
+/* Screenshot and selection popups have their own document and system background. */
+html[data-theme="starry"]:has(#lookup, #term) {
+  & body, & body.batch { background:#101b34; }
+  & :is(header, main, footer, label, h1, h2, .hint, .intro, .result-head strong, .result-head span,
+    #status, #progress, #step, #report, #summaryLine, #choicePanel p, #legend, #batchWarning) { color:var(--ink); }
+  & header small, & #step, & #similar, & #progressText { color:var(--leaf); }
+  & .batch main > section, & #result, & #choicePanel, & #suggestions, & #finished {
+    background:var(--paper); color:var(--ink); border-color:var(--line);
+  }
+  & input, & textarea, & #term, & #meaning, & #viewport { color:var(--ink); background:#101d38; border-color:#405581; }
+  & button:not(#marks button), & #wordStrip button { background:#273c62; border-color:#48648d; color:var(--ink); }
+  & :is(#wordStrip button.active, #choices button[aria-pressed=true], #save, #resume, #done, #searchButton) {
+    background:var(--night-button); color:var(--night-gold);
+  }
+  & #wordStrip button small { color:inherit; }
+  & #pin { background:#233266; color:#ffebbc; border:1px solid #6d79a3; }
+}

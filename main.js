@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, screen, desktopCapturer, globalShortcut, Notification: DesktopNotification } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, screen, desktopCapturer, globalShortcut, nativeTheme, Notification: DesktopNotification } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const os = require('node:os');
@@ -6,6 +6,8 @@ const { execFile, spawn } = require('node:child_process');
 const { Worker } = require('node:worker_threads');
 
 let mainWindow = null;
+let nightMode = false;
+const appIcon = path.join(__dirname, 'assets', 'xinggu.png');
 let captureWindow = null;
 let lookupWindow = null;
 let captureBusy = false;
@@ -22,9 +24,18 @@ let dictionaryWorker = null;
 let dictionaryRequestId = 0;
 const dictionaryPending = new Map();
 
+ipcMain.on('night-mode', (event, enabled) => {
+  if (!mainWindow || event.sender !== mainWindow.webContents || typeof enabled !== 'boolean') return;
+  nightMode = enabled;
+  if (nativeTheme) nativeTheme.themeSource = enabled ? 'dark' : 'system';
+  mainWindow.setBackgroundColor?.(enabled ? '#11192f' : '#e5ddf4');
+  if (lookupWindow && !lookupWindow.isDestroyed()) lookupWindow.webContents.send('night-mode', enabled);
+});
+
 function createWindow() {
-  const window = new BrowserWindow({ width: 1440, height: 960, minWidth: 900, minHeight: 650, backgroundColor: '#e5ddf4', title: 'Second Memory', autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  const window = new BrowserWindow({ width: 1440, height: 960, icon: appIcon, show: false, minWidth: 900, minHeight: 650, backgroundColor: '#e5ddf4', title: 'Second Memory', autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
   mainWindow = window;
+  window.webContents.once('did-finish-load', () => { if (!window.isDestroyed()) window.show(); });
   window.loadFile('index.html');
   window.webContents.setWindowOpenHandler(({ url }) => { if (url.startsWith('https://platform.openai.com/')) shell.openExternal(url); return { action: 'deny' }; });
   window.on('closed', () => { if (mainWindow === window) { mainWindow = null; if (captureWindow && !captureWindow.isDestroyed()) captureWindow.close(); if (lookupWindow && !lookupWindow.isDestroyed()) lookupWindow.close(); } });
@@ -157,11 +168,15 @@ function popupAt(bounds, initial = { text: '', status: '正在本机识别英文
   const height = Math.min(initial.capture ? 724 : 600, area.height);
   const x = Math.max(area.x, Math.min(bounds.x, area.x + area.width - width));
   const y = Math.max(area.y, Math.min(bounds.y + bounds.height + 10, area.y + area.height - height));
-  const window = new BrowserWindow({ x, y, width, height, minWidth: 350, minHeight: 400, frame: false, resizable: true, alwaysOnTop: true, skipTaskbar: true, backgroundColor: '#f8f3fc', show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  const window = new BrowserWindow({ x, y, width, height, minWidth: 350, minHeight: 400, frame: false, resizable: true, alwaysOnTop: true, skipTaskbar: true, backgroundColor: nightMode ? '#11192f' : '#f8f3fc', icon: appIcon, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
   lookupWindow = window;
   window._lookupInitial = initial;
   window.loadFile('lookup.html');
-  window.once('ready-to-show', () => { if (!window.isDestroyed()) window.show(); });
+  window.once('ready-to-show', () => {
+    if (window.isDestroyed()) return;
+    window.webContents.send('night-mode', nightMode);
+    window.show();
+  });
   window.on('closed', () => { if (lookupWindow === window) lookupWindow = null; });
   return window;
 }
