@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="account.css" />
     <link rel="stylesheet" href="mascot.css" />
     <link rel="stylesheet" href="starry.css" />
+    <link rel="stylesheet" href="exam.css" />
     <link rel="icon" href="assets/xinggu.png" />
   </head>
   <body>
@@ -25,6 +26,7 @@
 
         <nav class="nav" aria-label="主导航">
           <button class="nav-link active" data-view="learn"><span>◉</span> 今日学习 <b id="reviewBadge">0</b></button>
+          <button class="nav-link" data-view="exam"><span>⚑</span> 每日大考</button>
           <button class="nav-link" data-view="plan"><span>◷</span> 计划</button>
           <button class="nav-link" data-view="dictionary"><span>▤</span> 大词典</button>
           <button class="nav-link" data-view="library"><span>⌕</span> 我的词库</button>
@@ -48,7 +50,7 @@
         </section>
 
         <button class="reminder-mini" id="openReminder"><span>◷</span><span><small>STUDY PING</small><b id="reminderState">设置提醒</b></span></button>
-        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.15.0 / 本地保存</p>
+        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.16.0 / 本地保存</p>
       </aside>
 
       <section class="content">
@@ -180,6 +182,8 @@
           </section>
         </section>
 
+        <section class="view" id="examView" aria-label="每日大考"></section>
+
         <section class="view" id="dictionaryView">
           <div class="dictionary-heading"><p class="eyebrow">THE WORD UNIVERSE / 离线大词典</p><h2>每一个词，都有自己的星球。</h2><p id="dictionaryCount">正在打开词典…</p></div>
           <form id="dictionarySearchForm" class="dictionary-search"><label class="sr-only" for="dictionaryQuery">输入英文前缀或中文释义</label><input id="dictionaryQuery" maxlength="120" placeholder="输入英文单词、前缀或中文释义…" autocomplete="off"><button class="primary-button" type="submit">查一查 ⌕</button></form>
@@ -297,6 +301,8 @@
     <script src="pronunciation.js"></script>
     <script src="daily-quiz.js"></script>
     <script src="today.js"></script>
+    <script src="exam-core.js"></script>
+    <script src="exam.js"></script>
     <script src="app.js"></script>
     <script src="mascot.js"></script>
   </body>

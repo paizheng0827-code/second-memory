@@ -89,6 +89,7 @@ function syncToday(personal) {
   renderStudyCard(personal.length);
   renderDailyList();
   $('#dailyListPanel').hidden = $('#dailyQuiz').hidden = !ids.length;
+  if (typeof DailyExam !== 'undefined') DailyExam.sync();
   document.querySelectorAll('[data-jump]').forEach(button => { button.hidden = !ids.length; });
 }
 

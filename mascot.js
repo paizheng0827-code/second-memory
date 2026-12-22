@@ -128,7 +128,7 @@ function initXinggu() {
     react('snack', tastes[snacks++ % tastes.length]);
   });
   document.addEventListener('quiz-graded', event => {
-    if (event.detail.correct) react('cheer', '答对啦，送你一颗星！');
+    if (event.detail.correct) react('cheer', event.detail.exam ? '答对啦，继续冲！' : '答对啦，送你一颗星！');
     else react('think', '看一眼释义，再试试。');
   });
   function center() {

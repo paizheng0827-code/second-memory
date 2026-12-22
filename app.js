@@ -297,10 +297,12 @@ function showView(view) {
   document.querySelectorAll('.view').forEach((item) => item.classList.toggle('active', item.id === `${view}View`));
   document.querySelectorAll('.nav-link').forEach((item) => item.classList.toggle('active', item.dataset.view === view));
   const labels = { learn: ['DAILY DOSE / ' + dateLabel(), '今日学习<span> · 记忆回环</span>'], plan: ['STUDY PLAN / ' + dateLabel(), '我的<span>学习计划</span>'], dictionary: ['WORD UNIVERSE / 词典', '在词海里，<span>发现新世界。</span>'], library: ['YOUR WORD GARDEN', '每一枚词，都是<span>你的。</span>'], add: ['MAKE IT YOURS', '收下新的<span>记忆。</span>'], chat: ['DREAM GUIDE / ASK ANYTHING', '在梦里，<span>找到答案。</span>'], settings: ['SETTINGS / 风格', '把这里，变成<span>你的模样。</span>'] };
+  labels.exam = ['DAILY CHALLENGE / ' + dateLabel(), '每日<span>大考</span>'];
   $('#pageKicker').textContent = labels[view][0]; $('#pageTitle').innerHTML = labels[view][1];
   if (view === 'dictionary' && !dictionaryLoaded) runDictionarySearch();
   else if (view === 'dictionary' && selectedDictionaryRow) updateDictionarySaveButton();
-  if (view === 'learn' || view === 'plan') checkStudyClock();
+  if (['learn', 'plan', 'exam'].includes(view)) checkStudyClock();
+  if (typeof DailyExam !== 'undefined') DailyExam.onView(view);
   window.scrollTo(0, 0);
 }
 
