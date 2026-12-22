@@ -1,0 +1,34 @@
+name: SecondMemory
+options:
+  deploymentTarget:
+    iOS: '16.0'
+packages:
+  GoogleSignIn:
+    url: https://github.com/google/GoogleSignIn-iOS.git
+    from: 9.0.0
+targets:
+  SecondMemory:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Resources
+        type: folder
+        buildPhase: resources
+    configFiles:
+      Debug: Google.generated.xcconfig
+      Release: Google.generated.xcconfig
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.secondmemory.mobile
+        PRODUCT_NAME: SecondMemory
+        INFOPLIST_FILE: Info.plist
+        SWIFT_VERSION: '5.0'
+        TARGETED_DEVICE_FAMILY: '1,2'
+        SUPPORTS_MACCATALYST: NO
+    dependencies:
+      - package: GoogleSignIn
+        product: GoogleSignIn
+      - sdk: libsqlite3.tbd
+    scheme:
+      gatherCoverageData: false

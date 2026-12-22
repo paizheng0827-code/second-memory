@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="study.css" />
     <link rel="stylesheet" href="pronunciation.css" />
+    <link rel="stylesheet" href="account.css" />
   </head>
   <body>
     <div class="grain"></div>
@@ -37,7 +38,7 @@
         </section>
 
         <button class="reminder-mini" id="openReminder"><span>◷</span><span><small>STUDY PING</small><b id="reminderState">设置提醒</b></span></button>
-        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.11 / 本地保存</p>
+        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.12 / 本地保存</p>
       </aside>
 
       <section class="content">
@@ -48,7 +49,7 @@
           </div>
           <div class="top-actions">
             <button type="button" class="icon-button" id="soundButton" data-speak-target="wordName" aria-label="播放美式发音"></button>
-            <button class="profile" aria-label="个人资料">Z<span>z</span></button>
+            <button class="profile" aria-label="账号设置" title="账号设置">访</button>
           </div>
         </header>
 
@@ -212,6 +213,12 @@
           </div>
         </section>
         <section class="view" id="settingsView">
+          <section class="study-panel account-panel">
+            <div><p class="eyebrow">ACCOUNT / 账号</p><h2 id="accountName" tabindex="-1">本机访客</h2>
+              <p id="accountNote" role="status">不用登录也能学习。Google 账号拥有独立的本机词库。关闭应用后需要重新登录，进度会保留。</p></div>
+            <button type="button" id="googleAccount">使用 Google 账号登录</button>
+            <button type="button" id="accountReminder">学习提醒</button>
+          </section>
           <div class="settings-heading"><p class="eyebrow">MAKE IT FEEL LIKE YOU</p><h2>风格</h2><p>给你的记忆小世界，换一套喜欢的心情。</p></div>
           <div class="theme-grid" aria-label="选择应用风格">
             <button class="theme-choice" type="button" data-theme-choice="dream" aria-pressed="true"><span class="theme-preview dream-preview" aria-hidden="true"><i class="preview-moon">✦</i><i class="preview-cloud"></i><i class="preview-card">Aa <small>dream a little</small></i><i class="preview-dot">✧</i></span><span class="theme-copy"><strong>梦核风</strong><small>云雾紫 · 柔软的梦境</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
@@ -255,6 +262,7 @@
     </dialog>
 
     <div class="toast" id="toast" role="status"></div>
+    <script src="account.js"></script>
     <script src="sat-words.js"></script>
     <script src="study.js"></script>
     <script src="pronunciation.js"></script>

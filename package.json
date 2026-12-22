@@ -1,6 +1,6 @@
 {
   "name": "second-memory",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "description": "A dreamy SAT vocabulary desktop app",
   "main": "main.js",
   "scripts": {
@@ -11,7 +11,9 @@
     "test": "node scripts/run-tests.js",
     "test:desktop": "electron tests/study-desktop.js",
     "prebuild": "npm run dictionary",
-    "build": "electron-builder --win --x64"
+    "build": "electron-builder --win --x64 --publish never",
+    "build:mac": "npm run dictionary && electron-builder --mac zip --publish never",
+    "mobile": "npm run dictionary && node scripts/mobile.js"
   },
   "devDependencies": {
     "electron": "^35.7.5",
@@ -21,7 +23,7 @@
     "appId": "com.secondmemory.desktop",
     "productName": "Second Memory",
     "directories": {
-      "output": "release-1.11.0"
+      "output": "release-${version}"
     },
     "files": [
       "index.html",
@@ -43,9 +45,43 @@
       "lookup.css",
       "lookup.js",
       "main.js",
-      "preload.js"
+      "preload.js",
+      "account.js",
+      "account.css",
+      "google-desktop.js",
+      "google-public.json",
+      "ai.js"
     ],
-    "extraResources": [{ "from": "ocr.ps1", "to": "ocr.ps1" }, { "from": "selection-monitor.ps1", "to": "selection-monitor.ps1" }, { "from": "selection-monitor.cs", "to": "selection-monitor.cs" }, { "from": "dictionary-worker.js", "to": "dictionary-worker.js" }, { "from": "dictionary-1.8.db", "to": "dictionary.db" }, { "from": "THIRD_PARTY_NOTICES.txt", "to": "THIRD_PARTY_NOTICES.txt" }],
+    "extraResources": [
+      {
+        "from": "ocr.ps1",
+        "to": "ocr.ps1"
+      },
+      {
+        "from": "selection-monitor.ps1",
+        "to": "selection-monitor.ps1"
+      },
+      {
+        "from": "selection-monitor.cs",
+        "to": "selection-monitor.cs"
+      },
+      {
+        "from": "dictionary-worker.js",
+        "to": "dictionary-worker.js"
+      },
+      {
+        "from": "dictionary-1.8.db",
+        "to": "dictionary.db"
+      },
+      {
+        "from": "THIRD_PARTY_NOTICES.txt",
+        "to": "THIRD_PARTY_NOTICES.txt"
+      },
+      {
+        "from": "dictionary-core.js",
+        "to": "dictionary-core.js"
+      }
+    ],
     "win": {
       "target": [
         "nsis"
@@ -54,6 +90,13 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "category": "public.app-category.education",
+      "target": [
+        "zip"
+      ],
+      "identity": null
     }
   },
   "allowScripts": {

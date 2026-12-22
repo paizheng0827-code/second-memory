@@ -11,7 +11,7 @@ const electron = {
   ipcMain: { handle: (name, callback) => { handlers[name] = callback; }, on() {} }
 };
 const context = {
-  require: name => name === 'electron' ? electron : require(name),
+  require: name => name === 'electron' ? electron : name === './ai.js' ? require('../ai.js') : require(name),
   __dirname: process.cwd(), AbortSignal,
   fetch: async (_url, options) => { calls++; assert.equal(options.headers.Authorization, 'Bearer test-key'); return response; }
 };

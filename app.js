@@ -6,9 +6,10 @@ const seedWords = [
   { id: 'resilient', word: 'resilient', partOfSpeech: 'adjective', phonetic: '/rɪˈzɪliənt/', meaning: '有韧性的；能迅速恢复的', root: 're-（回）+ salire（跳跃）', hook: '被按下去，却总会弹回来。', synonyms: ['adaptable', 'tough', 'elastic'], antonyms: ['fragile', 'vulnerable'], forms: 'resilience n.　resiliently adv.', phrases: 'a resilient community · remain resilient', example: '“Children are often remarkably resilient after a setback.”', translation: '孩子们在挫折后往往表现出惊人的复原力。' }
 ];
 
+const storageKey = key => typeof Account === 'undefined' ? key : Account.key(key);
 const storage = {
-  get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
-  set(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
+  get(key, fallback) { try { return JSON.parse(localStorage.getItem(storageKey(key))) ?? fallback; } catch { return fallback; } },
+  set(key, value) { localStorage.setItem(storageKey(key), JSON.stringify(value)); }
 };
 let customWords = storage.get('sm_custom_words', []);
 let savedIds = new Set(storage.get('sm_saved_ids', []));
@@ -278,7 +279,10 @@ function setReminderLabel() {
 async function saveReminder() {
   const time = $('#reminderTime').value;
   if (!time) return;
-  if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission();
+  if (window.desktop?.setReminder) {
+    try { await window.desktop.setReminder(time); }
+    catch { $('#notificationNote').textContent = '请在系统设置中允许 Second Memory 发送通知。'; return; }
+  } else if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission();
   storage.set('sm_reminder', { enabled: true, time, lastPing: '' }); setReminderLabel(); $('#reminderDialog').close();
   showToast(`提醒已设为每天 ${time}。`);
 }
@@ -585,6 +589,7 @@ function makeQuizQuestion(word, candidates, optionCount, random = Math.random) {
 }
 
 function init() {
+  if (typeof Account !== "undefined") Account.init();
   applyTheme(storage.get('sm_theme', 'dream'));
   ensureWordProgress(personalWords(), true);
   initToday(); renderCounts(); renderLibrary(); setReminderLabel(); showView('learn');

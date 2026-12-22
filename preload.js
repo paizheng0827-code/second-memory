@@ -1,5 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('desktop', {
+  platform: process.platform,
+  googleStatus: () => ipcRenderer.invoke('google-status'),
+  googleLogin: () => ipcRenderer.invoke('google-login'),
   askAI: request => ipcRenderer.invoke('ask-ai', request),
   generateWord: request => ipcRenderer.invoke('generate-word', request),
   pronunciationAudio: text => ipcRenderer.invoke('pronunciation-audio', text),

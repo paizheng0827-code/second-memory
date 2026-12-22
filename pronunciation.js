@@ -20,6 +20,7 @@ const Pronunciation = (() => {
     const request = current;
     if (!request) return;
     finish(request);
+    if (request.native) window.desktop.stopSpeech();
     if (request.utterance) window.speechSynthesis.cancel();
     if (request.source) request.source.stop();
   }
@@ -50,7 +51,7 @@ const Pronunciation = (() => {
     } catch {
       if (current !== request) return;
       finish(request);
-      const message = '无法朗读，请检查音频输出并在 Windows 中安装英语（美国）语音。';
+      const message = '无法朗读，请检查音频输出并在系统中安装英语（美国）语音。';
       const dialog = request.control.closest('dialog');
       if (dialog) {
         const note = dialog.querySelector('.speech-note') || dialog.appendChild(document.createElement('p'));
@@ -69,6 +70,13 @@ const Pronunciation = (() => {
     control.setAttribute('aria-busy', 'true');
     control.closest('dialog')?.querySelector('.speech-note')?.remove();
     try {
+      if (window.desktop?.speakUS) {
+        request.native = true;
+        window.desktop.speakUS(text).catch(() => {
+          if (current === request) showToast('请在系统中安装英语（美国）语音，并检查音量。');
+        }).finally(() => finish(request));
+        return;
+      }
       const synth = window.speechSynthesis;
       const voice = synth?.getVoices().find(v => v.localService && /^en[-_]US$/i.test(v.lang));
       if (!voice) return playLocal(request);

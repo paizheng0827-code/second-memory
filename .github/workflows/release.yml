@@ -1,0 +1,181 @@
+name: Build Second Memory
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then test "$GITHUB_REF_NAME" = "v$version"; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - run: npm test
+  desktop:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+      GOOGLE_DESKTOP_CLIENT_ID: ${{ vars.GOOGLE_DESKTOP_CLIENT_ID }}
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: node scripts/configure-google.js
+      - run: npm run dictionary
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          npm run build
+          if ($LASTEXITCODE -ne 0) { throw "Windows build failed" }
+          node tests/electron-dictionary-check.js --packaged
+          if ($LASTEXITCODE -ne 0) { throw "Dictionary test failed" }
+          $dir = (Resolve-Path -LiteralPath "release-$env:VERSION").Path
+          $out = (New-Item -ItemType Directory -Path packages).FullName
+          Copy-Item -LiteralPath "$dir\Second Memory Setup $env:VERSION.exe" -Destination "$out\Second-Memory-Setup-$env:VERSION.exe"
+          [IO.Compression.ZipFile]::CreateFromDirectory("$dir\win-unpacked","$out\Second-Memory-$env:VERSION-win-x64.zip")
+      - if: runner.os == 'macOS'
+        run: |
+          mkdir packages
+          for arch in arm64 x64; do
+            npx --no-install electron-builder --mac dir "--$arch" --publish never
+            sub=mac
+            if [[ $arch == arm64 ]]; then sub=mac-arm64; fi
+            app="release-$VERSION/$sub/Second Memory.app"
+            test -s "$app/Contents/Resources/dictionary.db"
+            codesign --force --deep --timestamp=none --sign - "$app"
+            codesign --verify --deep --strict "$app"
+            ditto -c -k --sequesterRsrc --keepParent "$app" "packages/Second-Memory-$VERSION-mac-$arch.zip"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os }}
+          path: packages/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5
+  android:
+    needs: verify
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+      GOOGLE_ANDROID_WEB_CLIENT_ID: ${{ vars.GOOGLE_ANDROID_WEB_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - run: npm run mobile -- android
+      - run: gradle -p mobile/android :app:assembleRelease --no-daemon
+      - name: Sign the APK with the dedicated release key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_B64"
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/sm-release.p12"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/sm-release.p12"
+          mkdir packages
+          apk="packages/Second-Memory-$VERSION-android.apk"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/sm-release.p12" --ks-key-alias secondmemory --ks-pass env:ANDROID_KEY_PASSWORD --out "$apk" mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$tools/apksigner" verify --verbose --print-certs "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: packages/*.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5
+  ios:
+    needs: verify
+    runs-on: macos-15
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+      GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm run mobile -- ios
+      - run: |
+          set -euo pipefail
+          command -v xcodegen || brew install xcodegen
+          mkdir packages
+          cd mobile/ios
+          xcodegen generate
+          for sdk in iphonesimulator iphoneos; do
+            dest="generic/platform=iOS Simulator"
+            if [[ $sdk == iphoneos ]]; then dest="generic/platform=iOS"; fi
+            xcodebuild -project SecondMemory.xcodeproj -scheme SecondMemory -sdk "$sdk" -destination "$dest" -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=NO build -quiet
+            app="build/Build/Products/Release-$sdk/SecondMemory.app"
+            test -s "$app/Resources/dictionary.db"
+            test -s "$app/Resources/www/index.html"
+            if [[ $sdk == iphonesimulator ]]; then
+              ditto -c -k --keepParent "$app" "../../packages/Second-Memory-$VERSION-iOS-Simulator-arm64.zip"
+            fi
+          done
+          zip -qry "../../packages/Second-Memory-$VERSION-iOS-Xcode.zip" SecondMemory.xcodeproj Sources Resources Info.plist Google.generated.xcconfig project.yml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: packages/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5
+  publish:
+    needs: [verify, desktop, android, ios]
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Publish verified packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git archive --format=zip --prefix="Second-Memory-$VERSION/" --output="packages/Second-Memory-$VERSION-source.zip" HEAD
+          cd packages
+          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 8
+          sha256sum Second-Memory-* > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Second Memory $VERSION" --notes-file ../RELEASE.md --latest ./*
+          gh release view "$GITHUB_REF_NAME" --json url,assets --jq '.url, (.assets[].name)'

@@ -1,6 +1,6 @@
 let quizSession = null, quizMode = 'meaning', quizRun = 0;
 const relationLabel = type => type === 'synonyms' ? '同义词' : type === 'antonyms' ? '反义词' : '两者都不是';
-const relationGuide = '左键标同义词，右键标反义词，再按同一键取消。两者都不是的选项留空，然后点「确认答案」。';
+const relationGuide = globalThis.desktop?.mobile ? '轻点选项依次切换同义词、反义词、未选。两者都不是的选项留空。' : '左键标同义词，右键标反义词，再按同一键取消。两者都不是的选项留空，然后点「确认答案」。';
 const meaningGuide = '看英文，选出对应的中文释义。每题只有一个正确答案。';
 
 function quizSetPanel(name) {
@@ -250,7 +250,10 @@ function initDailyQuiz() {
     const button = event.target.closest('[data-quiz-option]');
     if (!button || button.disabled) return;
     const index = Number(button.dataset.quizOption);
-    if (quizSession?.mode === 'relation') markRelation(index, event.shiftKey ? 'antonyms' : 'synonyms');
+    if (quizSession?.mode === 'relation') {
+      const prior = quizSession.choices[index];
+      markRelation(index, globalThis.desktop?.mobile ? (prior ? 'antonyms' : 'synonyms') : event.shiftKey ? 'antonyms' : 'synonyms');
+    }
     else gradeQuiz(index);
   });
   $('#quizOptions').addEventListener('contextmenu', event => {

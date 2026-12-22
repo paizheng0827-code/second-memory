@@ -1,0 +1,62 @@
+html { -webkit-text-size-adjust:100%; scroll-padding-bottom:105px; }
+body { min-width:0; margin:0; padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+html,body,.app-shell { min-height:100%; width:100%; }
+.app-shell { display:block; }
+.app-shell > .sidebar { display:block; position:fixed; inset:auto 0 0; width:100%; height:auto; min-height:0; z-index:12; padding:7px max(4px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left)); border-radius:18px 18px 0 0; }
+.sidebar .brand,.sidebar .streak-box,.sidebar .reminder-mini,.sidebar-foot,#reviewBadge,.meaning-orbit,.orbit,.shortcut-hint,.capture-settings {display:none!important}
+.sidebar .nav {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;margin:0}
+.sidebar .nav .nav-link {display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:11px;line-height:1.2;padding:6px 0;gap:4px;border-radius:13px;min-width:0;min-height:49px;letter-spacing:0}
+.sidebar .nav-link span {font-size:18px;margin:0}
+.app-shell .content {padding:21px 15px calc(108px + env(safe-area-inset-bottom));width:100%;max-width:810px;min-width:0;margin:auto}
+.content .topbar {margin-bottom:15px;gap:7px;align-items:center}
+.topbar h1, .content #pageTitle {font-size:clamp(20px,5.6vw,32px);line-height:1.3;letter-spacing:-.5px;overflow-wrap:anywhere}
+.topbar .eyebrow {font-size:9px;letter-spacing:.6px}
+.topbar .top-actions {gap:6px;flex-shrink:0}
+.top-actions .profile, .top-actions #soundButton {width:34px;height:34px;--size:34px;font-size:14px}
+#learnView .progress-row {margin:17px 0 12px;gap:8px;display:flex;flex-wrap:wrap;justify-content:space-between}
+#learnView .progress-track {min-width:60px;flex:1}
+#learnView .progress-row .jump-links {width:100%;display:flex;justify-content:flex-end}
+#wordCard {padding:17px 16px 0;min-height:0;overflow:hidden}
+#wordCard .word-hero {min-height:180px;padding:25px 0 16px;max-width:100%}
+#wordCard .word-title-line {max-width:100%;gap:5px}
+#wordCard #wordName {font-size:clamp(38px,12vw,70px);max-width:calc(100% - 41px);line-height:1.16;overflow-wrap:anywhere;letter-spacing:-1.2px;}
+#wordCard .reveal-button {width:calc(100% + 32px);margin-left:-16px;padding:13px 16px;font-size:12px;height:auto;min-height:48px}
+#wordCard .meaning-grid,#wordCard .detail-row {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.recall-panel {padding:15px;gap:12px}
+.recall-panel .recall-actions {width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.recall-panel .answer-button {min-width:0;padding:10px 3px;font-size:14px}
+.recall-panel .answer-button small {font-size:9px}
+.study-panel,.content .word-form,.content .chat-card,.content .dictionary-detail {padding:17px 14px}
+#dailyListPanel .study-row {grid-template-columns:minmax(0,1fr) minmax(0,1fr) 32px;gap:6px;padding-right:0}
+#dailyListPanel .study-en button {font-size:15px}
+.study-row .study-zh {font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+#dailyQuiz .quiz-options, .content .dictionary-workspace,.content .form-grid,.content .theme-grid,.content .preview-grid,.content .quiz-setup {display:grid;grid-template-columns:minmax(0,1fr)}
+#dailyQuiz .quiz-options {gap:8px}
+#dailyQuiz .quiz-option {min-height:54px;padding-top:10px;padding-bottom:10px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button {touch-action:manipulation}
+button.speech-btn,.study-en button.speech-btn {--size:31px}
+#dictionaryDetail {scroll-margin-top:12px;max-height:none;position:static}
+#dictionaryResults {max-height:42vh}
+.content .dictionary-result,.content .dictionary-detail-head,.content .dictionary-search,.content .library-heading,.content .quiz-header,.content .plan-title,.content .form-footer,.content .senses-heading,.content .add-mode-switch {flex-wrap:wrap;gap:10px}
+.content .dictionary-result {display:flex}
+.content .dictionary-result>span:first-child {min-width:0;flex:1}
+.content .dictionary-result-tags {flex-wrap:wrap}
+.content .dictionary-search,.content .sense-row {display:grid;grid-template-columns:minmax(0,1fr) auto}
+.content .sense-row label:nth-child(2) {grid-row:2}
+.content .sense-row button {grid-column:2;grid-row:1/3}
+.content .dictionary-fields,.content .dictionary-grid {grid-template-columns:minmax(0,1fr)}
+.content .word-form input,.content textarea,.content .chat-card input,.content .dictionary-search input,.content input[type=search],.content select {min-width:0;max-width:100%;font-size:16px}
+.content .library-tabs {display:flex;flex-wrap:wrap;gap:6px}
+.content .library-tabs button {padding:8px 6px;font-size:13px}
+.content #wordTable .table-row {grid-template-columns:minmax(0,1fr) auto 22px;padding:12px 7px;gap:6px}
+.content .entry-progress {max-width:130px}
+.content .entry-head .word {font-size:16px}
+.content .entry-gloss {grid-column:1/-1;grid-row:2}
+.content .add-heading h2,.content .settings-heading h2 {font-size:26px}
+.content .theme-choice {display:grid;grid-template-columns:100px 1fr;gap:9px;align-items:center;padding:10px}
+.content .theme-preview {height:82px}
+.toast {bottom:calc(93px + env(safe-area-inset-bottom));right:15px;max-width:90vw}
+dialog {width:min(94vw,560px);max-height:84vh;overflow:auto}
+.content * {min-width:0;overflow-wrap:anywhere}
+.content [hidden] {display:none!important}
+@media (min-width:640px) { .content .theme-grid {grid-template-columns:repeat(3,1fr)} .content .theme-choice {display:block} }
