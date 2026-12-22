@@ -28,6 +28,20 @@ try {
   $bitmap = Await-Operation ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
   try {
     $result = Await-Operation ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
-    [Console]::Write($result.Text)
+    $index = 0
+    $items = @(
+      foreach ($line in $result.Lines) {
+        foreach ($word in $line.Words) {
+          $rect = $word.BoundingRect
+          [PSCustomObject]@{
+            text=$word.Text; line=$index; x=$rect.X; y=$rect.Y
+            width=$rect.Width; height=$rect.Height
+          }
+        }
+        $index++
+      }
+    )
+    $output = [PSCustomObject]@{width=$bitmap.PixelWidth; height=$bitmap.PixelHeight; words=$items}
+    [Console]::Write((ConvertTo-Json -InputObject $output -Depth 4 -Compress))
   } finally { $bitmap.Dispose() }
 } finally { $stream.Dispose() }

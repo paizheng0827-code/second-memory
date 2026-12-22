@@ -1,0 +1,84 @@
+[hidden] {display:none!important}
+button {cursor:pointer}
+button:disabled {cursor:default;opacity:.48}
+button:focus-visible {outline:3px solid #a886cd;outline-offset:2px}
+body.batch {
+  --accent:#705491;--muted:#786d8a;--panel:#fffcffdc;--line:#ded6ed;
+  height:100vh;display:flex;flex-direction:column;overflow:hidden;
+  background:radial-gradient(ellipse at 85% 0%,#fff2dc,transparent 45%),linear-gradient(140deg,#f8edf9,#efe8f8 50%,#dcebf9);
+}
+.batch header {align-items:center;gap:18px;padding:17px 22px 13px}
+.batch header small {letter-spacing:1.5px;font-weight:700}
+.batch h1 {margin-top:3px;font-size:20px}
+.batch main {min-height:0;flex:1;display:grid;grid-template-columns:minmax(0,1.44fr) minmax(330px,1fr);gap:14px;padding:0 20px}
+.batch main > section {min-width:0;min-height:0;background:var(--panel);border:1px solid #ffffffed;border-radius:20px;padding:17px;box-shadow:0 5px 13px #7160840b}
+.batch #context {display:flex;flex-direction:column}
+.batch #inspector {overflow:auto;scrollbar-gutter:stable;padding-right:10px}
+.batch footer {display:flex;justify-content:space-between;gap:8px;padding:12px 25px;color:#726980}
+.batch .intro {display:none}
+.batch h2 {font-size:15px;color:#4b4266;margin:0}
+.batch .section-line,.batch .zoom,.batch .moves {display:flex;align-items:center;justify-content:space-between;gap:6px}
+#progress {margin-left:auto;display:flex;align-items:center;gap:12px;font-size:12px;color:var(--accent)}
+#progressBar {width:123px;appearance:none;border:none;border-radius:20px;overflow:hidden;height:7px;background:#e1d8eb}
+#progressBar::-webkit-progress-bar {background:#e1d8eb}
+#progressBar::-webkit-progress-value {background:linear-gradient(to right,#9877bf,#6eaeab);border-radius:20px}
+.zoom button,.moves button,#choices button,#revisit {padding:6px 10px;border-radius:9px;background:#f6f1fa;color:var(--accent);border:1px solid #e2d9ee;font:600 12px "Microsoft YaHei UI",sans-serif}
+.zoom button:hover,.moves button:enabled:hover,#choices button:hover,#revisit:hover {background:#e7dcf4}
+#viewport {background:#f3eff8;flex:1 1 auto;min-height:115px;overflow:auto;position:relative;margin:12px 0 16px;border-radius:12px;border:1px solid var(--line);scrollbar-color:#cfc3e2 transparent}
+#canvas {width:100%;min-height:100%;display:flex;align-items:center;justify-content:center;padding:44px 12px;position:relative}
+#picture {position:relative;width:100%;flex:none;box-shadow:0 2px 9px #57447516}
+#snapshot {display:block;width:100%;user-select:none}
+#marks {position:absolute;inset:0}
+#marks button {position:absolute;display:block;margin:0;padding:0;border:none;border-radius:3px;outline:1px solid #9374ba90;background:#b59bd525;cursor:pointer}
+#marks button[data-state=saved] {background:#3aa68140;outline-color:#369b7c}
+#marks button[data-state=skipped] {background:#85819325;outline:1px dashed #858193}
+#marks button:hover,#marks button.active {z-index:1;background:#ffd86455;outline:2px solid #9160c2;outline-offset:1px}
+#pin {position:absolute;z-index:3;pointer-events:none;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#654886;color:white;font-size:12px;line-height:19px;padding:5px 11px;border-radius:10px;box-shadow:0 3px 8px #2f174732}
+.word-line {margin-bottom:10px}
+#legend,#summaryLine,#batchWarning {font-size:12px;color:var(--muted);line-height:1.55}
+#wordStrip {display:flex;flex-wrap:wrap;align-content:start;gap:7px;flex:0 1 auto;max-height:29%;min-height:44px;overflow:auto;padding:3px 3px 6px;scrollbar-color:#cfc3e2 transparent}
+#wordStrip button {display:inline-flex;align-items:center;gap:6px;max-width:100%;border:1px solid var(--line);border-radius:10px;color:#4c4569;background:#fff;padding:7px 9px;font:600 14px 'Trebuchet MS',sans-serif;overflow-wrap:anywhere;min-height:32px}
+#wordStrip button small {font-size:10px;color:#907eaa;flex:none}
+#wordStrip button[data-phrase=true] {border-bottom:2px solid #aa89d1}
+#wordStrip button[data-state=saved] {background:#e1f5ed;color:#246952;border-color:#b5dfcf}
+#wordStrip button[data-state=skipped] {background:#f1eef4;color:#867f93;border-style:dashed}
+#wordStrip button:hover {box-shadow:0 0 0 2px #bba0d96b}
+#wordStrip button.active {background:#705491;color:white;border-color:#705491}
+#wordStrip button.active small {color:#f2dcff}
+#summaryLine {padding-top:10px;border-top:1px solid var(--line);margin-top:9px}
+#batchWarning {margin:4px 0 0;color:#8b5067}
+#step {font-size:15px;color:#584574;white-space:nowrap}
+#stepping {margin-bottom:15px}
+#choicePanel {margin-top:13px;padding:10px 12px;border-radius:12px;background:#f2edf8}
+#choicePanel p {margin:0 0 7px;color:var(--muted);font-size:12px}
+#choices {display:flex;gap:6px;flex-wrap:wrap}
+#choices button {font-size:13px;overflow-wrap:anywhere;max-width:100%;background:white}
+#choices button[aria-pressed=true] {background:var(--accent);color:white;border-color:transparent}
+.batch #status {min-height:0;margin:10px 0}
+.batch #result {margin-top:13px;padding:14px 13px;background:#fcfaff}
+.batch #result .hint {margin:7px 0 11px}
+.batch #meaning {min-height:95px;resize:vertical}
+.batch .save {font-size:14px;min-height:42px}
+.batch #term {min-width:0}
+.batch .result-head {margin-bottom:9px}
+#finished {text-align:center;color:var(--muted);padding:36px 4px 12px;line-height:1.7}
+#finished>span {display:inline-grid;place-items:center;color:#28765b;background:#d5f3e8;border-radius:50%;width:60px;height:60px;font-size:28px;margin-bottom:18px}
+#finished p {font-size:14px}
+#finished button {display:block;margin:12px auto}
+@media(max-height:605px) { .batch main>section {padding:12px} .batch header {padding-top:10px} .batch #meaning {height:76px;min-height:64px} }
+@media(max-width:760px) {
+ .batch main {display:flex;flex-direction:column;overflow:auto;padding:0 12px}
+ .batch main>section {flex:none;padding:12px}
+ .batch #context {height:390px}
+ .batch #inspector {overflow:visible}
+ .batch #wordStrip {max-height:95px}
+ .batch header {padding:13px;gap:6px}
+ #keys,#progressBar,.batch header small {display:none}
+ .batch h1 {font-size:17px}
+}
+
+.query-heading {display:flex;align-items:baseline;justify-content:space-between}
+#similar {border:0;border-bottom:1px dotted currentColor;padding:0;background:none;font:600 12px "Microsoft YaHei UI",sans-serif;color:#785594}
+#resume {background:#e6daf5;color:#583b7d}
+#wordStrip button.active {background:#684d8b}
+#wordStrip button.active small {color:#fff}

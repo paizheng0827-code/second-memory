@@ -71,7 +71,18 @@ async function translations(terms) {
   }
   return keys.map(key => byKey.get(key) || '');
 }
-return { search, exact, translations, meta: async () => {
+// Look up the whole screenshot in batches, without loading definitions or WordNet records.
+async function phrases(keys) {
+  if (!Array.isArray(keys) || keys.length > 12000 || keys.some(k => typeof k !== 'string' || k.length > 120)) throw Error('短语数量或长度无效。');
+  const hits = [];
+  for (let i = 0; i < keys.length; i += 300) {
+    const part = keys.slice(i, i + 300);
+    const rows = await queryRows(`SELECT DISTINCT word_key FROM entries WHERE word_key IN (${part.map(() => '?').join(',')}) AND translation <> ''`, part);
+    for (const row of rows) hits.push(row.word_key);
+  }
+  return hits;
+}
+return { search, exact, translations, phrases, similar: query => suggestionsFor(query, 'all'), meta: async () => {
   if (!meta) await search({limit: 1});
   return meta;
 } };

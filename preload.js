@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('desktop', {
   selectCapture: rectangle => ipcRenderer.send('capture-selection', rectangle),
   lookupInitial: () => ipcRenderer.invoke('lookup-initial'),
   onOcrResult: callback => ipcRenderer.on('lookup-ocr-result', (_event, result) => callback(result)),
+  similarLookup: term => ipcRenderer.invoke('lookup-similar', term),
+  lookupPhrases: () => ipcRenderer.invoke('lookup-phrases'),
   queryDictionary: term => ipcRenderer.invoke('lookup-query', term),
   saveLookup: payload => ipcRenderer.invoke('lookup-save', payload),
   searchLargeDictionary: payload => ipcRenderer.invoke('dictionary-search', payload),

@@ -123,6 +123,7 @@ function startSelectionMonitor() {
     let newline; while ((newline = buffer.indexOf('\n')) >= 0) {
       const line = buffer.slice(0, newline).trim(); buffer = buffer.slice(newline + 1);
       if (line === 'READY') { selectionState = 'running'; sendCaptureState(); continue; }
+      if (lookupWindow?._lookupInitial?.capture) continue;
       const match = line.match(/^TEXT\|(-?\d+)\|(-?\d+)\|([A-Za-z0-9+/=]+)$/); if (!match || captureBusy) continue;
       const text = Buffer.from(match[3], 'base64').toString('utf8').trim();
       if (text.length > 120 || !/^[a-zA-Z]+(?:[-'][a-zA-Z]+)*(?: [a-zA-Z]+(?:[-'][a-zA-Z]+)*)*$/.test(text)) continue;
@@ -152,14 +153,15 @@ async function saveCaptureSettings(value) {
 function popupAt(bounds, initial = { text: '', status: '正在本机识别英文…' }) {
   if (lookupWindow && !lookupWindow.isDestroyed()) lookupWindow.close();
   const area = screen.getDisplayNearestPoint({ x: bounds.x, y: bounds.y }).workArea;
-  const width = Math.min(430, area.width), height = Math.min(600, area.height);
+  const width = Math.min(initial.capture ? 1010 : 430, area.width);
+  const height = Math.min(initial.capture ? 724 : 600, area.height);
   const x = Math.max(area.x, Math.min(bounds.x, area.x + area.width - width));
   const y = Math.max(area.y, Math.min(bounds.y + bounds.height + 10, area.y + area.height - height));
   const window = new BrowserWindow({ x, y, width, height, minWidth: 350, minHeight: 400, frame: false, resizable: true, alwaysOnTop: true, skipTaskbar: true, backgroundColor: '#f8f3fc', show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
   lookupWindow = window;
   window._lookupInitial = initial;
   window.loadFile('lookup.html');
-  window.once('ready-to-show', () => window.show());
+  window.once('ready-to-show', () => { if (!window.isDestroyed()) window.show(); });
   window.on('closed', () => { if (lookupWindow === window) lookupWindow = null; });
   return window;
 }
@@ -168,13 +170,20 @@ async function runLocalOcr(image) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'second-memory-ocr-'));
   const imagePath = path.join(directory, 'selection.png');
   try {
-    await fs.writeFile(imagePath, image.toPNG());
+    const png = image.toPNG();
+    await fs.writeFile(imagePath, png);
     const script = app.isPackaged ? path.join(process.resourcesPath, 'ocr.ps1') : path.join(__dirname, 'ocr.ps1');
     return await new Promise((resolve, reject) => {
       const executable = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
       execFile(executable, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-ImagePath', imagePath], { windowsHide: true, timeout: 20000, maxBuffer: 1024 * 1024, encoding: 'utf8' }, (error, stdout, stderr) => {
         if (error) return reject(new Error(stderr.includes('OCR_LANGUAGE_UNAVAILABLE') ? '请先在 Windows 设置中安装英语文字识别语言包。' : '本机文字识别失败，请检查 Windows 英语 OCR 组件。'));
-        resolve(stdout.trim());
+        try {
+          const raw = stdout.trim();
+          if (!raw.startsWith('{')) return resolve({ text: raw });
+          const parsed = require('./capture-batch.js').tokenize(JSON.parse(raw));
+          resolve({ ...parsed, text: parsed.words.map(t => t.text).join(' '),
+            image: parsed.words.length ? 'data:image/png;base64,' + png.toString('base64') : '' });
+        } catch { reject(new Error('未能读取识别位置，请重新框选英文。')); }
       });
     });
   } finally {
@@ -226,12 +235,16 @@ ipcMain.on('capture-selection', async (event, rectangle) => {
   const x2 = Math.max(x1 + 1, Math.min(size.width, Math.ceil((left + width) * size.width / bounds.width)));
   const y2 = Math.max(y1 + 1, Math.min(size.height, Math.ceil((top + height) * size.height / bounds.height)));
   let crop = image.crop({ x: x1, y: y1, width: x2 - x1, height: y2 - y1 });
-  if (x2 - x1 < 1200 && y2 - y1 < 2000) crop = crop.resize({ width: Math.min(2400, (x2 - x1) * 2), quality: 'best' });
+  const longEdge = Math.max(x2-x1, y2-y1);
+  const factor = Math.min(3900/longEdge, x2-x1 < 1200 && y2-y1 < 2000 ? 2 : 1);
+  if (factor !== 1) crop = crop.resize({ width: Math.max(1,Math.floor((x2-x1)*factor)), quality: 'best' });
   overlay.close();
-  const popup = popupAt({ x: Math.round(bounds.x + left), y: Math.round(bounds.y + top), width, height });
+  const popup = popupAt({ x: Math.round(bounds.x + left), y: Math.round(bounds.y + top), width, height },
+    { capture:true, text:'', status:'正在本机识别英文…' });
   try {
-    const text = await runLocalOcr(crop);
-    popup._lookupInitial = { text, status: text ? '' : '没有识别到文字，可以直接输入英文单词或词组。' };
+    const result = await runLocalOcr(crop);
+    popup._lookupInitial = { ...result, capture: Boolean(result.words?.length),
+      status: result.text ? '' : '没有识别到英文，可以直接输入英文单词或词组。' };
   } catch (error) { popup._lookupInitial = { text: '', status: error.message }; }
   if (!popup.isDestroyed() && lookupWindow === popup) popup.webContents.send('lookup-ocr-result', popup._lookupInitial);
 });
@@ -246,6 +259,22 @@ function requestDictionary(operation, payload) {
   });
 }
 ipcMain.handle('lookup-initial', event => event.sender === lookupWindow?.webContents ? lookupWindow._lookupInitial : { text: '', status: '' });
+ipcMain.handle('lookup-phrases', async event => {
+  if (!lookupWindow || event.sender !== lookupWindow.webContents) throw new Error('无效请求。');
+  const words = lookupWindow._lookupInitial.words;
+  if (!words?.length) return { matches: [] };
+  const keys = [...new Set(require('./capture-batch.js').spans(words).map(span => span.key))];
+  if (!keys.length) return { matches: [] };
+  const sources = await Promise.allSettled([requestDictionary('phrases', keys), requestLargeDictionary('phrases', keys)]);
+  const matches = sources.flatMap(result => result.status === 'fulfilled' ? result.value : []);
+  return { matches: [...new Set(matches)], partial: sources.some(result => result.status === 'rejected') };
+});
+ipcMain.handle('lookup-similar', async (event, term) => {
+  if (!lookupWindow || event.sender !== lookupWindow.webContents || typeof term !== 'string' ||
+      !/^[a-zA-Z]+$/.test(term) || term.length > 120) throw new Error('请输入英文单词。');
+  const [local, large] = await Promise.all([requestDictionary('similar', term), requestLargeDictionary('similar', term)]);
+  return [...new Set([...local, ...large])].slice(0, 6);
+});
 ipcMain.handle('lookup-query', (event, term) => { if (event.sender !== lookupWindow?.webContents) throw new Error('无效请求。'); return requestDictionary('query', term); });
 ipcMain.handle('lookup-save', (event, payload) => { if (event.sender !== lookupWindow?.webContents) throw new Error('无效请求。'); return requestDictionary('save', payload); });
 ipcMain.on('lookup-close', event => { if (lookupWindow && event.sender === lookupWindow.webContents) lookupWindow.close(); });

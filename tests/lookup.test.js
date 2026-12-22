@@ -11,6 +11,7 @@ const word = context.queryLocalDictionary(' Pharmacy ');
 assert.equal(word.found, true); assert.equal(word.id, 'sat:pharmacy'); assert.match(word.meaning, /药/);
 const phrase = context.queryLocalDictionary('college of pharmacy');
 assert.equal(phrase.found, true); assert.equal(phrase.kind, 'phrase'); assert.match(phrase.meaning, /药/);
+assert.deepEqual(Array.from(context.localPhraseMatches(['college of pharmacy','madeup example'])), ['college of pharmacy']);
 const unknown = context.queryLocalDictionary('example of something');
 assert.equal(unknown.found, false);
 const typo = context.queryLocalDictionary('trienniall');

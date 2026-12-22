@@ -1,2 +1,59 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'"><link rel="stylesheet" href="lookup.css"><link rel="stylesheet" href="pronunciation.css"><title>屏幕取词</title></head>
-<body><header><div><small>SECOND MEMORY / 取词</small><h1>抓住一个新词 ✦</h1></div><button id="close" aria-label="关闭">×</button></header><main><p class="intro">识别结果可以修改；单词和词组都能查询。</p><form id="search"><label for="term">英文单词 / 词组</label><div class="search-row"><input id="term" maxlength="120" placeholder="正在识别…" autocomplete="off"><button type="submit">查询</button></div></form><p id="status" role="status">正在本机识别英文…</p><div id="suggestions" class="suggestions" hidden><span>你可能想查：</span><div id="suggestionList"></div></div><section id="result" hidden><div class="result-head"><div class="spoken-line"><strong id="resultWord"></strong><button type="button" data-speak-target="resultWord" aria-label="播放美式发音"></button></div><span id="phonetic"></span></div><label for="meaning">中文释义 <small id="source"></small></label><textarea id="meaning" rows="4" placeholder="词库暂未收录，可以在这里填写中文释义"></textarea><p class="hint">请核对识别结果与释义，再加入你的单词表。</p><button id="save" class="save" type="button">♡ 加入我的单词表</button></section></main><footer>本机取词 · 不上传文字或截图</footer><script src="pronunciation.js"></script><script src="lookup.js"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <link rel="stylesheet" href="lookup.css"><link rel="stylesheet" href="pronunciation.css"><link rel="stylesheet" href="capture-batch.css">
+  <title>屏幕取词</title>
+</head>
+<body>
+  <header>
+    <div><small>SECOND MEMORY / 取词</small><h1 id="heading">抓住一个新词 ✦</h1></div>
+    <div id="progress" hidden><strong id="progressText"></strong><progress id="progressBar"></progress></div>
+    <button id="close" aria-label="关闭">×</button>
+  </header>
+  <main>
+    <section id="context" hidden>
+      <div class="section-line"><h2>原始截图</h2>
+        <div class="zoom"><button id="smaller" aria-label="缩小">−</button><button id="fit" title="恢复适合宽度">适宽</button><button id="larger" aria-label="放大">＋</button></div>
+      </div>
+      <div id="viewport" tabindex="0" aria-label="截图预览。点击高亮单词可跳转">
+        <div id="canvas"><div id="picture"><img id="snapshot" alt="刚才框选的英文截图" draggable="false"><div id="marks"></div></div>
+          <div id="pin" hidden></div>
+        </div>
+      </div>
+      <div class="section-line word-line"><h2 id="queueTitle">识别顺序</h2><span id="legend">点击单词定位到原图</span></div>
+      <div id="wordStrip" aria-label="按原文顺序排列的单词"></div>
+      <div id="summaryLine" role="status"></div>
+      <p id="batchWarning" hidden></p>
+    </section>
+    <section id="inspector">
+      <p class="intro">识别结果可以修改，单词和词组都能查询。</p>
+      <div id="stepping" hidden>
+        <div class="section-line"><strong id="step" aria-live="polite"></strong>
+          <div class="moves"><button id="previous" title="上一个词（←）" aria-label="上一个词">←</button>
+          <button id="next" title="下一个词（→）" aria-label="下一个词">→</button>
+          <button id="skip" title="仅跳过当前位置">跳过此词</button><button id="resume" hidden>继续</button></div>
+        </div>
+        <div id="choicePanel" hidden><p>找到短语，也可只选当前单词</p><div id="choices"></div></div>
+      </div>
+      <form id="search"><div class="query-heading"><label for="term">英文单词 / 词组</label><button id="similar" type="button" hidden>相近拼写</button></div>
+        <div class="search-row"><input id="term" maxlength="120" placeholder="正在识别…" autocomplete="off" spellcheck="false"><button id="searchButton" type="submit">查询</button></div>
+      </form>
+      <p id="status" role="status">正在本机识别英文…</p>
+      <div id="suggestions" class="suggestions" hidden><span>你可能想查：</span><div id="suggestionList"></div></div>
+      <section id="result" hidden>
+        <div class="result-head"><div class="spoken-line"><strong id="resultWord"></strong><button type="button" data-speak-target="resultWord" aria-label="播放美式发音"></button></div><span id="phonetic"></span></div>
+        <label for="meaning">中文释义 <small id="source"></small></label><textarea id="meaning" maxlength="2000" rows="4" placeholder="词库暂未收录，可以在这里填写中文释义"></textarea>
+        <p class="hint">请核对识别结果与释义，再加入你的单词表。</p>
+        <button id="save" class="save" type="button">♡ 加入我的单词表</button>
+      </section>
+      <section id="finished" hidden><span>✓</span><h2>本次取词已完成</h2><p id="report"></p>
+        <button id="revisit" hidden>重新查看跳过的词</button><button class="save" id="done">完成</button>
+      </section>
+    </section>
+  </main>
+  <footer><span>本机取词 · 不上传文字或截图</span><span id="keys" hidden>← → 切换单词　·　Ctrl + Enter 确认　·　Esc 关闭</span></footer>
+  <script src="pronunciation.js"></script><script src="capture-batch.js"></script><script src="lookup.js"></script>
+</body>
+</html>

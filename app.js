@@ -386,7 +386,22 @@ function suggestLookupTerms(term) {
   return [...candidates.values()].sort((a, b) => a.distance - b.distance || a.word.localeCompare(b.word)).slice(0, 5).map(item => item.word);
 }
 
-function queryLocalDictionary(value) {
+function localPhraseMatches(keys) {
+  const wanted = new Set(keys), found = new Set();
+  for (const word of allWords()) {
+    const key = word.word.trim().toLowerCase();
+    if (wanted.has(key) && hasWordMeaning(word)) found.add(key);
+    for (const phrase of (word.phrases || '').split(' · ')) {
+      const match = phrase.match(/^\s*(.*?)（(.+?)）\s*$/);
+      if (!match || !/[\u3400-\u9fff]/.test(match[2])) continue;
+      const text = match[1].trim().toLowerCase();
+      if (wanted.has(text)) found.add(text);
+    }
+  }
+  return [...found];
+}
+
+function queryLocalDictionary(value, suggest = true) {
   const term = normalizeLookupTerm(value); const key = term.toLowerCase();
   const exact = customWords.find(word => word.word.toLowerCase() === key) || allWords().find(word => word.word.toLowerCase() === key);
   if (exact) { const found = hasWordMeaning(exact); return { found, kind: 'word', id: exact.id, word: exact.word, phonetic: exact.phonetic || '', meaning: found ? senseMeanings(exact) : '' }; }
@@ -396,7 +411,7 @@ function queryLocalDictionary(value) {
       if (match && match[1].trim().toLowerCase() === key && /[\u3400-\u9fff]/.test(match[2])) return { found: true, kind: 'phrase', word: term, meaning: match[2].trim(), phonetic: '' };
     }
   }
-  return { found: false, kind: 'unknown', word: term, meaning: '', phonetic: '', suggestions: suggestLookupTerms(term) };
+  return { found: false, kind: 'unknown', word: term, meaning: '', phonetic: '', suggestions: suggest ? suggestLookupTerms(term) : [] };
 }
 
 function wordnetWords(senses, field) { return [...new Set((Array.isArray(senses) ? senses : []).flatMap(sense => Array.isArray(sense[field]) ? sense[field] : []).filter(Boolean))]; }
@@ -413,10 +428,14 @@ function dictionaryPartOfSpeech(row) {
 }
 
 async function queryDictionaryWithFallback(value) {
-  const local = queryLocalDictionary(value);
-  if (local.found || !window.desktop?.exactLargeDictionary) return local;
+  const local = queryLocalDictionary(value, !window.desktop?.exactLargeDictionary);
+  if (local.found || !window.desktop?.exactLargeDictionary) {
+    if (local.id) local.alreadySaved = savedIds.has(local.id) || customWords.some(w => w.id === local.id);
+    return local;
+  }
   const row = await window.desktop.exactLargeDictionary(normalizeLookupTerm(value));
   if (!row) {
+    local.suggestions = suggestLookupTerms(normalizeLookupTerm(value));
     try { const result = await window.desktop.searchLargeDictionary({ query: value, level: 'all', limit: 5 }); local.suggestions = [...new Set([...(local.suggestions || []), ...(result.suggestions || [])])].slice(0, 5); } catch {}
     return local;
   }
@@ -597,7 +616,15 @@ function init() {
   document.querySelectorAll('[data-theme-choice]').forEach(button => button.addEventListener('click', () => applyTheme(button.dataset.themeChoice, true)));
   if (window.desktop?.onDictionaryRequest) {
     window.desktop.onDictionaryRequest(async request => {
-      try { const value = request.operation === 'query' ? await queryDictionaryWithFallback(request.payload) : request.operation === 'save' ? await saveLookupWithDictionary(request.payload) : (() => { throw new Error('不支持的请求。'); })(); window.desktop.dictionaryReply({ requestId: request.requestId, value }); }
+      try {
+        const handlers = new Map([
+          ['phrases', localPhraseMatches], ['similar', suggestLookupTerms],
+          ['query', queryDictionaryWithFallback], ['save', saveLookupWithDictionary]
+        ]);
+        const handle = handlers.get(request.operation);
+        if (!handle) throw new Error('不支持的请求。');
+        window.desktop.dictionaryReply({ requestId: request.requestId, value: await handle(request.payload) });
+      }
       catch (error) { window.desktop.dictionaryReply({ requestId: request.requestId, error: error.message || '处理失败。' }); }
     });
     window.desktop.onCaptureSettingsStatus(state => renderCaptureSettings(state));
