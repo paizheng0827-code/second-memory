@@ -10,6 +10,7 @@
     "pretest": "npm run dictionary",
     "test": "node scripts/run-tests.js",
     "test:desktop": "electron tests/study-desktop.js",
+    "test:mobile": "npm run mobile -- android && electron tests/mobile-desktop.js",
     "prebuild": "npm run dictionary",
     "build": "electron-builder --win --x64 --publish never",
     "build:mac": "npm run dictionary && electron-builder --mac zip --publish never",

@@ -61,7 +61,7 @@ function renderCurrentWord() {
   $('#saveWord').classList.toggle('saved', savedIds.has(word.id));
   $('#saveWord').innerHTML = `<span>${savedIds.has(word.id) ? '♥' : '♧'}</span> ${savedIds.has(word.id) ? '已保存' : '保存这个词'}`;
   $('#wordCard').classList.remove('revealed');
-  $('#revealButton').querySelector('span').textContent = '按住空格';
+  $('#revealButton').querySelector('span').textContent = (globalThis.desktop?.mobile ? '轻点展开' : '按住空格');
   renderWordDifficulty(word);
 }
 
@@ -613,7 +613,7 @@ function init() {
     });
     $('#startCapture').addEventListener('click', async () => { try { const result = await window.desktop.startCapture(); if (!result.ok) showToast(result.message); } catch { showToast('无法启动屏幕取词。'); } });
   } else { $('#captureShortcutStatus').textContent = '请在 Windows 桌面应用中使用取词功能。'; $('#startCapture').disabled = true; $('#saveCaptureSettings').disabled = true; }
-  $('#revealButton').addEventListener('click', () => { const card = $('#wordCard'); card.classList.toggle('revealed'); $('#revealButton').querySelector('span').textContent = card.classList.contains('revealed') ? '收起词条' : '按住空格'; });
+  $('#revealButton').addEventListener('click', () => { const card = $('#wordCard'); card.classList.toggle('revealed'); $('#revealButton').querySelector('span').textContent = card.classList.contains('revealed') ? '收起词条' : (globalThis.desktop?.mobile ? '轻点展开' : '按住空格'); });
   $('#saveWord').addEventListener('click', () => toggleSave());
 
   $('#againButton').addEventListener('click', () => answerWord('again')); $('#goodButton').addEventListener('click', () => answerWord('good')); $('#easyButton').addEventListener('click', () => answerWord('easy'));

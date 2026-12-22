@@ -13,6 +13,10 @@ import androidx.credentials.*;
 import androidx.credentials.exceptions.GetCredentialException;
 import androidx.credentials.exceptions.ClearCredentialException;
 import com.google.android.libraries.identity.googleid.*;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
+import com.google.api.client.http.javanet.NetHttpTransport;
+import com.google.api.client.json.gson.GsonFactory;
 import org.json.*;
 import java.io.*;
 import java.util.*;
@@ -60,7 +64,7 @@ public final class MainActivity extends Activity {
             }
         });
         voice=new TextToSpeech(this, status -> {
-            if(status!=TextToSpeech.SUCCESS) return;
+            if(status!=TextToSpeech.SUCCESS || voice==null || voice.getVoices()==null) return;
             for (android.speech.tts.Voice option: voice.getVoices()) {
                 if (Locale.US.equals(option.getLocale()) && !option.isNetworkConnectionRequired() && voice.setVoice(option)==TextToSpeech.SUCCESS) {
                     voiceReady=true; break;
@@ -165,11 +169,19 @@ public final class MainActivity extends Activity {
                         Credential raw=response.getCredential();
                         if (!GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(raw.getType())) throw new IllegalArgumentException();
                         GoogleIdTokenCredential user=GoogleIdTokenCredential.createFrom(raw.getData());
-                        String payload=user.getIdToken().split("\\.")[1];
-                        JSONObject info=new JSONObject(new String(android.util.Base64.decode(payload,android.util.Base64.URL_SAFE),"UTF-8"));
-                        if(!getString(R.string.google_client_id).equals(info.getString("aud")) || !info.optBoolean("email_verified")) throw new IllegalArgumentException();
-                        JSONObject profile=new JSONObject().put("id",info.getString("sub")).put("email",user.getId()).put("name",user.getDisplayName()==null?user.getId():user.getDisplayName());
-                        reply(id,profile,null);
+                        jobs.execute(() -> {
+                            try {
+                                GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(
+                                    new NetHttpTransport(), GsonFactory.getDefaultInstance())
+                                    .setAudience(Collections.singletonList(getString(R.string.google_client_id))).build();
+                                GoogleIdToken token = verifier.verify(user.getIdToken());
+                                if (token == null || !Boolean.TRUE.equals(token.getPayload().getEmailVerified())) throw new IllegalArgumentException();
+                                GoogleIdToken.Payload info = token.getPayload();
+                                JSONObject profile = new JSONObject().put("id",info.getSubject()).put("email",info.getEmail())
+                                    .put("name",user.getDisplayName()==null ? info.getEmail() : user.getDisplayName());
+                                reply(id,profile,null);
+                            } catch(Exception e) { reply(id,null,"Google 身份验证失败，请检查网络和登录配置。"); }
+                        });
                     } catch(Exception e) { reply(id,null,"无法确认 Google 身份。"); }
                 }
             });

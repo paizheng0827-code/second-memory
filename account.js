@@ -23,6 +23,15 @@ const Account = (() => {
       note.textContent = profile.email + ' · 词库和学习进度仅保存在此设备。退出后可回到原来的访客词库。';
       button.textContent = '退出登录';
     }
+    if (!profile && bridge?.googleStatus) {
+      bridge.googleStatus().then(enabled => {
+        if (!enabled) {
+          button.disabled = true;
+          button.textContent = 'Google 登录待配置';
+          note.textContent = '词库和进度保存在这台设备上。发布者配置 Google 客户端 ID 后，即可使用独立的账号词库。';
+        }
+      }).catch(() => {});
+    }
     button.onclick = async () => {
       button.disabled = true;
       try {

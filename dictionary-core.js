@@ -28,7 +28,7 @@ async function suggestionsFor(query, level) {
   for (const prefix of prefixes) {
     const levelClause = level === 'sat' ? ' AND sat = 1' : level === 'all' ? '' : ' AND rarity = ?';
     const args = [prefix, prefix + '\uffff', key.length - limit, key.length + limit]; if (level !== 'sat' && level !== 'all') args.push(level);
-    const rows = await queryRows('SELECT word,word_key FROM entries WHERE word_key >= ? AND word_key < ? AND length(word_key) BETWEEN ? AND ?' + levelClause + ' ORDER BY word_key LIMIT 4000', args);
+    const rows = await queryRows('SELECT word,word_key FROM entries WHERE word_key >= ? AND word_key < ? AND length(word_key) BETWEEN CAST(? AS INTEGER) AND CAST(? AS INTEGER)' + levelClause + ' ORDER BY word_key LIMIT 4000', args);
     for (const row of rows) { if (row.word_key === key || candidates.has(row.word_key)) continue; const distance = distanceWithin(key, row.word_key, limit); if (distance <= limit) candidates.set(row.word_key, { word: row.word, distance }); }
     if (candidates.size >= 5) break;
   }

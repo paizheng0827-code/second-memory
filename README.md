@@ -1,24 +1,35 @@
-# Second Memory 桌面版
+# Second Memory
 
-Second Memory 是一款 Windows 英语学习应用。用离线大词典建立自己的词库，再按每日计划翻卡、听美式发音、复习和测试。界面可在“设置 → 风格”中切换梦核风、汽水风和科技风。
+Second Memory 是一款面向 Windows、macOS、Android 和 iOS 的英语学习应用。用离线大词典建立自己的词库，再按每日计划翻卡、听美式发音、复习和测试。界面可在“设置 → 风格”中切换梦核风、汽水风和科技风。
 
 ## 下载与运行
 
-打开 [GitHub Releases 下载页](https://github.com/paizheng0827-code/second-memory/releases/latest)，在 Assets 里选择适用于 **Windows 10 / 11 x64** 的文件。
+前往 [GitHub Releases](https://github.com/paizheng0827-code/second-memory/releases/latest)，从 Assets 中选择设备对应的文件。历次发布可在[版本记录](https://github.com/paizheng0827-code/second-memory/releases)下载。
 
-- **安装版**　下载文件名含 `Setup` 的 `.exe`，双击并选择安装目录。
-- **免安装版**　下载文件名以 `win-x64.zip` 结尾的压缩包，完整解压后打开 `Second Memory.exe`。请保留同一目录里的所有文件。
-- **开发者**　Source code 是项目源码，构建方式见文末。
+| 设备 | 在 Assets 选择 | 使用方法 |
+| --- | --- | --- |
+| Windows 10 / 11 x64 | `Setup` 安装程序或 `win-x64.zip` | 运行安装程序，或完整解压后打开 Second Memory.exe |
+| Apple 芯片 Mac | `mac-arm64.zip` | 解压并将应用拖到“应用程序” |
+| Intel Mac | `mac-x64.zip` | 解压并将应用拖到“应用程序” |
+| Android 9+ | `android.apk` | 核对来源后通过系统安装程序安装 |
+| iPhone / iPad，iOS 16+ | `iOS-Xcode.zip` | 在 Mac 上用 Xcode 打开已含词典的工程，选择签名团队和设备后运行 |
+| Apple 芯片 Mac 的 iOS 模拟器 | `iOS-Simulator-arm64.zip` | 解压并将 .app 拖入已启动的模拟器 |
 
-两个版本都已包含词典和运行环境。查词、手动添加、朗读、复习和测试无需注册，也无需 API 密钥。个人词库、星级、计划和提醒设置保存在当前 Windows 用户的应用数据目录内。每位使用者独立学习，提醒在应用运行时生效。
+iPhone 暂无面向公众的 TestFlight 或 App Store 安装链接。Xcode 工程和模拟器包均不能从 Safari 直接安装到 iPhone。Windows 版尚未使用代码签名证书，macOS 版仅有本地签名，未由 Apple 公证。系统可能提示未知开发者。Android 使用项目专用密钥签名。可用 SHA-256 对照每个版本的 `SHA256SUMS.txt`。
 
-此版本尚未使用代码签名证书，Windows 可能提示未知发布者。请核对下载来源，可用 PowerShell 的 `Get-FileHash -Algorithm SHA256` 对照同一版本的 `SHA256SUMS.txt`。
+访客可使用离线词典、手动添加、每日计划和测试。Android 首次打开词典会在应用私有目录中准备数据库，请预留至少 250 MB 额外空间。手机提醒需要通知权限，Android 可能根据省电策略延后提醒。电脑端提醒在应用运行时生效。系统级截图取词和选中取词目前仅支持 Windows。
+
+## 账号和隐私
+
+点击右上角头像或打开「设置 → 账号」。配置好客户端的平台可以使用 Google 账号登录。桌面端在系统浏览器中打开 Google 授权页，Android 使用系统凭据管理器，iOS 使用 Google Sign-In SDK。未配置时显示“Google 登录待配置”，其他学习功能仍可使用。
+
+访客和各个 Google 账号分别使用本地词库、星级和进度。首次登录会打开该账号自己的词库，退出后回到原来的访客词库。账号身份只在当前会话使用。登录不会自动把学习记录、单词或个人密钥同步到其他设备。卸载或清除应用数据可能会丢失学习记录。
 
 ## 美式发音
 
 点击英文右边的喇叭，可朗读单词或词组。学习卡、今日单词表、我的词库、大词典、测试、AI 预览和取词弹窗均支持。点击测试选项的喇叭只播放读音，不会提交答案。隐藏单词表的英文时，相应的喇叭也会隐藏。
 
-发音使用本机的英语（美国）语音，不上传词条。如果无法朗读，请检查输出设备和音量，在 Windows 设置中搜索“语音”，安装英语（美国）语音包后重启应用。
+发音使用本机的英语（美国）语音，不上传词条。如果无法朗读，请检查输出设备和音量，在设备的系统语音设置中安装英语（美国）语音包后重启应用。
 
 ## 计划与今日学习
 
@@ -37,7 +48,7 @@ Second Memory 是一款 Windows 英语学习应用。用离线大词典建立自
 ## 今日测试
 
 - 词义测试每题有 3–8 个中文选项。今日单词表不足以提供干扰项时，会补入其他词的中文释义。
-- 同 / 反义词测试中，左键标记同义词，右键标记反义词，再按同一键取消。每题会随机混入既非同义词也非反义词的选项，这些选项应留空。按“确认答案”后查看题目和所有选项的中文、正确分类及自己的判断。所有选项都判断正确才得一分。词形变化可按提示用原形作答。资料来自词条及本地词典，关系可能分属不同义项。没有可用关系或缺少中文翻译时会略过相关题目或选项。
+- 同 / 反义词测试中，左键标记同义词，右键标记反义词，再按同一键取消。手机上轻点同一选项依次切换同义词、反义词和未选。每题会随机混入既非同义词也非反义词的选项，这些选项应留空。按“确认答案”后查看题目和所有选项的中文、正确分类及自己的判断。所有选项都判断正确才得一分。词形变化可按提示用原形作答。资料来自词条及本地词典，关系可能分属不同义项。没有可用关系或缺少中文翻译时会略过相关题目或选项。
 - 两种测试都能选择题数或测试今日全部可出题的词。答对的词明天复习，答错的词一分钟后重温，跳过不改变复习时间。答完或提前结束都能查看总结、展开每题记录、重练错词。同一个词一天只计一次进度。
 
 ## 取词设置
@@ -71,5 +82,25 @@ npm start
 首次运行测试、启动或打包时，会从 `data/` 中的压缩数据和项目自带词表重建本地 SQLite 词典，无需另外下载词典。也可以使用 `npm run dictionary` 单独生成。已有数据库会保留。词典来源和使用条件见 [第三方声明](THIRD_PARTY_NOTICES.txt)。
 
 - `npm run test:desktop` 使用临时用户目录运行 Electron 界面测试，需先准备词典并安装英语（美国）语音。
-- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.11.0/`。首次安装依赖和下载打包组件需要联网。
+- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.12.0/`。首次安装依赖和下载打包组件需要联网。
 - 打包后可双击 `启动 Second Memory.cmd` 启动本地构建。
+
+
+## 多平台构建和发布
+
+- 桌面版使用 Electron。Windows 运行 `npm run build`，Mac 运行 `npm run build:mac`。打包前运行 `node scripts/configure-google.js` 写入可公开的桌面客户端 ID。
+- Android 使用 JDK 17、Gradle 8.11.1 和 Android SDK 36。运行 `npm run mobile -- android`，然后运行 `gradle -p mobile/android :app:assembleDebug`。`npm run test:mobile` 可以在桌面版 Electron 中测试手机布局、切换账号和触屏交互。
+- iOS 使用 Mac、Xcode 和 XcodeGen。运行 `npm run mobile -- ios`，进入 `mobile/ios` 运行 `xcodegen generate` 并打开 SecondMemory.xcodeproj。选择 Signing & Capabilities 中的团队，必要时更换包名并匹配 Google 的 iOS 配置。个人设备签名请参考 [Apple 开发者账号说明](https://developer.apple.com/help/account/basics/about-your-developer-account/)。
+- 新版本先更新 `package.json`、锁文件、界面版本号和 `RELEASE.md`。手动运行 Build Second Memory 可以试构建。推送与应用版本相符的 `v主版本.次版本.修订号` 标签后，工作流测试并构建四个平台，通过后自动发布 GitHub Release，保留旧版。
+
+### 给维护者的 Google 登录配置
+
+在 [Google Cloud 客户端页面](https://console.cloud.google.com/auth/clients) 为本项目配置 OAuth 同意屏幕和客户端。使用基本身份、邮箱和个人资料权限。测试模式只允许指定测试账号登录。把下表中的公开客户端 ID 填入 [GitHub Actions Variables](https://github.com/paizheng0827-code/second-memory/settings/variables/actions)，重新构建。请勿提交客户端私密密钥、API 密钥、令牌或签名文件。
+
+| 平台 | 仓库变量 | Google Cloud 配置 |
+| --- | --- | --- |
+| Windows / Mac | `GOOGLE_DESKTOP_CLIENT_ID` | [桌面应用](https://developers.google.com/identity/protocols/oauth2/native-app)客户端，使用浏览器、PKCE 和 127.0.0.1 动态端口回调 |
+| Android | `GOOGLE_ANDROID_WEB_CLIENT_ID` | 在同一项目创建 Android 客户端并绑定下方包名和发布证书，再将 Web 客户端的公开 ID 填入该变量。[凭据管理器说明](https://developer.android.com/identity/sign-in/credential-manager-siwg) |
+| iPhone / iPad | `GOOGLE_IOS_CLIENT_ID` | 使用 Bundle ID `com.secondmemory.mobile` 创建 [iOS 客户端](https://developers.google.com/identity/sign-in/ios/start-integrating)，构建时自动生成反向 ID 回调 |
+
+Android 包名为 `com.secondmemory.mobile`，发布证书 SHA-1 为 `5D:8F:AB:6C:1F:94:E9:A2:C4:82:DE:D8:D4:A6:36:AC:57:82:D7:A4`。调试签名不同，需要单独登记。发布使用加密 Secrets 中的 `ANDROID_KEYSTORE_BASE64` 和 `ANDROID_KEY_PASSWORD`。更换签名会影响已安装用户的覆盖升级。

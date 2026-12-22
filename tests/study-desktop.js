@@ -26,6 +26,7 @@ app.whenReady().then(async () => {
       worker.postMessage({ id, operation, payload: operation === 'exact' ? { query: payload } : payload });
     }));
   }
+  ipcMain.handle('google-status', () => false);
   ipcMain.handle('capture-settings-get', () => ({ supported: true, shortcut: 'CommandOrControl+Shift+X' }));
   const window = new BrowserWindow({ show: false, width: 1260, height: 920, useContentSize: true,
     webPreferences: { preload: path.join(source, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });

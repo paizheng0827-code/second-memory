@@ -32,6 +32,7 @@ async function signIn(openBrowser, id = clientId(), request = fetch, timeout = 1
         auth.search = new URLSearchParams({ client_id:id, redirect_uri:redirect, response_type:'code',
           scope:'openid email profile', state, code_challenge:challenge, code_challenge_method:'S256', prompt:'select_account' });
         server.on('request', (req, res) => {
+          if (!req.url?.startsWith('/oauth2callback?')) { res.writeHead(404); res.end(); return; }
           const url = new URL(req.url, redirect);
           res.setHeader('Content-Type','text/plain; charset=utf-8');
           res.setHeader('Cache-Control','no-store');

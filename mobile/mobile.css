@@ -60,3 +60,13 @@ dialog {width:min(94vw,560px);max-height:84vh;overflow:auto}
 .content * {min-width:0;overflow-wrap:anywhere}
 .content [hidden] {display:none!important}
 @media (min-width:640px) { .content .theme-grid {grid-template-columns:repeat(3,1fr)} .content .theme-choice {display:block} }
+
+body {min-height:100vh;background-attachment:fixed}
+#saveWord {white-space:nowrap;flex-shrink:0;font-size:12px}
+#wordCard .word-top {gap:8px}
+.content .theme-preview .preview-card {white-space:nowrap;overflow-wrap:normal}
+.content .theme-preview .preview-card small {display:none}
+.content .theme-choice .theme-copy {padding-right:16px}
+#dailyQuiz .quiz-option {cursor:pointer}
+#dailyQuiz .quiz-option[data-choice] {border-width:2px}
+#dailyQuiz .quiz-option[data-choice="antonyms"] {border-style:dashed}

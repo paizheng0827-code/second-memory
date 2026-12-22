@@ -18,7 +18,7 @@ let html = fs.readFileSync('index.html','utf8')
   .replace('<script src="account.js">','<script src="dictionary-core.js"></script><script src="ai.js"></script><script src="mobile.js"></script><script src="account.js">')
   .replace('我们会请求浏览器通知权限。','请允许系统通知。提醒时间按此设备设置。')
   .replace('应用运行时会在设定时间提醒你。','即使关闭应用也能收到系统提醒。')
-  .replaceAll('按住空格','轻点卡片').replaceAll('或点击，','，');
+  .replace('<span>按住空格</span> 或点击，揭开单词的全部记忆', '<span>轻点展开</span>');
 fs.writeFileSync(path.join(dir,'index.html'),html);
 const dbFile = path.join(out,'dictionary.db');
 fs.copyFileSync('dictionary-1.8.db',dbFile);
