@@ -13,7 +13,7 @@ app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'second-memory-stu
 app.disableHardwareAcceleration();
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-const timeout = setTimeout(() => { console.error('Timed out'); app.exit(1); }, 55000);
+const timeout = setTimeout(() => { console.error('Timed out'); app.exit(1); }, 100000);
 app.whenReady().then(async () => {
   const worker = new Worker(path.join(data, 'dictionary-worker.js'), { workerData: { dbPath: path.join(data, packaged ? 'dictionary.db' : 'dictionary-1.8.db') } });
   let seq = 0;
@@ -271,6 +271,55 @@ app.whenReady().then(async () => {
   await click('[data-view=plan]');
   assert(await evaluate("$('#goalGroups').textContent.includes('20 + 20 + 5')"));
   await shot('plan-groups');
+  // Test the setup filter with both a completed word and two different unfinished states.
+  await evaluate(`localStorage.clear();
+    storage.set('sm_saved_ids',['lucid']);
+    storage.set('sm_custom_words',[
+      {id:'went', word:'went', meaning:'go的过去式', partOfSpeech:'verb'},
+      {id:'believed', word:'believed', meaning:'v. 相信( believe的过去式和过去分词 ); 认为', partOfSpeech:'verb'}
+    ]);`);
+  await load();
+  await evaluate(`scoreWord('lucid',true);recordStudy('lucid',scoreWord('lucid',true));
+    recordStudy('went',scoreWord('went',true));
+    $('#quizQuestionCount').value='remaining';$('#quizQuestionCount').dispatchEvent(new Event('change'));
+    jumpTo('dailyQuiz');`);
+  assert(await evaluate("$('#quizSetupStatus').textContent.includes('2 个词未达标')"));
+  await shot('remaining');
+  await click('#startQuiz');
+  await waitFor("!$('#quizPlay').hidden");
+  assert.deepEqual(await evaluate("quizSession.questions.map(q=>q.word.word).sort()"), ['believed','went']);
+  assert(await evaluate("quizSession.questions.find(q=>q.word.id==='went').options.find(o=>o.correct).text.includes('去')"));
+  assert(await evaluate("quizSession.questions.find(q=>q.word.id==='believed').options.find(o=>o.correct).text==='相信；认为'"));
+  assert(await evaluate("quizSession.questions.every(q=>q.options.every(o=>!/(?:^|\\s)(?:v|vi|vt|n|adj|adv)\\.|过去式|分词|人称/.test(o.text)))"));
+  assert(await evaluate("$('#quizWordPos').hidden && !$('#quizWordPos').textContent"));
+  await shot('clean-quiz');
+  await click('#quitQuiz');
+  await click('#resetQuiz');
+  await click('[data-quiz-mode=relation]');
+  await click('#startQuiz');
+  await waitFor("!$('#quizPlay').hidden");
+  assert(await evaluate("quizSession.questions.some(q=>q.word.id==='believed') && quizSession.questions.every(q=>q.word.id!=='lucid') && !$('#quizWordPos').hidden"));
+  await click('#quitQuiz');
+  await click('#resetQuiz');
+  await click('[data-quiz-mode=meaning]');
+  await click('#startQuiz');
+  await waitFor("!$('#quizPlay').hidden");
+  for (let i=0;i<2;i++) {
+    await evaluate("gradeQuiz(quizSession.questions[quizSession.index].options.findIndex(o=>o.correct))");
+    assert(await evaluate("$('#quizWordPos').hidden && !$('#quizWordPos').textContent"));
+    await click('#nextQuiz');
+  }
+  assert(await evaluate("!$('#quizReview').textContent.includes('过去式') && todayWords.find(w=>w.id==='went').meaning==='go的过去式'"));
+  await click('#resetQuiz');
+  await click('#startQuiz');
+  await waitFor("!$('#quizPlay').hidden");
+  assert.deepEqual(await evaluate("quizSession.questions.map(q=>q.word.id)"), ['believed']);
+  await evaluate("gradeQuiz(quizSession.questions[0].options.findIndex(o=>o.correct))");
+  await click('#nextQuiz');
+  await click('#resetQuiz');
+  assert(await evaluate("$('#startQuiz').disabled && $('#quizSetupStatus').textContent.includes('已全部达标')"));
+  await evaluate("$('#quizQuestionCount').value='all';$('#quizQuestionCount').dispatchEvent(new Event('change'))");
+  assert(await evaluate("!$('#startQuiz').disabled"));
   // Exercise the manual path and time changes only inside the temporary profile.
   await evaluate("localStorage.clear()");
   await load();

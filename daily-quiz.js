@@ -7,13 +7,22 @@ function quizSetPanel(name) {
   for (const panel of ['Setup', 'Play', 'Result']) $('#quiz' + panel).hidden = name !== panel;
 }
 
+function updateQuizScope() {
+  const remaining = $('#quizQuestionCount').value === 'remaining';
+  const count = activeGroup?.entries.filter(item => item.status !== 'done').length || 0;
+  $('#startQuiz').disabled = remaining && !count;
+  $('#quizSetupStatus').textContent = remaining && !count
+    ? '本组已全部达标。可选择「本组全部」再练一轮。'
+    : (remaining ? '本组还有 ' + count + ' 个词未达标。' : '') +
+      (quizMode === 'relation' ? '只考有同义词或反义词、且选项有中文释义的词。' : '答对加 1 星，答错减 1 星。');
+}
+
 function resetDailyQuiz(mode = quizMode) {
   quizSession = null;
   quizRun++;
   quizMode = mode;
   quizSetPanel('Setup');
-  $('#startQuiz').disabled = false;
-  $('#quizSetupStatus').textContent = mode === 'relation' ? '只考本组中有同义词或反义词、且选项有中文释义的词。' : '只考本组词汇。答对加 1 星，答错减 1 星。';
+  updateQuizScope();
   $('#quizInstructions').textContent = mode === 'relation' ? relationGuide : meaningGuide;
   $('#optionLabel').hidden = mode === 'relation';
   document.querySelectorAll('[data-quiz-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.quizMode === mode)));
@@ -74,11 +83,34 @@ async function makeRelationQuestion(word, known, pool) {
   return { word, options: shuffle(options), base: lemma?.word };
 }
 
-async function beginQuiz(remainingOnly = false) {
+// Some inflections have only a cross-reference (e.g. "went" -> "go").
+// Prefer the matching sense of the base word so that "flew" doesn't mean the insect.
+async function meaningQuizWord(word) {
+  if (choiceMeaning(word)) return word;
+  const row = await studyReference(word.word);
+  const direct = cleanChoiceText(row?.translation);
+  if (direct) return { ...word, senses: [], meaning: direct };
+  const notes = [...wordSenses(word).map(s => s.meaning), row?.translation].filter(Boolean).join('\n');
+  const base = row?.exchange?.match(/(?:^|\/)0:([^/]+)/)?.[1] ||
+    (quizFormNote.test(notes) && notes.match(/([a-z][a-z'-]*)\s*的\s*(?:过去|现在|第|三单|单数|复数|比较级|最高级|时态)/i)?.[1]);
+  if (!base || Study.key(base) === Study.key(word.word)) return null;
+  const lemma = await studyReference(base);
+  const forms = row?.exchange?.match(/(?:^|\/)1:([^/]+)/)?.[1] || '';
+  const preferred = /[pdi3]/.test(forms) || /过去|现在|人称|三单|分词/.test(notes) ? /^v[ti]?\./i
+    : /[rt]/.test(forms) || /比较级|最高级/.test(notes) ? /^(?:a|adj|adv)\./i : /^n\./i;
+  const lines = (lemma?.translation || '').split('\n');
+  const local = allWords().find(item => Study.key(item.word) === Study.key(base));
+  const meaning = cleanChoiceText(lines.find(line => preferred.test(line.trim()))) ||
+    (local && choiceMeaning(local)) || cleanChoiceText(lines[0]);
+  return meaning ? { ...word, senses: [], meaning } : null;
+}
+
+async function beginQuiz(remainingOnly = $('#quizQuestionCount').value === 'remaining') {
   if (checkStudyClock() || !todayWords.length) return;
   const token = ++quizRun, mode = quizMode;
   const count = Math.min(8, Math.max(3, Number($('#quizOptionCount').value) || 4));
   const words = shuffle(todayWords.filter((_, i) => !remainingOnly || activeGroup.entries[i].status !== 'done'));
+  if (!words.length) { updateQuizScope(); return; }
   const limit = remainingOnly ? words.length : Math.min(Number($('#quizQuestionCount').value) || words.length, words.length);
   const questions = [];
   const known = new Map(), personal = personalWords();
@@ -92,12 +124,14 @@ async function beginQuiz(remainingOnly = false) {
   $('#quizSetupStatus').textContent = '正在从本组词表准备题目…';
   try {
     for (let word of words) {
-      if (!quizMeaning(word)) {
+      if (mode === 'meaning') {
+        word = await meaningQuizWord(word);
+      } else if (!quizMeaning(word)) {
         const row = await studyReference(word.word);
         if (row?.translation) word = { ...word, senses: [], meaning: row.translation };
       }
       if (token !== quizRun) return;
-      if (!quizMeaning(word)) continue;
+      if (!word || !quizMeaning(word)) continue;
       // Only the Chinese distractor pool may be widened if today's list is very small.
       const question = mode === 'relation' ? await makeRelationQuestion(word, known, pool)
         : makeQuizQuestion(word, words, count) || makeQuizQuestion(word, personal, count)
@@ -135,8 +169,8 @@ function renderQuizQuestion() {
   $('#quizProgress').textContent = `${relation ? '同 / 反义词' : '词义'}　${session.index + 1} / ${session.questions.length}${session.omitted ? '　·　资料不足 ' + session.omitted + ' 题' : ''}`;
   $('#quizWord').textContent = question.word.word;
   $('#quizPrompt').textContent = relation ? '哪些是它的同义词或反义词？' : '这个词是什么意思？';
-  $('#quizWordPos').textContent = relation ? (question.base ? `按原形 ${question.base} 判断。` : '') + relationGuide
-    : `${quizSense(question.word)?.partOfSpeech || '词义'} · 请选择词条中的一项释义`;
+  $('#quizWordPos').hidden = !relation;
+  $('#quizWordPos').textContent = relation ? (question.base ? `按原形 ${question.base} 判断。` : '') + relationGuide : '';
   $('#quizOptions').innerHTML = question.options.map((option, i) => {
     const choice = `<button type="button" class="quiz-option" data-quiz-option="${i}" ${relation ? 'aria-pressed="false"' : ''}>
       <span>${String.fromCharCode(65 + i)}</span><div><b>${escapeHtml(option.text)}</b><small></small></div>
@@ -193,7 +227,7 @@ function gradeQuiz(index) {
       else if (i === index) button.classList.add('incorrect');
     }
   });
-  $('#quizWordPos').textContent = senseMeanings(question.word);
+  if (relation) $('#quizWordPos').textContent = senseMeanings(question.word);
   const score = relation ? `分对了 ${matches.filter(Boolean).length} / ${matches.length} 项。` : '';
   const progress = recordStudy(question.word.id, rating);
   $('#quizFeedback').textContent = (right ? '答对啦！' : '再记一次。') + score + ratingChange(rating) + '　' + progress;
@@ -238,7 +272,7 @@ function finishQuiz() {
       const answer = matches && !matches[i] ? `（${choices[i] ? '你选了' + relationLabel(choices[i]) : '未标记'}）` : '';
       return `<p>${matches ? matches[i] ? '✓ ' : '✗ ' : ''}${escapeHtml(option.text)} · ${relationLabel(option.type)}${answer}　${escapeHtml(option.translation)}</p>`;
     }).join('') : outcome === 'wrong' ? `<p>你选了　${escapeHtml(question.options[index].text)}</p>` : '';
-    return `<details class="quiz-record ${outcome}" ${outcome === 'wrong' ? 'open' : ''}><summary><strong>${escapeHtml(question.word.word)}</strong>　${label}　${ratingChange(rating)}</summary><p>${escapeHtml(senseMeanings(question.word))}</p>${lines}</details>`;
+    return `<details class="quiz-record ${outcome}" ${outcome === 'wrong' ? 'open' : ''}><summary><strong>${escapeHtml(question.word.word)}</strong>　${label}　${ratingChange(rating)}</summary><p>${escapeHtml(session.mode === 'meaning' ? question.options.find(option => option.correct).text : senseMeanings(question.word))}</p>${lines}</details>`;
   }).join('');
   $('#retryMistakes').hidden = !wrong;
   quizSetPanel('Result');
@@ -249,6 +283,11 @@ function initDailyQuiz() {
   resetDailyQuiz('meaning');
   document.querySelectorAll('[data-quiz-mode]').forEach(button =>
     button.addEventListener('click', () => resetDailyQuiz(button.dataset.quizMode)));
+  $('#quizQuestionCount').addEventListener('change', () => {
+    if ($('#quizSetup').hidden) return;
+    quizRun++;
+    updateQuizScope();
+  });
   $('#startQuiz').addEventListener('click', () => beginQuiz());
   $('#practiceRemaining').addEventListener('click', () => {
     resetDailyQuiz('meaning');

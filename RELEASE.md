@@ -1,13 +1,11 @@
-## Second Memory 1.14.0 · Windows 版
+## Second Memory 1.14.1 · Windows 版
 
-- “我的词库”每行增加“删除”。确认后会清除该词的个人资料、星级和复习安排，大词典保留原始词条。
-- 每组最多 20 个新词，复习名额另算。例如计划 45 个新词，今天还需复习 10 个词，你会看到 20、20、5 三组新词和一组 10 个复习词。
-- 新词在测试中达到 2 星才算学会。复习至少比本轮开始时提高 1 星，满星词答对并保持 5 星即可。可在总结页选择“只练未达标词”。
-- 达到 2、3、4、5 星后分别在 1、2、4、7 天后复习。翻看词卡不会提前完成目标。
-- 包含批量截图取词。按 `Ctrl+Shift+X` 一次框选 1～200 个词，优先匹配短语，点击原图或编号核对拼写和释义，按 `Ctrl+Enter` 依次确认。
+- 在“今日学习 → 测试 → 测试范围”中选择“本组未达标”，即可专练本组尚未达标的词。两种测试都支持，全部达标后可切回“本组全部”。
+- 词义题隐藏题目下方的词性，正确答案和干扰项都去掉词性、时态和其他词形提示。例如 `believed` 的选项显示“相信；认为”，遇到 `went` 这类只标明原形的条目，会从本机词典查询中文释义。
+- 词卡、单词表和大词典里的原始资料保留。
 
 ### 安装
 
-适用于 Windows 10 / 11 x64。从 Assets 下载 `Second-Memory-Setup-1.14.0.exe` 安装，或完整解压 `Second-Memory-1.14.0-win-x64.zip` 后打开 Second Memory.exe。程序暂未使用代码签名证书，系统可能提示未知开发者。可用 `SHA256SUMS.txt` 校验下载文件。
+适用于 Windows 10 / 11 x64。从 Assets 下载 `Second-Memory-Setup-1.14.1.exe` 安装，或完整解压 `Second-Memory-1.14.1-win-x64.zip` 后打开 Second Memory.exe。程序暂未使用代码签名证书，系统可能提示未知开发者。可用 `SHA256SUMS.txt` 校验下载文件。
 
 [使用说明](https://github.com/paizheng0827-code/second-memory#readme) · [历史版本](https://github.com/paizheng0827-code/second-memory/releases)

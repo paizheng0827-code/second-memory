@@ -67,6 +67,8 @@ function syncToday(personal) {
     listOrder = [];
     cardId = null;
     $('#dailyList').scrollTop = 0;
+  } else if (todayWords.length !== ids.length && !$('#quizSetup').hidden) {
+    resetDailyQuiz();
   }
   todayWords = ids.map(id => byId.get(id));
   dayPlan.group = selectedGroupKey;

@@ -613,6 +613,47 @@ function shuffle(items, random = Math.random) {
 function quizSense(word) { return wordSenses(word).find(s => /[\u3400-\u9fff]/.test(providedText(s.meaning))); }
 function quizMeaning(word) { return (quizSense(word)?.meaning || '').trim(); }
 
+// Dictionary translations can contain inline grammar labels even when partOfSpeech is separate.
+// This formatting is only for the choices in a meaning quiz. Keep the original entries intact.
+const quizFormNote = /(?:过去|现在|完成|进行)(?:时(?:态)?|式|形式|分词)|时态|动名词|第[一二三123]人称|三单|(?:单数|复数|比较级|最高级|原形|原型|变位|变形|词形)(?:形式)?|past (?:tense|participle)|present participle|plural of/i;
+const quizPosLabel = /(?<![a-z])(?:n|v|vt|vi|a|adj|adv|pl|sing|pron|det|aux|modal|conj|prep|int|interj|art|num|abbr|pref|suf|suff|un|na|vbl|pp|phr|exclam|quant|comb|pn|pla|ing|noun|verb|adjective|adverb|preposition|pronoun|conjunction|interjection|article)(?:\s*[.．]+|(?=\s*(?:[\u3400-\u9fff:：/／&·]|$)))/gi;
+const quizChinesePos = /^(?:(?:(?:可数|不可数|专有)?名词|(?:不?及物|助|情态)?动词|形容词|副词|代词|介词|连词|冠词|感叹词|数词|限定词)(?:\s*[:：.．·]|\s+)|[名动形副介代连冠数叹]\s*[:：.．·])/;
+function cleanChoiceText(value) {
+  const gloss = providedText(value)
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/[（(【\[]([^（）()【】\[\]]*)[）)】\]]/g, (full, note) => {
+      if (quizFormNote.test(note) || /^\s*(?:pl|sing|pp)\./i.test(note) ||
+          !note.replace(quizPosLabel, '').trim() || quizChinesePos.test(note.trim() + '：')) return '';
+      return full;
+    });
+  const parts = [];
+  const domain = /^\s*\[[\u3400-\u9fff]{1,5}\]\s*/;
+  const lines = gloss.split(/\r?\n/);
+  const general = lines.some(line => line.trim() && !domain.test(line));
+  for (const line of lines) {
+    // Avoid substituting a specialised acronym definition for "be 的第三人称" etc.
+    if (general && domain.test(line)) continue;
+    for (let part of line.replace(domain, '').split(/[;；]+/)) {
+      part = part.replace(quizPosLabel, '')
+        .replace(/^[\s.,，、:：·/&／]+|[\s.,，、:：·/&／]+$/g, '')
+        .replace(quizChinesePos, '').replace(/\s+/g, ' ').trim();
+      if (!/[\u3400-\u9fff]/.test(part)) continue;
+      // Drop references such as “go 的过去式”, but keep actual senses like “复数的”.
+      if (quizFormNote.test(part) && (/[a-z]|过去式|分词|时态|人称|三单|的(?:复数|单数|比较级|最高级)|(?:复数|单数)形式/i.test(part))) continue;
+      if (!parts.includes(part)) parts.push(part);
+    }
+  }
+  return parts.join('；');
+}
+
+function choiceMeaning(word) {
+  for (const sense of wordSenses(word)) {
+    const text = cleanChoiceText(sense.meaning);
+    if (text) return text;
+  }
+  return '';
+}
+
 function meaningPieces(word) {
   return wordSenses(word).flatMap(s => (s.meaning || '').replace(/[（(\[【][^）)\]】]*[）)\]】]/g, '').split(/[，,；;、\/\n：:。\s]+/))
     .map(text => text.replace(/[^\u3400-\u9fff]/g, '')).filter(text => text.length >= 2);
@@ -624,13 +665,13 @@ function quizOverlap(left, right) {
 }
 
 function makeQuizQuestion(word, candidates, optionCount, random = Math.random) {
-  const answer = quizMeaning(word); if (!answer) return null;
+  const answer = choiceMeaning(word); if (!answer) return null;
   const chosen = [{ text: answer, correct: true }];
   const used = new Set([answer.replace(/\s+/g, '')]);
   const related = new Set((word.synonyms || []).map(value => value.toLowerCase()));
   const comparisons = [word];
   for (const candidate of shuffle(candidates, random)) {
-    const text = quizMeaning(candidate); const normalized = text.replace(/\s+/g, '');
+    const text = choiceMeaning(candidate); const normalized = text.replace(/\s+/g, '');
     if (!text || candidate.id === word.id || candidate.word.toLowerCase() === word.word.toLowerCase() || used.has(normalized)) continue;
     if (related.has(candidate.word.toLowerCase()) || (candidate.synonyms || []).some(value => value.toLowerCase() === word.word.toLowerCase())) continue;
     if (comparisons.some(other => quizOverlap(other, candidate))) continue;
