@@ -1,6 +1,11 @@
 name: Build Second Memory
 on:
   workflow_dispatch:
+    inputs:
+      all_platforms:
+        description: Also test macOS, Android and iOS builds (manual only)
+        type: boolean
+        default: false
   push:
     tags: ['v*.*.*']
 permissions:
@@ -30,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-15]
+        os: ${{ fromJSON(inputs.all_platforms && '["windows-latest","macos-15"]' || '["windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     env:
       VERSION: ${{ needs.verify.outputs.version }}
@@ -76,6 +81,7 @@ jobs:
           compression-level: 0
           retention-days: 5
   android:
+    if: github.event_name == 'workflow_dispatch' && inputs.all_platforms
     needs: verify
     runs-on: ubuntu-latest
     env:
@@ -118,6 +124,7 @@ jobs:
           compression-level: 0
           retention-days: 5
   ios:
+    if: github.event_name == 'workflow_dispatch' && inputs.all_platforms
     needs: verify
     runs-on: macos-15
     env:
@@ -155,7 +162,7 @@ jobs:
           compression-level: 0
           retention-days: 5
   publish:
-    needs: [verify, desktop, android, ios]
+    needs: [verify, desktop]
     if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
@@ -175,7 +182,10 @@ jobs:
           set -euo pipefail
           git archive --format=zip --prefix="Second-Memory-$VERSION/" --output="packages/Second-Memory-$VERSION-source.zip" HEAD
           cd packages
-          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 8
+          test -s "Second-Memory-Setup-$VERSION.exe"
+          test -s "Second-Memory-$VERSION-win-x64.zip"
+          test -s "Second-Memory-$VERSION-source.zip"
+          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 3
           sha256sum Second-Memory-* > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Second Memory $VERSION" --notes-file ../RELEASE.md --latest ./*
           gh release view "$GITHUB_REF_NAME" --json url,assets --jq '.url, (.assets[].name)'

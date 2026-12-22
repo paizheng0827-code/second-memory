@@ -14,7 +14,6 @@ const storage = {
 let customWords = storage.get('sm_custom_words', []);
 let savedIds = new Set(storage.get('sm_saved_ids', []));
 let schedule = storage.get('sm_schedule', null) || Object.fromEntries(storage.get('sm_review_ids', []).map(id => [id, 0]));
-let reviewIds = Object.keys(schedule).filter(id => schedule[id] <= Date.now());
 let todayKey = new Date().toLocaleDateString('en-CA');
 let activity = storage.get('sm_activity', {});
 let activeFilter = 'all';
@@ -43,7 +42,7 @@ function renderCurrentWord() {
   const word = currentWord();
   if (!word) return;
   const index = todayWords.indexOf(word);
-  const entry = dayPlan.entries[index];
+  const entry = activeGroup.entries[index];
   $('#wordIndex').textContent = `WORD NO. ${String(index + 1).padStart(2, '0')}　·　${statusLabel(entry)}`;
   $('#wordName').textContent = word.word;
   $('#cardStars').innerHTML = starMeter(word.id);
@@ -98,10 +97,12 @@ function renderWordDifficulty(word) {
 
 function renderProgress() {
   const total = dayPlan.entries.length, done = dayPlan.entries.filter(item => item.status === 'done').length;
-  $('#missionText').textContent = `${done} / ${total} 个已完成`;
+  const fresh = dayPlan.entries.filter(e => !e.review);
+  const reviews = dayPlan.entries.filter(e => e.review);
+  $('#missionText').textContent = `新词 ${doneCount(fresh)} / ${fresh.length}　复习 ${doneCount(reviews)} / ${reviews.length}`;
   $('#missionProgress').style.width = `${total ? done / total * 100 : 0}%`;
   $('#reviewBadge').textContent = total - done;
-  $('#planShortcut').textContent = `计划 · ${dailyGoal} 词`;
+  $('#planShortcut').textContent = `计划 · ${dailyGoal} 新词`;
   let streak = 0; const date = new Date();
   if (!activity[date.toLocaleDateString('en-CA')]) date.setDate(date.getDate() - 1);
   while (activity[date.toLocaleDateString('en-CA')]) { streak++; date.setDate(date.getDate() - 1); }
@@ -230,7 +231,10 @@ function renderLibrary() {
       </div>
       <div class="entry-gloss"><p class="definition">${escapeHtml(senseMeanings(word) || '暂无中文释义')}</p><span class="due">${libraryStatus(word.id)}</span></div>
       <div class="entry-progress">${starMeter(word.id)}${addedTimeMarkup(word.id)}</div>
-      <button class="star ${savedIds.has(word.id) ? 'saved' : ''}" data-save-id="${escapeHtml(word.id)}" aria-label="${savedIds.has(word.id) ? '取消收藏' : '收藏'} ${escapeHtml(word.word)}">${savedIds.has(word.id) ? '♥' : '♡'}</button>
+      <div class="entry-actions">
+        <button class="star ${savedIds.has(word.id) ? 'saved' : ''}" data-save-id="${escapeHtml(word.id)}" aria-label="${savedIds.has(word.id) ? '取消收藏' : '收藏'} ${escapeHtml(word.word)}">${savedIds.has(word.id) ? '♥' : '♡'}</button>
+        <button class="remove-word" data-remove-id="${escapeHtml(word.id)}" aria-label="删除 ${escapeHtml(word.word)}">删除</button>
+      </div>
     </article>`).join('') : '<div class="empty-state">这里还没有匹配的单词。</div>';
 }
 
@@ -255,6 +259,36 @@ function toggleSave(id = currentWord()?.id) {
     persist(); renderCounts(); renderLibrary();
   } else { savePersonalId(id); showToast('已保存到我的词库。'); }
   if (currentWord()?.id === id) renderCurrentWord();
+}
+
+function requestWordRemoval(id) {
+  const word = personalWords().find(item => item.id === id);
+  if (!word) return;
+  $('#removeWordDialog').dataset.id = id;
+  $('#removeWordName').textContent = word.word;
+  $('#removeWordDialog').showModal();
+}
+
+function removePersonalWord() {
+  const dialog = $('#removeWordDialog');
+  const id = dialog.dataset.id;
+  const word = personalWords().find(item => item.id === id);
+  if (!word) return dialog.close();
+  customWords = customWords.filter(item => item.id !== id);
+  savedIds.delete(id);
+  wordProgress.delete(id);
+  delete schedule[id];
+  expandedWords.delete(id);
+  persist();
+  saveWordProgress();
+  dictionaryLoaded = false;
+  dictionarySequence++;
+  dictionaryDetailSequence++;
+  selectedDictionaryRow = null;
+  renderCounts();
+  renderLibrary();
+  dialog.close();
+  showToast('已从我的词库删除「' + word.word + '」。');
 }
 
 function showView(view) {
@@ -689,7 +723,10 @@ function init() {
     $('#addedTimeDialog').close();
     renderLibrary();
   });
+  $('#cancelRemoveWord').addEventListener('click', () => $('#removeWordDialog').close());
+  $('#confirmRemoveWord').addEventListener('click', removePersonalWord);
   $('#wordTable').addEventListener('click', event => {
+    if (event.target.dataset.removeId) return requestWordRemoval(event.target.dataset.removeId);
     if (event.target.dataset.timeId) return editAddedTime(event.target.dataset.timeId);
     const id = event.target.dataset.saveId;
     if (id) return toggleSave(id);

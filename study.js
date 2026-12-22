@@ -9,50 +9,90 @@ const Study = (() => {
     return date.getTime();
   }
 
-  function makePlan(personal, schedule, old, target, now) {
+  const intervals = [0, 0, 1, 2, 4, 7];
+  const targetFor = (review, stars) => review ? Math.min(5, Math.max(2, stars + 1)) : 2;
+
+  function makePlan(personal, schedule, old, target, now, starsFor = () => 0) {
     const date = dateKey(now);
+    const sameDay = old?.date === date;
     const ids = new Set(personal.map(word => word.id));
-    const prior = old?.date === date && Array.isArray(old.entries)
-      ? old.entries.filter(item => ids.has(item.id)) : [];
-    const attempted = prior.filter(item => item.status !== 'pending');
+    const prior = new Map((Array.isArray(old?.entries) ? old.entries : [])
+      .filter(item => ids.has(item.id)).map(item => [item.id, item]));
     const reviews = [], fresh = [];
-    const seen = new Set(attempted.map(item => item.id));
-    // Keep unattempted words stable across restarts and additions, with due reviews first.
-    for (const id of [...prior.map(item => item.id), ...ids]) {
-      if (seen.has(id)) continue;
-      seen.add(id);
-      const review = Object.hasOwn(schedule, id);
-      if (review && schedule[id] > now) continue;
-      (review ? reviews : fresh).push({ id, review, status: 'pending' });
+    // Keep each review's starting level until it actually passes, even across midnight.
+    for (const id of new Set([...prior.keys(), ...ids])) {
+      const previous = prior.get(id);
+      const current = previous && (sameDay || previous.status !== 'done') ? previous : null;
+      if (!current && schedule[id] > now) continue;
+      const startStars = current?.startStars ?? starsFor(id);
+      const review = current ? current.review : Object.hasOwn(schedule, id) || startStars >= 2;
+      const targetStars = current?.targetStars ?? targetFor(review, startStars);
+      const entry = { id, review, startStars, targetStars, status: 'pending' };
+      if (current && sameDay) {
+        Object.assign(entry, current);
+        // Older versions granted completion for just looking at a flashcard.
+        if (current.targetStars == null && current.status === 'done') {
+          entry.status = !review && startStars >= 2 ? 'done' : 'seen';
+        }
+        if (entry.status === 'again' && !entry.retryAt) entry.retryAt = schedule[id] || now;
+      }
+      (review ? reviews : fresh).push(entry);
     }
-    reviews.sort((a, b) => schedule[a.id] - schedule[b.id]);
-    const pending = [...reviews, ...fresh].slice(0, Math.max(0, goal(target) - attempted.length));
-    const selected = new Map([...attempted, ...pending].map(item => [item.id, item]));
-    const entries = [];
-    for (const { id } of [...prior, ...pending]) {
-      if (selected.has(id)) {
-        entries.push(selected.get(id));
-        selected.delete(id);
+    // Changing the slider cannot remove a word already practised today.
+    let slots = goal(target) - fresh.filter(e => e.status !== 'pending').length;
+    const selected = fresh.filter(e => e.status !== 'pending' || slots-- > 0);
+    if (!sameDay) reviews.sort((a,b) => schedule[a.id] - schedule[b.id]);
+    return { date, entries: [...selected, ...reviews] };
+  }
+
+  function groups(entries) {
+    const result = [];
+    for (const review of [false, true]) {
+      const list = entries.filter(e => e.review === review);
+      for (let i = 0; i < list.length; i += 20) {
+        const number = i / 20 + 1;
+        const label = review ? '到期复习' : '今日新词';
+        result.push({
+          key: (review ? 'review-' : 'new-') + number,
+          label: label + (list.length >= 20 ? ' · 第 ' + number + ' 组' : ''),
+          review, entries: list.slice(i, i + 20)
+        });
       }
     }
-    return { date, entries };
+    return result;
   }
 
   function ready(entry, schedule, now) {
-    return entry.status === 'pending' || (entry.status === 'again' && schedule[entry.id] <= now);
+    return entry.status === 'pending' || (entry.status === 'again' && entry.retryAt <= now);
   }
 
   function nextCard(entries, schedule, now) {
     return entries.find(item => item.status === 'again' && ready(item, schedule, now))
-      || entries.find(item => item.review && item.status === 'pending')
       || entries.find(item => item.status === 'pending');
   }
 
-  function grade(entry, kind, schedule, now) {
-    const credit = kind !== 'again' && !entry.credited;
+  function seeCard(entry, again, now) {
+    if (entry.status === 'done') return;
+    entry.status = again ? 'again' : 'seen';
+    if (again) entry.retryAt = now + 60000;
+    else delete entry.retryAt;
+  }
+
+  function grade(entry, stars, schedule, now) {
+    const passed = stars >= entry.targetStars;
+    const credit = passed && !entry.credited;
     if (credit) entry.credited = true;
-    entry.status = kind === 'again' ? 'again' : 'done';
-    schedule[entry.id] = kind === 'again' ? now + 60000 : nextDay(now, kind === 'easy' ? 4 : 1);
+    if (passed) {
+      entry.status = 'done';
+      delete entry.retryAt;
+      schedule[entry.id] = nextDay(now, intervals[stars]);
+    } else {
+      entry.status = 'seen';
+      delete entry.retryAt;
+      // A later wrong answer can undo a pass. Keep the original target on the next attempt.
+      if (entry.review) schedule[entry.id] = Math.min(schedule[entry.id] ?? now, now);
+      else delete schedule[entry.id];
+    }
     return credit;
   }
 
@@ -98,6 +138,6 @@ const Study = (() => {
   function evaluate(options, choices) {
     return options.map((option, index) => option.type === (choices[index] || null));
   }
-  return { dateKey, goal, nextDay, makePlan, ready, nextCard, grade, key, relationKeys, relationTerms, toggleChoice, evaluate };
+  return { dateKey, goal, nextDay, makePlan, groups, ready, nextCard, seeCard, grade, intervals, targetFor, key, relationKeys, relationTerms, toggleChoice, evaluate };
 })();
 if (typeof module !== 'undefined') module.exports = Study;

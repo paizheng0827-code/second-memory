@@ -13,7 +13,7 @@ function resetDailyQuiz(mode = quizMode) {
   quizMode = mode;
   quizSetPanel('Setup');
   $('#startQuiz').disabled = false;
-  $('#quizSetupStatus').textContent = mode === 'relation' ? '只考今日词表中有同义词或反义词、且选项有中文释义的词。' : '题目只从今日单词表抽取。';
+  $('#quizSetupStatus').textContent = mode === 'relation' ? '只考本组中有同义词或反义词、且选项有中文释义的词。' : '只考本组词汇。答对加 1 星，答错减 1 星。';
   $('#quizInstructions').textContent = mode === 'relation' ? relationGuide : meaningGuide;
   $('#optionLabel').hidden = mode === 'relation';
   document.querySelectorAll('[data-quiz-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.quizMode === mode)));
@@ -74,12 +74,12 @@ async function makeRelationQuestion(word, known, pool) {
   return { word, options: shuffle(options), base: lemma?.word };
 }
 
-async function beginQuiz() {
+async function beginQuiz(remainingOnly = false) {
   if (checkStudyClock() || !todayWords.length) return;
   const token = ++quizRun, mode = quizMode;
   const count = Math.min(8, Math.max(3, Number($('#quizOptionCount').value) || 4));
-  const limit = Math.min(Number($('#quizQuestionCount').value) || todayWords.length, todayWords.length);
-  const words = shuffle(todayWords);
+  const words = shuffle(todayWords.filter((_, i) => !remainingOnly || activeGroup.entries[i].status !== 'done'));
+  const limit = remainingOnly ? words.length : Math.min(Number($('#quizQuestionCount').value) || words.length, words.length);
   const questions = [];
   const known = new Map(), personal = personalWords();
   const pool = mode === 'relation' ? shuffle([...personal, ...satWords, ...seedWords]) : [];
@@ -89,7 +89,7 @@ async function beginQuiz() {
     }
   }
   $('#startQuiz').disabled = true;
-  $('#quizSetupStatus').textContent = '正在从今日单词表准备题目…';
+  $('#quizSetupStatus').textContent = '正在从本组词表准备题目…';
   try {
     for (let word of words) {
       if (!quizMeaning(word)) {
@@ -195,11 +195,11 @@ function gradeQuiz(index) {
   });
   $('#quizWordPos').textContent = senseMeanings(question.word);
   const score = relation ? `分对了 ${matches.filter(Boolean).length} / ${matches.length} 项。` : '';
-  $('#quizFeedback').textContent = (right ? '答对啦！' : '再记一次。') + score + (right ? '明天复习。' : '1 分钟后再复习。') + '　' + ratingChange(rating);
+  const progress = recordStudy(question.word.id, rating);
+  $('#quizFeedback').textContent = (right ? '答对啦！' : '再记一次。') + score + ratingChange(rating) + '　' + progress;
   $('#confirmQuiz').hidden = $('#skipQuiz').hidden = true;
   $('#nextQuiz').hidden = false;
   $('#nextQuiz').textContent = session.index + 1 === session.questions.length ? '查看总结 →' : '下一题 →';
-  recordStudy(question.word.id, right ? 'good' : 'again');
   jumpTo('dailyQuiz');
 }
 
@@ -227,6 +227,10 @@ function finishQuiz() {
   if (other) stats.push(`未作答 ${other}`);
   if (answered) stats.push(`已答正确率 ${Math.round(correct / answered * 100)}%`);
   if (session.omitted) stats.push(`资料不足未出题 ${session.omitted}`);
+  const remaining = todayWords.length - doneCount(activeGroup.entries);
+  stats.push(remaining ? `本组还有 ${remaining} 词待达标` : '本组已达标 ✓');
+  $('#practiceRemaining').hidden = !remaining;
+  $('#nextGroup').hidden = Boolean(remaining) || !unfinishedGroup();
   $('#quizSummary').textContent = stats.join('　·　');
   $('#quizReview').innerHTML = results.map(({ question, outcome, matches, index, choices, rating }) => {
     const label = { correct: '✓ 答对', wrong: '✗ 答错', skipped: '跳过' }[outcome];
@@ -245,7 +249,13 @@ function initDailyQuiz() {
   resetDailyQuiz('meaning');
   document.querySelectorAll('[data-quiz-mode]').forEach(button =>
     button.addEventListener('click', () => resetDailyQuiz(button.dataset.quizMode)));
-  $('#startQuiz').addEventListener('click', beginQuiz);
+  $('#startQuiz').addEventListener('click', () => beginQuiz());
+  $('#practiceRemaining').addEventListener('click', () => {
+    resetDailyQuiz('meaning');
+    beginQuiz(true);
+    jumpTo('dailyQuiz');
+  });
+  $('#nextGroup').addEventListener('click', () => switchGroup(unfinishedGroup()?.key));
   $('#quizOptions').addEventListener('click', event => {
     const button = event.target.closest('[data-quiz-option]');
     if (!button || button.disabled) return;

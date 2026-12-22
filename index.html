@@ -38,7 +38,7 @@
         </section>
 
         <button class="reminder-mini" id="openReminder"><span>◷</span><span><small>STUDY PING</small><b id="reminderState">设置提醒</b></span></button>
-        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.13 / 本地保存</p>
+        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.14 / 本地保存</p>
       </aside>
 
       <section class="content">
@@ -56,16 +56,22 @@
         <section class="view" id="planView">
           <div class="plan-panel study-panel">
             <p class="eyebrow">DAILY GOAL / 学习计划</p>
-            <div class="plan-title"><label for="dailyGoal">每天学习多少个词？</label><strong><output id="goalValue" for="dailyGoal">12</output> 个 / 天</strong></div>
+            <div class="plan-title"><label for="dailyGoal">每天学习多少个新词？</label><strong><output id="goalValue" for="dailyGoal">12</output> 个 / 天</strong></div>
             <input type="range" id="dailyGoal" min="1" max="100" step="1" value="12">
             <div class="slider-scale"><span>1 个</span><span>100 个</span></div>
-            <p class="plan-note">拖动即可保存。每天先安排到期复习，再从「我的词库」补入新词。调低目标时，今天练过的词会保留。</p>
+            <p class="plan-note">拖动即可保存。每 20 个新词一组，不足 20 个的单独成组。到期复习另算，不占新词名额。</p>
+            <p id="goalGroups"></p>
             <div class="plan-breakdown">
               <div><strong id="planReview">0</strong><span>今日复习</span></div>
               <div><strong id="planNew">0</strong><span>今日新词</span></div>
               <div><strong id="planDone">0</strong><span>已经完成</span></div>
             </div>
             <p id="planNote" class="plan-note" role="status"></p>
+            <div class="review-rules">
+              <h3>什么时候再见？</h3>
+              <p>新词至少达到 2 星。复习要比本轮开始时多 1 星，已满 5 星的词答对即可。</p>
+              <div class="review-intervals"><span>2 星 <b>1 天后</b></span><span>3 星 <b>2 天后</b></span><span>4 星 <b>4 天后</b></span><span>5 星 <b>7 天后</b></span></div>
+            </div>
             <div class="plan-actions"><button class="primary-button" data-go="learn">进入今日学习 →</button><button class="quiz-secondary" data-go="dictionary">去大词典选词</button></div>
           </div>
         </section>
@@ -76,6 +82,10 @@
             <div class="progress-track"><i id="missionProgress"></i></div>
             <div class="study-jumps"><button class="text-button" data-go="plan" id="planShortcut">调整计划</button><button class="text-button" data-jump="dailyListPanel">单词表 ↓</button><button class="text-button" data-jump="dailyQuiz">测试 ↓</button></div>
           </div>
+          <section id="groupPanel" aria-label="今日学习分组" hidden>
+            <div id="groupTabs" role="group" aria-label="切换学习组"></div>
+            <p id="groupRules"></p>
+          </section>
           <section id="studyNotice" class="study-panel" hidden>
             <p class="eyebrow" id="noticeLabel"></p><h2 id="noticeTitle"></h2><p id="noticeText"></p>
             <div class="plan-actions"><button class="primary-button" id="noticeAction"></button><button class="quiz-secondary" id="noticeExtra"></button></div>
@@ -115,8 +125,8 @@
             <div><span class="eyebrow">ACTIVE RECALL</span><h3>现在，你想起它了吗？</h3></div>
             <div class="recall-actions">
               <button class="answer-button again" id="againButton"><b>还不熟</b><small>1 min 后再见</small></button>
-              <button class="answer-button good" id="goodButton"><b>记住了</b><small>明天来复习</small></button>
-              <button class="answer-button easy" id="easyButton"><b>太简单</b><small>4 天后再见</small></button>
+              <button class="answer-button good" id="goodButton"><b>下一张</b><small>测试后计星</small></button>
+              <button class="answer-button easy" id="easyButton"><b>去测试</b><small>挑战本组</small></button>
             </div>
           </section>
 
@@ -141,7 +151,7 @@
               <p id="quizInstructions"></p>
               <div class="quiz-setup">
                 <label id="optionLabel">每题选项<select id="quizOptionCount"><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
-                <label>题目数量<select id="quizQuestionCount"><option value="all">今日全部</option><option>5</option><option>10</option><option>20</option></select></label>
+                <label>题目数量<select id="quizQuestionCount"><option value="all">本组全部</option><option>5</option><option>10</option><option>20</option></select></label>
                 <button class="primary-button" id="startQuiz" type="button">开始测试 →</button>
               </div>
               <p id="quizSetupStatus" role="status"></p>
@@ -155,7 +165,7 @@
             <div id="quizResult" class="quiz-result" hidden>
               <p class="eyebrow">ROUND COMPLETE</p><h4 id="quizResultTitle">本轮总结</h4><p id="quizSummary"></p>
               <div id="quizReview"></div>
-              <div class="quiz-actions"><button type="button" id="retryMistakes" class="quiz-secondary">重练错词</button><button type="button" id="resetQuiz" class="primary-button">再来一轮 →</button></div>
+              <div class="quiz-actions"><button type="button" id="practiceRemaining" class="primary-button" hidden>只练未达标词 →</button><button type="button" id="nextGroup" class="primary-button" hidden>继续下一组 →</button><button type="button" id="retryMistakes" class="quiz-secondary">重练错词</button><button type="button" id="resetQuiz" class="primary-button">再来一轮 →</button></div>
             </div>
           </section>
         </section>
@@ -245,6 +255,14 @@
         <p class="memory-guide">旧版没有保存这个词的添加时间。不确定时可以留空并取消。</p>
         <div class="plan-actions"><button class="primary-button" type="submit">保存时间</button><button class="quiz-secondary" id="cancelAddedTime" type="button">取消</button></div>
       </form>
+    </dialog>
+    <dialog id="removeWordDialog" class="study-panel" aria-labelledby="removeWordTitle">
+      <h2 id="removeWordTitle">删除「<span id="removeWordName"></span>」？</h2>
+      <p>这个词的个人资料、星级和复习安排将一起删除。大词典里的原始词条会保留。</p>
+      <div class="plan-actions">
+        <button id="cancelRemoveWord" class="quiz-secondary" autofocus>取消</button>
+        <button id="confirmRemoveWord" class="primary-button">确认删除</button>
+      </div>
     </dialog>
     <dialog id="libraryWordDialog" class="study-panel">
       <button class="dialog-close" id="closeLibraryWord" aria-label="关闭">×</button>

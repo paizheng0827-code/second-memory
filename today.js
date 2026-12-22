@@ -1,4 +1,5 @@
 let dailyGoal, dayPlan, todayWords = [], cardId = null, wakeAt = 0;
+let studyGroups = [], activeGroup = null, selectedGroupKey = null;
 let listOrder = [], hideEnglish = false, hideChinese = false;
 const expandedWords = new Set();
 const referenceRequests = new Map();
@@ -18,15 +19,17 @@ function studyReference(text) {
 }
 
 function statusLabel(entry) {
-  if (entry.status === 'done') return '已完成';
-  if (entry.status === 'again') return schedule[entry.id] <= Date.now() ? '再复习' : '稍后重温';
-  return entry.review ? '复习' : '新词';
+  if (entry.status === 'done') return '已达标 · ' + Study.intervals[starsFor(entry.id)] + ' 天后复习';
+  const state = entry.status === 'again' ? '再看一次' : entry.status === 'seen' ? '待测试' : entry.review ? '复习' : '新词';
+  const stars = starsFor(entry.id);
+  if (stars >= entry.targetStars) return state + (stars === 5 ? ' · 答对保持 5 星' : ' · 目标至少 ' + entry.targetStars + ' 星');
+  return `${state} · ${stars} → ${entry.targetStars} 星`;
 }
 
 function libraryStatus(id) {
   const item = dayPlan.entries.find(entry => entry.id === id);
-  if (item) return item.status === 'pending' ? (item.review ? '今日复习' : '今日新词') : statusLabel(item);
-  return reviewIds.includes(id) ? '待复习' : '查看词条';
+  if (item) return statusLabel(item);
+  return schedule[id] ? new Date(schedule[id]).toLocaleDateString('zh-CN', {month:'numeric',day:'numeric'}) + ' 复习' : '查看词条';
 }
 
 function listMeaning(word) {
@@ -36,58 +39,96 @@ function listMeaning(word) {
   return hideEnglish ? text.replace(/[a-z]+(?:[-'][a-z]+)*/gi, '•••') : text;
 }
 
+const doneCount = entries => entries.filter(item => item.status === 'done').length;
+const unfinishedGroup = () => studyGroups.find(group => group.entries.some(item => item.status !== 'done'));
+
 function syncToday(personal) {
-  const now = Date.now();
-  const prior = dayPlan;
-  dayPlan = Study.makePlan(personal, schedule, prior, dailyGoal, now);
+  const now = Date.now(), prior = dayPlan;
+  dayPlan = Study.makePlan(personal, schedule, prior, dailyGoal, now, starsFor);
   todayKey = dayPlan.date;
   const newDay = prior?.date !== todayKey;
-  const byId = new Map(personal.map(word => [word.id, word]));
-  const ids = dayPlan.entries.map(item => item.id);
-  todayWords = ids.map(id => byId.get(id));
   if (newDay) {
-    cardId = null;
-    listOrder = [];
-    expandedWords.clear();
+    selectedGroupKey = null;
     hideEnglish = hideChinese = false;
     if ($('#learnView').classList.contains('active')) $('#pageKicker').textContent = 'DAILY DOSE / ' + dateLabel();
     if ($('#planView').classList.contains('active')) $('#pageKicker').textContent = 'STUDY PLAN / ' + dateLabel();
   }
-  if (newDay || !Array.isArray(prior.entries) || prior.entries.some(item => !ids.includes(item.id))) resetDailyQuiz();
+  studyGroups = Study.groups(dayPlan.entries);
+  const previousKey = activeGroup?.key;
+  activeGroup = studyGroups.find(group => group.key === selectedGroupKey) || unfinishedGroup() || studyGroups[0];
+  selectedGroupKey = activeGroup?.key;
+  const byId = new Map(personal.map(word => [word.id, word]));
+  const entries = activeGroup?.entries || [];
+  const ids = entries.map(entry => entry.id);
+  const changed = newDay || previousKey !== selectedGroupKey;
+  if (changed || todayWords.some(word => !ids.includes(word.id))) {
+    resetDailyQuiz();
+    expandedWords.clear();
+    listOrder = [];
+    cardId = null;
+    $('#dailyList').scrollTop = 0;
+  }
+  todayWords = ids.map(id => byId.get(id));
+  dayPlan.group = selectedGroupKey;
   if (JSON.stringify(prior) !== JSON.stringify(dayPlan)) storage.set('sm_day_plan', dayPlan);
   listOrder = listOrder.filter(id => ids.includes(id));
   listOrder.push(...ids.filter(id => !listOrder.includes(id)));
-  reviewIds = [];
   wakeAt = Study.nextDay(now);
-  for (const word of personal) {
-    if (schedule[word.id] <= now) reviewIds.push(word.id);
-    else if (schedule[word.id] < wakeAt) wakeAt = schedule[word.id];
+  for (const entry of dayPlan.entries) {
+    if (entry.retryAt > now) wakeAt = Math.min(wakeAt, entry.retryAt);
   }
-  if (!ids.includes(cardId)) cardId = Study.nextCard(dayPlan.entries, schedule, now)?.id || null;
+  for (const word of personal) {
+    if (schedule[word.id] > now) wakeAt = Math.min(wakeAt, schedule[word.id]);
+  }
+  if (!ids.includes(cardId)) cardId = Study.nextCard(entries, schedule, now)?.id || null;
   renderProgress();
   renderPlan(personal.length);
+  renderGroups();
   renderStudyCard(personal.length);
   renderDailyList();
   $('#dailyListPanel').hidden = $('#dailyQuiz').hidden = !ids.length;
   document.querySelectorAll('[data-jump]').forEach(button => { button.hidden = !ids.length; });
 }
 
+function switchGroup(key) {
+  if (checkStudyClock() || !studyGroups.some(g => g.key === key)) return;
+  selectedGroupKey = key;
+  syncToday(personalWords());
+  jumpTo('groupPanel');
+}
+
+function renderGroups() {
+  $('#groupPanel').hidden = !activeGroup;
+  if (!activeGroup) return;
+  $('#groupTabs').innerHTML = studyGroups.map(group => {
+    const count = doneCount(group.entries), size = group.entries.length;
+    return `<button type="button" data-group="${group.key}" aria-pressed="${activeGroup === group}">
+      ${group.label}<b>${count === size ? '✓ ' : ''}${count} / ${size}</b></button>`;
+  }).join('');
+  $('#groupRules').textContent = activeGroup.review
+    ? '复习目标按开始时的星级计算，每个词至少升 1 星，满星词答对并保持 5 星。'
+    : '每个新词在测试中达到 2 星才算学会。翻卡不计星，复习不占新词名额。';
+  $('#listTitle').textContent = activeGroup.label + ' · 单词表';
+  $('#quizHeading').textContent = activeGroup.label + ' · 测试';
+  $('#listBreakdown').textContent = `本组已达标 ${doneCount(activeGroup.entries)} / ${todayWords.length} 词`;
+}
+
 function renderPlan(size) {
-  const total = todayWords.length, reviews = dayPlan.entries.filter(item => item.review).length;
-  const outstanding = reviewIds.filter(id => !dayPlan.entries.some(entry => entry.id === id)).length;
+  const reviews = dayPlan.entries.filter(item => item.review).length;
+  const fresh = dayPlan.entries.length - reviews;
   $('#dailyGoal').value = dailyGoal;
-  $('#dailyGoal').setAttribute('aria-valuetext', `每天 ${dailyGoal} 个词`);
+  $('#dailyGoal').setAttribute('aria-valuetext', `每天 ${dailyGoal} 个新词`);
   $('#goalValue').textContent = dailyGoal;
   $('#dailyGoal').style.setProperty('--goal-fill', `${(dailyGoal - 1) / 99 * 100}%`);
   $('#planReview').textContent = reviews;
-  $('#planNew').textContent = total - reviews;
-  $('#planDone').textContent = dayPlan.entries.filter(item => item.status === 'done').length;
-  $('#listBreakdown').textContent = `${total} 个词　·　复习 ${reviews}　新词 ${total - reviews}`;
-  let note = `我的词库共 ${size} 个词，今天安排 ${total} 个。`;
+  $('#planNew').textContent = fresh;
+  $('#planDone').textContent = doneCount(dayPlan.entries);
+  const sizes = Array.from({ length: Math.ceil(dailyGoal / 20) }, (_, i) => Math.min(20, dailyGoal - i * 20));
+  $('#goalGroups').textContent = `新词分 ${sizes.length} 组　·　${sizes.join(' + ')} 词`;
+  let note = `今天安排 ${fresh} 个新词，另有 ${reviews} 个到期复习词。`;
   if (!size) note = '我的词库还是空的。先去大词典选词，或自己添加单词。';
-  else if (total > dailyGoal) note += '已保留今天练过的词，明天按新目标安排。';
-  else if (total < dailyGoal) note += '今天可学的词少于目标，可以继续加词。';
-  if (outstanding) note += `还有 ${outstanding} 个到期词，调高目标可在今天继续复习。`;
+  else if (fresh > dailyGoal) note += '已保留今天练过的新词，明天按新目标安排。';
+  else if (fresh < dailyGoal) note += '可学的新词少于计划，可以继续加词。';
   $('#planNote').textContent = note;
 }
 
@@ -102,21 +143,26 @@ function renderStudyCard(size) {
       renderCurrentWord();
     } else {
       const index = todayWords.indexOf(word);
-      $('#wordIndex').textContent = `WORD NO. ${String(index + 1).padStart(2, '0')}　·　${statusLabel(dayPlan.entries[index])}`;
+      $('#wordIndex').textContent = `WORD NO. ${String(index + 1).padStart(2, '0')}　·　${statusLabel(activeGroup.entries[index])}`;
+      $('#cardStars').innerHTML = starMeter(word.id);
     }
     return;
   }
   delete $('#wordCard').dataset.id;
-  const waiting = dayPlan.entries.filter(item => item.status === 'again').length;
-  const hasList = todayWords.length > 0;
-  $('#noticeLabel').textContent = !hasList ? 'YOUR WORD GARDEN' : waiting ? 'REVISIT / 记忆回环' : 'DAILY GOAL / COMPLETE';
-  $('#noticeTitle').textContent = !size ? '先收下你的第一个词' : !hasList ? '今天没有待学的词' : waiting ? '稍后再见一面' : '今日单词已学完 ✦';
-  $('#noticeText').textContent = !size ? '在大词典里选择「加入我的词库」，或自己添加单词。今日学习只会从你的词库选词。'
-    : !hasList ? '词库里的词都还没到复习时间。你也可以加入新词。'
-    : waiting ? `还有 ${waiting} 个词将在一分钟内重新出现。现在可以翻看单词表，或先做测试。`
-    : `今天完成了 ${todayWords.length} 个词。单词表和测试会保留到今天结束。`;
-  $('#noticeAction').textContent = hasList ? '去测试 ↓' : '去大词典选词 →';
-  $('#noticeExtra').textContent = hasList ? '再看一遍单词卡' : '自己添加单词';
+  const entries = activeGroup?.entries || [];
+  const waiting = entries.filter(item => item.status === 'again').length;
+  const remaining = entries.length - doneCount(entries);
+  const next = unfinishedGroup();
+  $('#noticeLabel').textContent = activeGroup?.label || 'YOUR WORD GARDEN';
+  $('#noticeTitle').textContent = !size ? '先收下你的第一个词' : !activeGroup ? '今天没有待学的词'
+    : remaining ? '还有 ' + remaining + ' 个词待达标' : next ? '本组已达标 ✦' : '今日单词已学完 ✦';
+  $('#noticeText').textContent = !size ? '在大词典里选择「加入我的词库」，或自己添加单词。'
+    : !activeGroup ? '词库里的词都还没到复习时间。你也可以加入新词。'
+    : remaining ? (waiting ? `还有 ${waiting} 个词将在一分钟内重新出现。` : '') + '做测试提升星级，达到每个词的目标后完成本组。'
+    : next ? '继续学习「' + next.label + '」，或回看本组词卡。'
+    : `今天已达标 ${dayPlan.entries.length} 个词。下次复习将按每个词的星级安排。`;
+  $('#noticeAction').textContent = !activeGroup ? '去大词典选词 →' : !remaining && next ? '继续下一组 →' : '去测试 ↓';
+  $('#noticeExtra').textContent = activeGroup ? '再看一遍单词卡' : '自己添加单词';
 }
 
 function checkStudyClock() {
@@ -126,10 +172,10 @@ function checkStudyClock() {
   return oldDate !== todayKey;
 }
 
-function recordStudy(id, kind) {
+function recordStudy(id, rating) {
   const entry = dayPlan.entries.find(item => item.id === id);
-  if (!entry) return;
-  if (Study.grade(entry, kind, schedule, Date.now())) {
+  if (!entry || !rating) return '';
+  if (Study.grade(entry, rating.after, schedule, Date.now())) {
     activity[todayKey] = (activity[todayKey] || 0) + 1;
     storage.set('sm_activity', activity);
   }
@@ -137,12 +183,19 @@ function recordStudy(id, kind) {
   storage.set('sm_day_plan', dayPlan);
   if (cardId === id) cardId = null;
   renderCounts(); renderLibrary();
+  return entry.status === 'done' ? `已达标，${Study.intervals[rating.after]} 天后复习。`
+    : `本次目标 ${entry.targetStars} 星，还差 ${entry.targetStars - rating.after} 星。`;
 }
 
 function answerWord(kind) {
   if (checkStudyClock() || !currentWord()) return;
-  recordStudy(cardId, kind);
-  showToast(kind === 'again' ? '1 分钟后再复习这个词。' : kind === 'easy' ? '已记住，4 天后再复习。' : '已记住，明天再复习。');
+  if (kind === 'easy') return jumpTo('dailyQuiz');
+  const entry = activeGroup.entries.find(item => item.id === cardId);
+  Study.seeCard(entry, kind === 'again', Date.now());
+  storage.set('sm_day_plan', dayPlan);
+  cardId = null;
+  renderCounts(); renderLibrary();
+  if (entry.status === 'again') showToast('1 分钟后再看这个词。');
   if ($('#wordCard').getBoundingClientRect().top < 0) jumpTo(currentWord() ? 'wordCard' : 'studyNotice');
 }
 
@@ -183,7 +236,9 @@ function fillDetails(target, word) {
 }
 
 function openLibraryWord(id) {
-  if (todayWords.some(word => word.id === id)) {
+  const group = studyGroups.find(item => item.entries.some(entry => entry.id === id));
+  if (group) {
+    if (group !== activeGroup) switchGroup(group.key);
     showView('learn');
     selectStudyCard(id);
     return;
@@ -207,7 +262,7 @@ function renderDailyList() {
   const masked = '<span class="masked" aria-label="已隐藏">••••••</span>';
   table.innerHTML = listOrder.map((id, i) => {
     const index = todayWords.findIndex(item => item.id === id);
-    const word = todayWords[index], entry = dayPlan.entries[index];
+    const word = todayWords[index], entry = activeGroup.entries[index];
     const open = expandedWords.has(id);
     return `<article class="study-item" data-id="${escapeHtml(id)}">
       <div class="study-row">
@@ -226,6 +281,11 @@ function renderDailyList() {
 function initToday() {
   dailyGoal = Study.goal(storage.get('sm_daily_goal', 12));
   dayPlan = storage.get('sm_day_plan', null);
+  selectedGroupKey = dayPlan?.group;
+  $('#groupTabs').addEventListener('click', event => {
+    const button = event.target.closest('[data-group]');
+    if (button) switchGroup(button.dataset.group);
+  });
   $('#dailyGoal').addEventListener('input', event => {
     dailyGoal = Study.goal(event.target.value);
     storage.set('sm_daily_goal', dailyGoal);
@@ -234,7 +294,12 @@ function initToday() {
   document.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => showView(button.dataset.go)));
   document.querySelectorAll('[data-jump]').forEach(button => button.addEventListener('click', () => jumpTo(button.dataset.jump)));
   $('.brand').addEventListener('click', event => { event.preventDefault(); showView('learn'); });
-  $('#noticeAction').addEventListener('click', () => todayWords.length ? jumpTo('dailyQuiz') : showView('dictionary'));
+  $('#noticeAction').addEventListener('click', () => {
+    if (!activeGroup) return showView('dictionary');
+    const next = unfinishedGroup();
+    if (next && doneCount(activeGroup.entries) === todayWords.length) return switchGroup(next.key);
+    jumpTo('dailyQuiz');
+  });
   $('#noticeExtra').addEventListener('click', () => todayWords.length ? selectStudyCard(todayWords[0].id) : showView('add'));
   $('#closeLibraryWord').addEventListener('click', () => $('#libraryWordDialog').close());
   $('#toggleEnglish').addEventListener('click', () => { hideEnglish = !hideEnglish; expandedWords.clear(); renderDailyList(); });
