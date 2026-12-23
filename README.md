@@ -29,7 +29,9 @@ iPhone 暂无面向公众的 TestFlight 或 App Store 安装链接。Xcode 工�
 
 ## 账号和隐私
 
-Windows 版打开「设置 → 账号」或点击右上角头像。官方 1.17.1 安装包和免安装版已预设 GitHub 客户端 ID，直接点击“使用 GitHub 登录”即可开始授权。Google 登录需要单独配置。默认使用本机访客，可离线学习。
+Windows 版打开「设置 → 账号」或点击右上角头像。官方安装包和免安装版已预设 GitHub 客户端 ID，直接点击“使用 GitHub 登录”即可开始授权。Google 登录需要单独配置。默认使用本机访客，可离线学习。
+
+如果旧版在浏览器授权成功后仍显示“本机访客”，请升级到 1.17.2 或更新版本，再用新生成的验证码登录。应用确认授权后会收起验证码，切换到独立词库并显示登录账号。点击右上角头像可以核对用户名。
 
 - GitHub 登录会显示一组一次性验证码。点击“打开 GitHub 授权页”，确认浏览器地址为 [github.com/login/device](https://github.com/login/device)，输入本次登录生成的验证码。官方版本的授权应用是 [Second Memory SAT](https://github.com/apps/second-memory-sat)，发布者为 `paizheng0827-code`。请勿向他人提供验证码。授权后自动返回个人词库。应用只查询公开身份资料，不请求私有仓库或邮箱权限。
 - Google 登录会打开系统浏览器，选择账号并同意提供基本身份、邮箱和个人资料。账号邮箱需已验证。两种登录都可以在应用中取消。
@@ -133,8 +135,9 @@ npm start
 - `npm run test:night` 在临时词库中检查四种外观、夜间模式保存、吉祥物交互与小窗口布局。
 - `npm run test:exam` 使用临时词库检查每日大考、跨组覆盖、暂停续考、错词重练、计星和主题切换。
 - `npm run test:account` 使用临时目录和模拟授权响应检查配置、取消、切换账号、词库和大考记录隔离。用 `npm run test:account -- --packaged` 检查打包版。
+- `npm run test:login-flow -- --packaged` 在打包版的正式主窗口中模拟 GitHub 接口响应，验证授权等待、登录和退出后的页面刷新、词库切换和导航限制。
 - `npm run test:capture` 使用合成图片和 Windows 英语 OCR 测试原图标记、短语匹配、拼写纠错和 200 次依次确认。请先运行 `npm test` 准备词典。
-- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.17.1/`。首次安装依赖和下载打包组件需要联网。
+- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.17.2/`。首次安装依赖和下载打包组件需要联网。
 - 打包后可双击 `启动 Second Memory.cmd` 启动本地构建。
 
 

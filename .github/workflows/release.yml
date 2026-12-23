@@ -58,6 +58,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Windows build failed" }
           node tests/electron-dictionary-check.js --packaged
           if ($LASTEXITCODE -ne 0) { throw "Dictionary test failed" }
+          npm run test:login-flow -- --packaged
+          if ($LASTEXITCODE -ne 0) { throw "Main window login and logout failed" }
           if ($env:SM_GITHUB_CLIENT_ID) {
             npm run test:account -- --packaged --bundled
             if ($LASTEXITCODE -ne 0) { throw "Packaged GitHub login check failed" }

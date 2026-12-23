@@ -36,7 +36,10 @@ ipcMain.on('night-mode', (event, enabled) => {
 function createWindow() {
   const window = new BrowserWindow({ width: 1440, height: 960, icon: appIcon, show: false, minWidth: 900, minHeight: 650, backgroundColor: '#e5ddf4', title: 'Second Memory', autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
   mainWindow = window;
-  window.webContents.on?.('will-navigate', event => event.preventDefault());
+  window.webContents.on?.('will-navigate', (event, url) => {
+    // Account changes reload the current local document to reopen the correct word library.
+    if (url !== window.webContents.getURL() || !url.startsWith('file://')) event.preventDefault();
+  });
   window.webContents.on?.('did-start-loading', () => {
     accounts.cancel();
     if (lookupWindow && !lookupWindow.isDestroyed()) lookupWindow.close();

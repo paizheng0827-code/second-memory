@@ -75,7 +75,9 @@ const Account = (() => {
       }
     }
     function openPage(page) {
+      const current = sequence;
       bridge.openAccountPage(page).catch(err => {
+        if (current !== sequence || (page === 'device' && el('githubPrompt').hidden)) return;
         el(page === 'device' ? 'accountNote' : 'loginConfigNote').textContent = '无法打开浏览器。' + message(err);
       });
     }
@@ -139,7 +141,13 @@ const Account = (() => {
           if (!valid({...user,provider})) throw Error('无法确认 Google 身份。');
           sessionStorage.setItem(mobileSession,JSON.stringify({id:user.id,name:String(user.name || ''),email:user.email}));
         }
-        if (sequence === current) location.reload();
+        if (sequence !== current) return;
+        clearInterval(timer);
+        el('githubPrompt').hidden = true;
+        el('githubUserCode').textContent = '';
+        el('cancelAccount').hidden = true;
+        note.textContent = '授权成功，正在打开个人词库…';
+        location.reload();
       } catch (err) {
         if (sequence === current) { progress(false); note.textContent = message(err); }
       }
@@ -159,6 +167,7 @@ const Account = (() => {
       title.textContent = profile.name || tag;
       el('accountIdentity').hidden = false;
       el('accountIdentity').textContent = tag;
+      showToast('已登录 ' + names[profile.provider] + ' · ' + tag);
       el('accountAvatar').textContent = avatar.textContent = Array.from(profile.name || tag)[0].toUpperCase();
       avatar.title = names[profile.provider] + ' · ' + tag;
       avatar.setAttribute('aria-label','账号设置 · ' + avatar.title);
