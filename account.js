@@ -43,6 +43,8 @@ const Account = (() => {
     }
 
     function populate() {
+      el('githubVerifyName').textContent = settings.githubName
+        ? '请确认授权应用为“' + settings.githubName + '”，并核对发布者。' : '请核对应用和发布者。';
       for (const [provider,button] of Object.entries(buttons)) {
         const ready = Boolean(settings[provider]);
         const input = el(provider+'Client');
@@ -64,8 +66,13 @@ const Account = (() => {
         note.textContent = '本机登录配置已损坏，请重新填写并保存。词库和学习记录不受影响。';
         return;
       }
-      note.textContent = settings.github && settings.google ? '在系统浏览器完成授权，登录后会自动返回应用。'
-        : '尚未配置的平台需要先填写应用的公开客户端 ID。也可继续使用访客词库。';
+      if (settings.github) {
+        note.textContent = '点击“使用 GitHub 登录”获取一次性验证码，再在浏览器中完成授权。';
+      } else if (settings.google) {
+        note.textContent = '点击“使用 Google 登录”，在系统浏览器中完成授权。';
+      } else {
+        note.textContent = '尚未配置的平台需要先填写应用的公开客户端 ID。也可继续使用访客词库。';
+      }
     }
     function openPage(page) {
       bridge.openAccountPage(page).catch(err => {

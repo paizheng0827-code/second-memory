@@ -30,6 +30,8 @@ async function configuration(directory, env = process.env, base = __dirname) {
   const provided = fromEnvironment(env);
   const bundled = await read(path.join(base,'google-public.json'));
   const fixed = validate({google:provided.google || bundled.desktop, github:provided.github || bundled.github});
+  const githubName = fixed.github && fixed.github === bundled.github && typeof bundled.githubName === 'string'
+    ? bundled.githubName.trim() : '';
   const file = path.join(directory,'login-public.json');
   async function settings(input) {
     let writable, repair = false;
@@ -49,6 +51,7 @@ async function configuration(directory, env = process.env, base = __dirname) {
     }
     return {
       ...(repair ? {repair} : {}),
+      ...(githubName ? {githubName} : {}),
       google:fixed.google || writable.google, github:fixed.github || writable.github,
       locked:{google:!!fixed.google, github:!!fixed.github}
     };

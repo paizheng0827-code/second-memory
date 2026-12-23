@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const root = path.resolve(__dirname,'..');
 const packaged = process.argv.includes('--packaged');
+const bundled = process.argv.includes('--bundled');
 const source = packaged ? path.join(root,'release-'+require('../package.json').version,'win-unpacked/resources/app.asar') : root;
 const {registerAccounts}=require(path.join(source,'desktop-accounts.js'));
 const {configuration}=require(path.join(source,'login-config.js'));
@@ -41,7 +42,8 @@ app.whenReady().then(async()=>{
   ipcMain.handle('dictionary-exact',()=>null);
   const opened=[];
   let confirm,githubName='learner';
-  const gh='Ov23li12345678901234',google='1234-test.apps.googleusercontent.com';
+  const gh=bundled ? process.env.SM_GITHUB_CLIENT_ID : 'Ov23li12345678901234',google='1234-test.apps.googleusercontent.com';
+  if (bundled) assert(gh && packaged, 'Expected the release client ID and a packaged build');
   const accounts=registerAccounts({app,ipcMain,shell:{openExternal:url=>opened.push(url)}},
     ()=>({webContents:web,show(){},focus(){},isDestroyed:()=>win.isDestroyed()}),{
       github:{signIn:(id,notify,signal)=>new Promise((resolve,reject)=>{
@@ -51,12 +53,34 @@ app.whenReady().then(async()=>{
         confirm=()=>resolve({id:'123',login:githubName,name:'GitHub Learner'});
       })},
       google:{signIn:async(_,id)=>{assert.equal(id,google);return {id:'123',name:'Google Learner',email:'learner@example.org'};}}
-    },()=>configuration(dir,{},dir));
+    // Ignore the runner environment here so a missing ID inside the package fails the test.
+    },()=>configuration(dir,{},bundled ? source : dir));
   web.on('did-start-loading',accounts.cancel);
   await win.loadFile(path.join(source,'index.html'));
   await until("!!dayPlan && !$('#googleAccount').disabled");
   await page("storage.set('sm_saved_ids',['lucid']);storage.set('sm_daily_exam_v1',{rated:['lucid']})");
   await click('.profile');
+  if (bundled) {
+    assert.equal(await page("$('#githubAccount').textContent"),'使用 GitHub 登录');
+    assert(await page("$('#githubClient').disabled && $('#registerGithub').hidden"));
+    assert.equal(await page("$('#githubClient').value"),gh);
+    await until("$('#githubAccount').checkVisibility({opacityProperty:true}) && $('#githubAccount').getBoundingClientRect().bottom < innerHeight");
+    await delay(1000);
+    await shot('bundled');
+    await click('#githubAccount');
+    await until("!$('#githubPrompt').hidden");
+    if (process.env.SM_GITHUB_APP_NAME) {
+      assert((await page("$('#githubVerifyName').textContent")).includes(process.env.SM_GITHUB_APP_NAME.trim()));
+    }
+    await reload(()=>confirm());
+    assert.equal(await page("storageKey('test')"),'github:123:test');
+    await reload(()=>click('#googleAccount'));
+    assert.equal(await page("personalWords()[0].id"),'lucid');
+    assert.deepEqual(errors,[]);
+    console.log('BUNDLED_GITHUB_LOGIN_OK');
+    app.exit(0);
+    return;
+  }
   await shot('guest');
   await click('#githubAccount');
   assert(await page("$('#loginConfig').open && document.activeElement.id==='githubClient'"));

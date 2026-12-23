@@ -71,5 +71,10 @@ async function simulate(replies,options={}) {
   await writeFile(path.join(dir,'login-public.json'),'{');
   assert.equal((await mixed.get()).repair,true);
   assert.equal((await mixed.save({github:id})).github,id);
+  await writeFile(path.join(dir,'google-public.json'),JSON.stringify({github:id,githubName:'Second Memory SAT'}));
+  const official = await configuration(dir,{},dir);
+  assert.equal((await official.get()).githubName,'Second Memory SAT');
+  const different = await configuration(dir,{SM_GITHUB_CLIENT_ID:'Iv23li12345678901234'},dir);
+  assert.equal((await different.get()).githubName,undefined);
   console.log('Login client settings, GitHub identity, cancellation, permissions, expiry and polling passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});

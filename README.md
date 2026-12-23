@@ -29,9 +29,9 @@ iPhone 暂无面向公众的 TestFlight 或 App Store 安装链接。Xcode 工�
 
 ## 账号和隐私
 
-Windows 版打开「设置 → 账号」或点击右上角头像。默认使用本机访客，可离线学习。已启用的平台会显示“使用 GitHub 登录”或“使用 Google 登录”。如果按钮显示“配置”，表示该版本还没有相应客户端 ID。普通用户可直接继续使用访客，发布者可以在下方“登录配置”中注册并启用。
+Windows 版打开「设置 → 账号」或点击右上角头像。官方 1.17.1 安装包和免安装版已预设 GitHub 客户端 ID，直接点击“使用 GitHub 登录”即可开始授权。Google 登录需要单独配置。默认使用本机访客，可离线学习。
 
-- GitHub 登录会显示一组一次性验证码。点击“打开 GitHub 授权页”，确认浏览器地址为 [github.com/login/device](https://github.com/login/device)，输入本次登录生成的验证码并核对应用名称。请勿向他人提供验证码。授权后自动返回个人词库。应用只查询公开身份资料，不请求私有仓库或邮箱权限。
+- GitHub 登录会显示一组一次性验证码。点击“打开 GitHub 授权页”，确认浏览器地址为 [github.com/login/device](https://github.com/login/device)，输入本次登录生成的验证码。官方版本的授权应用是 [Second Memory SAT](https://github.com/apps/second-memory-sat)，发布者为 `paizheng0827-code`。请勿向他人提供验证码。授权后自动返回个人词库。应用只查询公开身份资料，不请求私有仓库或邮箱权限。
 - Google 登录会打开系统浏览器，选择账号并同意提供基本身份、邮箱和个人资料。账号邮箱需已验证。两种登录都可以在应用中取消。
 - 每个账号和访客分别保存本机词库、星级、计划和每日大考。首次登录会打开该账号自己的空词库。退出或关闭应用后回到访客，再次登录可继续使用原词库。GitHub 用户名变更不影响已有记录。应用只在本次运行中保留登录身份，不保存第三方登录令牌。
 
@@ -134,7 +134,7 @@ npm start
 - `npm run test:exam` 使用临时词库检查每日大考、跨组覆盖、暂停续考、错词重练、计星和主题切换。
 - `npm run test:account` 使用临时目录和模拟授权响应检查配置、取消、切换账号、词库和大考记录隔离。用 `npm run test:account -- --packaged` 检查打包版。
 - `npm run test:capture` 使用合成图片和 Windows 英语 OCR 测试原图标记、短语匹配、拼写纠错和 200 次依次确认。请先运行 `npm test` 准备词典。
-- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.17.0/`。首次安装依赖和下载打包组件需要联网。
+- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.17.1/`。首次安装依赖和下载打包组件需要联网。
 - 打包后可双击 `启动 Second Memory.cmd` 启动本地构建。
 
 
@@ -149,13 +149,14 @@ npm start
 
 在 Windows 版「设置 → 账号 → 登录配置」里可单独启用任一平台。只填写自己为本应用注册的公开 **Client ID**。保存到本机后立即生效，无需重新打包。清空输入框并保存可停用本机配置。发行包中已配置的 ID 优先，用户不能在设置中覆盖。请勿填写或提交 Client Secret、API 密钥、令牌或签名文件。
 
-1. 在 [GitHub 注册 OAuth App](https://github.com/settings/applications/new)。应用名称填写 Second Memory，主页和回调地址可以填本项目主页 `https://github.com/paizheng0827-code/second-memory`。勾选 **Enable Device Flow**，注册后复制 Client ID。应用通过 [GitHub 设备授权流程](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#device-flow)登录，实际验证页面由 GitHub 提供。
+1. 自行构建时可注册 [GitHub App](https://github.com/settings/apps/new) 或 [OAuth App](https://github.com/settings/applications/new)，启用 **Enable Device Flow**，复制公开的 Client ID。使用 GitHub App 时，仅登录身份无需额外仓库权限或 Webhook。对外发布前，请确认应用[允许其他账号授权](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/making-a-github-app-public-or-private)。参见 [GitHub 设备授权流程](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app#using-the-device-flow-to-generate-a-user-access-token)。
 2. 在 [Google Cloud 客户端页面](https://console.cloud.google.com/auth/clients) 为本项目设置 OAuth 同意屏幕、受众和客户端。Windows 选择“桌面应用”，仅使用基本身份、邮箱和个人资料权限。公开发布前应确认应用受众与发布状态。
 3. 本机测试成功后，将对应的公开 ID 保存到 [GitHub Actions Variables](https://github.com/paizheng0827-code/second-memory/settings/variables/actions)，构建新版本即可让安装用户直接登录。本机填写的 ID 不会上传到 GitHub。
 
 | 平台 | 仓库变量 | 登录客户端配置 |
 | --- | --- | --- |
-| Windows / GitHub | `SM_GITHUB_CLIENT_ID` | GitHub OAuth App，启用 Device Flow |
+| Windows / GitHub | `SM_GITHUB_CLIENT_ID` | GitHub App 或 OAuth App，启用 Device Flow |
+| Windows / GitHub | `SM_GITHUB_APP_NAME` | 可选，GitHub 注册的应用名称，供用户授权时核对 |
 | Windows / Mac / Google | `GOOGLE_DESKTOP_CLIENT_ID` | [桌面应用](https://developers.google.com/identity/protocols/oauth2/native-app)客户端，使用浏览器、PKCE 和 127.0.0.1 动态端口回调 |
 | Android | `GOOGLE_ANDROID_WEB_CLIENT_ID` | 在同一项目创建 Android 客户端并绑定下方包名和发布证书，再将 Web 客户端的公开 ID 填入该变量。[凭据管理器说明](https://developer.android.com/identity/sign-in/credential-manager-siwg) |
 | iPhone / iPad | `GOOGLE_IOS_CLIENT_ID` | 使用 Bundle ID `com.secondmemory.mobile` 创建 [iOS 客户端](https://developers.google.com/identity/sign-in/ios/start-integrating)，构建时自动生成反向 ID 回调 |

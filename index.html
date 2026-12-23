@@ -50,7 +50,7 @@
         </section>
 
         <button class="reminder-mini" id="openReminder"><span>◷</span><span><small>STUDY PING</small><b id="reminderState">设置提醒</b></span></button>
-        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.17.0 / 本地保存</p>
+        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.17.1 / 本地保存</p>
       </aside>
 
       <section class="content">
@@ -254,7 +254,7 @@
               <button type="button" id="cancelAccount" hidden>取消登录</button>
             </div>
             <div id="githubPrompt" hidden>
-              <p>在 GitHub 登录并输入下方一次性验证码。请核对授权应用名称为 Second Memory，切勿分享验证码。</p>
+              <p>仅在 github.com/login/device 输入本次验证码。<span id="githubVerifyName">请核对应用和发布者。</span>切勿向他人提供验证码。</p>
               <div class="account-actions">
                 <code id="githubUserCode"></code>
                 <span id="githubCountdown"></span>
@@ -267,7 +267,7 @@
               <form id="loginConfigForm" autocomplete="off">
                 <p>可单独启用任一平台。此处只保存公开的 Client ID，清空后保存即可停用本机配置。请勿填写密码、密钥或令牌。</p>
                 <div class="client-config">
-                  <div><label for="githubClient">GitHub OAuth App</label><button type="button" id="registerGithub">注册应用 ↗</button></div>
+                  <div><label for="githubClient">GitHub 客户端</label><button type="button" id="registerGithub">注册应用 ↗</button></div>
                   <input id="githubClient" placeholder="GitHub Client ID" maxlength="128" spellcheck="false">
                   <p id="githubGuide">应用名填 Second Memory，主页和回调地址均可填下方仓库地址。勾选 Enable Device Flow 后保存，复制 Client ID。<br><code>https://github.com/paizheng0827-code/second-memory</code></p>
                 </div>

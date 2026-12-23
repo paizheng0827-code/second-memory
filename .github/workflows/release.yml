@@ -41,6 +41,7 @@ jobs:
       VERSION: ${{ needs.verify.outputs.version }}
       GOOGLE_DESKTOP_CLIENT_ID: ${{ vars.GOOGLE_DESKTOP_CLIENT_ID }}
       SM_GITHUB_CLIENT_ID: ${{ vars.SM_GITHUB_CLIENT_ID }}
+      SM_GITHUB_APP_NAME: ${{ vars.SM_GITHUB_APP_NAME }}
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
       - uses: actions/checkout@v4
@@ -57,6 +58,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Windows build failed" }
           node tests/electron-dictionary-check.js --packaged
           if ($LASTEXITCODE -ne 0) { throw "Dictionary test failed" }
+          if ($env:SM_GITHUB_CLIENT_ID) {
+            npm run test:account -- --packaged --bundled
+            if ($LASTEXITCODE -ne 0) { throw "Packaged GitHub login check failed" }
+          }
           $dir = (Resolve-Path -LiteralPath "release-$env:VERSION").Path
           $out = (New-Item -ItemType Directory -Path packages).FullName
           Copy-Item -LiteralPath "$dir\Second Memory Setup $env:VERSION.exe" -Destination "$out\Second-Memory-Setup-$env:VERSION.exe"
