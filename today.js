@@ -186,6 +186,7 @@ function recordStudy(id, rating) {
   storage.set('sm_day_plan', dayPlan);
   if (cardId === id) cardId = null;
   renderCounts(); renderLibrary();
+  if (typeof StudyCircle!=='undefined' && !entry.review && entry.status==='done') StudyCircle.goal(dayPlan,dailyGoal);
   return entry.status === 'done' ? `已达标，${Study.intervals[rating.after]} 天后复习。`
     : `本次目标 ${entry.targetStars} 星，还差 ${entry.targetStars - rating.after} 星。`;
 }

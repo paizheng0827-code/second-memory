@@ -11,7 +11,7 @@ const pages = {
 };
 const manualLink = 'https://github.com/new';
 
-function registerAccounts({app, ipcMain, shell, BrowserWindow, screen}, getWindow, providers = {google,github}, configFactory = configuration) {
+function registerAccounts({app, ipcMain, shell, BrowserWindow, screen, safeStorage, Notification}, getWindow, providers = {google,github}, configFactory = configuration) {
   let profile = null, attempt = null, config, cloud = null, guide = null;
   const settings = () => config ??= configFactory(app.getPath('userData'));
   function trusted(event) {
@@ -24,6 +24,7 @@ function registerAccounts({app, ipcMain, shell, BrowserWindow, screen}, getWindo
       return callback(event,...args);
     });
   }
+  require('./circle-desktop').registerCircle({app,safeStorage,Notification},handle,()=>profile,getWindow);
   function closeGuide() {
     if (guide && !guide.isDestroyed()) guide.close();
     guide = null;

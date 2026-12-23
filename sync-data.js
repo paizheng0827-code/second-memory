@@ -3,7 +3,7 @@ const StudySnapshot = (() => {
   const fields = [
     'sm_custom_words', 'sm_saved_ids', 'sm_schedule', 'sm_review_ids', 'sm_activity',
     'sm_word_progress', 'sm_daily_goal', 'sm_day_plan', 'sm_daily_exam_v1',
-    'sm_theme', 'sm_reminder', 'sm_xinggu_sleep'
+    'sm_theme', 'sm_reminder', 'sm_xinggu_sleep', 'sm_learned_v1'
   ];
   const record = v => v !== null && typeof v === 'object' && !Array.isArray(v);
   const id = v => typeof v === 'string' && v.length > 0 && v.length <= 1024 &&
@@ -55,7 +55,8 @@ const StudySnapshot = (() => {
     sm_daily_exam_v1: exam,
     sm_theme: v => ['dream','soda','tech','starry'].includes(v),
     sm_reminder: v => record(v) && typeof v.enabled === 'boolean' && /^\d\d:\d\d$/.test(v.time),
-    sm_xinggu_sleep: v => typeof v === 'boolean'
+    sm_xinggu_sleep: v => typeof v === 'boolean',
+    sm_learned_v1: a => Array.isArray(a) && a.every(k=>typeof k==='string' && /^[0-9a-f]{32}$/.test(k))
   };
   function check(data) {
     if (!record(data) || !Object.keys(data).every(k => fields.includes(k) && validate[k](data[k]))) {

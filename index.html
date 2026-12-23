@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="mascot.css" />
     <link rel="stylesheet" href="starry.css" />
     <link rel="stylesheet" href="exam.css" />
+    <link rel="stylesheet" href="circle.css" />
     <link rel="icon" href="assets/xinggu.png" />
   </head>
   <body>
@@ -28,6 +29,7 @@
           <button class="nav-link active" data-view="learn"><span>◉</span> 今日学习 <b id="reviewBadge">0</b></button>
           <button class="nav-link" data-view="exam"><span>⚑</span> 每日大考</button>
           <button class="nav-link" data-view="plan"><span>◷</span> 计划</button>
+          <button class="nav-link" data-view="circle"><span>♧</span> 学习圈 <b id="circleBadge" hidden></b></button>
           <button class="nav-link" data-view="dictionary"><span>▤</span> 大词典</button>
           <button class="nav-link" data-view="library"><span>⌕</span> 我的词库</button>
           <button class="nav-link" data-view="add"><span>＋</span> 添加单词</button>
@@ -50,7 +52,7 @@
         </section>
 
         <button class="reminder-mini" id="openReminder"><span>◷</span><span><small>STUDY PING</small><b id="reminderState">设置提醒</b></span></button>
-        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.21.0 / <span id="saveMode">本地保存</span></p>
+        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.22.0 / <span id="saveMode">本地保存</span></p>
       </aside>
 
       <section class="content">
@@ -65,6 +67,65 @@
           </div>
         </header>
 
+        <section class="view" id="circleView">
+          <div class="circle-hero">
+            <div>
+              <p class="eyebrow">MILESTONES / 我的里程碑</p>
+              <h2>累计学会 <strong id="learnedCount">0</strong> 词</h2>
+              <p id="nextAward"></p>
+              <div class="award-progress"><i id="awardBar"></i></div>
+            </div>
+            <div class="award-art" aria-hidden="true"><span>✦</span><img src="assets/xinggu.png" alt=""><i>✧</i></div>
+          </div>
+          <nav class="circle-tabs" aria-label="学习圈分区">
+            <button data-tab="awards" aria-pressed="true">里程碑</button>
+            <button data-tab="friends" aria-pressed="false">好友 <span id="friendCount"></span></button>
+            <button data-tab="board" aria-pressed="false">全服大榜</button>
+          </nav>
+          <section id="awardShelf" class="circle-panel">
+            <div class="circle-line"><h2>我的勋章</h2><span id="awardCount"></span></div>
+            <p>单词首次达到 2 星就计入。同一个词只算一次，复习、降星和删词不影响已获得的勋章。</p>
+            <div id="awardGrid"></div>
+          </section>
+          <section id="circleOnline" hidden>
+            <section id="circleWelcome" class="circle-panel" hidden>
+              <h2>和朋友一起坚持</h2>
+              <p>创建匿名学习号，用好友码互加。你可以独立选择分享学习动态或参加大榜，默认均关闭。学习号跟随本机当前档案，换电脑不会自动迁移。</p>
+              <p>学习圈服务只接收匿名标识及你选择分享的成绩，不接收单词、邮箱或 GitHub 登录凭据。</p>
+              <button class="circle-primary" data-circle="join">创建我的学习号</button>
+            </section>
+            <section class="circle-panel" id="circleIdentity" hidden>
+              <div class="circle-line">
+                <h2 id="circleName"></h2>
+                <div><button data-circle="sync">刷新</button> <button data-circle="options">分享设置</button></div>
+              </div>
+              <div id="circleOptions" hidden>
+                <label><input id="shareActivity" type="checkbox">完成每日新词目标和每日大考后，提醒已互加的好友</label>
+                <label><input id="friendNotifications" type="checkbox">在这台电脑上接收好友桌面提醒</label>
+                <label><input id="joinRanks" type="checkbox">参加全服大榜，公开匿名昵称和累计学会词数</label>
+                <p>运行应用时检查新动态，离线后重新打开可查看近 36 小时的动态。关闭动态分享会清除已分享的动态。</p>
+                <div class="circle-line"><button class="circle-primary" data-circle="settings">保存设置</button>
+                  <button data-circle="leave">删除学习号</button></div>
+              </div>
+            </section>
+            <p id="circleStatus" role="status" aria-live="polite"></p>
+            <section class="circle-columns" id="friendPanel" hidden>
+              <div class="circle-panel">
+                <h2>添加好友</h2>
+                <div class="circle-line">我的好友码 <button id="friendCode" data-circle="copy" title="点击复制"></button></div>
+                <form id="friendForm"><input id="friendInput" placeholder="好友的 12 位好友码" aria-label="好友码" maxlength="16" autocomplete="off" required><button class="circle-primary" data-circle="invite">申请</button></form>
+                <div id="friendList"></div>
+              </div>
+              <div class="circle-panel"><h2>好友动态</h2><div id="friendFeed"></div></div>
+            </section>
+            <section class="circle-panel" id="boardPanel" hidden>
+              <div class="circle-line"><h2>累计学会词数榜</h2><strong id="myRank"></strong></div>
+              <p id="rankInfo"></p>
+              <div id="rankRows"></div>
+              <div class="circle-line" id="rankPages"><button data-circle="prev">上一页</button><span id="rankPage"></span><button data-circle="next">下一页</button></div>
+            </section>
+          </section>
+        </section>
         <section class="view" id="planView">
           <div class="plan-panel study-panel">
             <p class="eyebrow">DAILY GOAL / 学习计划</p>
@@ -395,6 +456,8 @@
     <script src="exam-core.js"></script>
     <script src="exam.js"></script>
     <script src="app.js"></script>
+    <script src="circle-core.js"></script>
+    <script src="circle.js"></script>
     <script src="mascot.js"></script>
   </body>
 </html>

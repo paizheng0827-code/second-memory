@@ -1,0 +1,59 @@
+#circleView { margin-top:26px; color:var(--ink); font:15px/1.65 var(--sans); }
+#circleView [hidden], #circleBadge[hidden] {display:none;}
+.circle-hero,.circle-panel { border:1px solid var(--line); border-radius:24px; background:var(--paper); padding:22px 26px; box-shadow:5px 8px 0 color-mix(in srgb,var(--leaf) 9%,transparent); min-width:0; }
+.circle-hero {display:flex; justify-content:space-between; align-items:center; gap:24px; overflow:hidden; padding:24px 34px;
+ background:radial-gradient(ellipse at 90% 100%,color-mix(in srgb,var(--leaf) 17%,transparent),transparent 64%),linear-gradient(105deg,var(--paper),var(--mint));}
+.circle-hero>div:first-child { flex:1; }
+#circleView h2 { margin:0; font:700 20px/1.45 var(--sans); }
+#circleView .circle-hero h2 {font-size:24px;}
+#circleView p:not(.eyebrow) {margin:8px 0 16px; color:var(--soft-ink); font-size:14px;}
+#circleView .eyebrow {margin:0;}
+#learnedCount {font:800 clamp(42px,5vw,68px)/1.25 var(--sans); color:var(--leaf); letter-spacing:-2px;}
+.award-progress {max-width:510px; border-radius:20px; background:color-mix(in srgb,var(--leaf) 15%,var(--paper));height:10px;overflow:hidden;}
+.award-progress i {display:block; background:linear-gradient(90deg,var(--leaf),var(--coral));height:100%;border-radius:inherit;transition:width .5s;}
+.award-art {width:186px; aspect-ratio:1.2; display:grid; place-items:center; position:relative; isolation:isolate;}
+.award-art:before,.award-art:after {content:''; position:absolute; border-radius:50%; inset:12% 15%; border:1px dashed var(--leaf);opacity:.46; z-index:-1;}
+.award-art:after {inset:2% 7%;border-style:solid;opacity:.22;}
+.award-art img {width:112px;transform:rotate(7deg);filter:drop-shadow(0 8px 4px #43257025);}
+.award-art span,.award-art i { position:absolute;font-style:normal; font-size:30px; left:0;top:0; color:var(--leaf);}
+.award-art i {left:auto;top:auto;bottom:8%;right:0;color:var(--coral);}
+#circleView button,#circleView input {font:600 14px var(--sans); border:1px solid var(--line); color:var(--ink); padding:9px 15px; background:var(--paper); border-radius:20px;}
+#circleView button:enabled:hover {border-color:var(--leaf);box-shadow:0 3px 0 var(--line);}
+#circleView button:disabled {opacity:.45;cursor:default;}
+#circleView button.circle-primary,#circleView button[aria-pressed=true] {background:var(--ink);color:var(--paper);}
+.circle-tabs {display:flex; gap:10px; margin:22px 0 17px;}
+#circleView .circle-tabs button {min-width:94px;padding:10px 18px;}
+.circle-line,.circle-person {display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between;}
+#awardCount,#myRank {color:var(--leaf);font-weight:700;}
+#awardGrid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px;}
+.medal {display:grid;place-items:center;gap:4px;border:1px solid var(--line);border-radius:18px;padding:17px 5px 12px;color:var(--soft-ink);}
+.medal-face {display:grid;place-items:center;height:55px;width:50px;margin-bottom:6px;}
+.medal-face:before {content:'';background:var(--line);clip-path:polygon(0 0,100% 0,95% 100%,50% 79%,6% 100%); width:32px; height:30px; grid-area:1/1;align-self:end;}
+.medal-face span {grid-area:1/1;align-self:start;z-index:1;display:grid;place-items:center;font:24px var(--sans);width:42px;height:42px;border-radius:50%;color:var(--soft-ink);background:var(--paper);border:2px solid var(--line);}
+.medal.next {border:1.5px dashed var(--leaf);color:var(--leaf);}
+.medal.won {color:var(--ink);background:color-mix(in srgb,var(--mint) 65%,var(--paper));}
+.won .medal-face:before {background:var(--coral);}
+.won .medal-face span {color:#7e4e1f;background:linear-gradient(140deg,#fffae5,#ffc761); border-color:#edb346;box-shadow:inset 0 0 0 3px #ffffff80,0 3px 3px #824a1129;}
+.medal strong {font-size:16px;}
+.medal small {font-size:12px;}
+#circleIdentity {padding:16px 22px;}
+#circleOptions {padding:12px 0 3px;border-top:1px solid var(--line);margin-top:12px;}
+#circleOptions label {display:flex;align-items:center;gap:9px;cursor:pointer;padding:5px 0;}
+#circleOptions input {accent-color:var(--leaf);width:17px;height:17px;}
+#circleView #circleStatus {margin:16px 3px;min-height:22px;color:var(--leaf);}
+.circle-columns {display:grid;grid-template-columns:1fr 1fr;gap:15px;}
+.circle-columns h2 {padding-bottom:12px;}
+#friendForm {display:flex;gap:7px;margin:12px 0 6px;}
+#circleView #friendCode {font:600 14px var(--mono);color:var(--leaf);user-select:all;}
+#friendInput {flex:1;min-width:0;}
+.circle-person {border-top:1px solid var(--line);padding:13px 0;font-size:14px;}
+#circleView .circle-person button {font-size:13px;padding:6px 9px;}
+.circle-person small {color:var(--soft-ink);display:block;}
+.circle-rank {display:grid;grid-template-columns:48px 1fr auto;gap:10px;padding:12px;align-items:center;border-bottom:1px solid var(--line);}
+.circle-rank b {font:700 16px var(--mono);color:var(--leaf);}
+.circle-rank.own {background:var(--mint);border-radius:14px;}
+#rankPages {padding-top:16px;}
+#circleOnline[aria-busy=true] button {opacity:.7;}
+@media (max-width:1150px) { #awardGrid {grid-template-columns:repeat(3,minmax(0,1fr));} .circle-columns {grid-template-columns:1fr;} }
+@media (max-width:650px) {.award-art {display:none;} .circle-hero,.circle-panel {padding:16px;} #awardGrid{grid-template-columns:repeat(2,minmax(0,1fr));} #circleView .circle-tabs button {min-width:0;padding:9px;} }
+@media (min-width:851px) and (max-height:920px) { .sidebar .nav {margin-top:18px;gap:1px;} .sidebar .nav-link {padding:8px 11px;} }

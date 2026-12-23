@@ -6,7 +6,8 @@ const { execFile, spawn } = require('node:child_process');
 const { Worker } = require('node:worker_threads');
 
 let mainWindow = null;
-const accounts = require(path.join(__dirname,'desktop-accounts.js')).registerAccounts({app, ipcMain, shell, BrowserWindow, screen}, () => mainWindow);
+const accounts = require(path.join(__dirname,'desktop-accounts.js')).registerAccounts({app, ipcMain, shell, BrowserWindow, screen,
+  safeStorage:require('electron').safeStorage,Notification:DesktopNotification}, () => mainWindow);
 let nightMode = false;
 const appIcon = path.join(__dirname, 'assets', 'xinggu.png');
 let captureWindow = null;
@@ -51,6 +52,7 @@ function createWindow() {
   window.on('closed', () => { if (mainWindow === window) { mainWindow = null; if (captureWindow && !captureWindow.isDestroyed()) captureWindow.close(); if (lookupWindow && !lookupWindow.isDestroyed()) lookupWindow.close(); } });
 }
 app.whenReady().then(async () => {
+  if (process.platform==='win32') app.setAppUserModelId?.('com.secondmemory.desktop');
   await loadCaptureSettings(); createWindow();
   if (process.platform === 'win32') {
     try { updateRegisteredShortcut(captureSettings); } catch { shortcutRegistered = false; }

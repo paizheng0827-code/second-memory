@@ -1,5 +1,6 @@
 # Local data and tooling
 .local-*/
+.local-circle-*.tar.gz
 .env
 .env.*
 *.local

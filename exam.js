@@ -312,6 +312,7 @@ const DailyExam = (() => {
       run.ms = time();
       since = 0;
       ExamCore.finish(day);
+      if (typeof StudyCircle!=='undefined') StudyCircle.exam(day.date,run);
     }
     saved();
     selected = null;
