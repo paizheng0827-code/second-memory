@@ -1,17 +1,18 @@
-## Second Memory 1.19.0 · 访客数据导入与千词截图
+## Second Memory 1.20.0 · 更简单的 GitHub 云同步设置
 
-### 从访客导入到空账号
+点击右上角头像，选择 **登录 GitHub 并开启云同步**。完成一次登录，应用会自动检查仓库和权限。已经配置好的账号会直接连接。
 
-在原电脑登录目标账号，打开「设置 → 账号」，核对访客词数后点击「从访客导入」。单词、星级、添加时间、复习、计划和考试记录都会随账号保存。访客原件保留，账号已设置的偏好也会保留。
+### 首次连接
 
-如果账号已在本机或 GitHub 云端保存学习记录，应用会阻止导入。已开启 GitHub 私有同步的账号会自动备份导入后的记录，其他账号只在本机保存。
+1. 点 **创建私有仓库**。GitHub 页面已预填账号、名称和可见性。确认仓库名为 `second-memory-data`，可见性为 **Private**，再点 **Create repository**。已有这个仓库可跳过。
+2. 点浏览器旁小窗口里的 **安装或配置 Second Memory SAT**。选择 **Only select repositories**，仅勾选 `second-memory-data`，点 **Install** 或 **Save**。
 
-### 截图取词支持 1000 个词
+应用会自动检测授权并开始同步。关闭小窗口后，账号设置里仍有相同的直达按钮。若五分钟内没有完成，请点「检查连接」。已有访客词库可在连接后选择「从访客导入」。
 
-单次截图上限从 200 提高到 1000。应用会分批匹配短语，再按原图位置逐词提示。点击原图或编号可以跳转，拼写有误时仍可选用相近拼写。重复出现的词会逐个标记，在词库中只保存一份。
+只想在本机学习时，仍可选择「使用 GitHub 登录」或继续使用访客模式。
 
 ### 安装
 
-Windows 10 / 11 x64 用户请先关闭旧版。下载安装包 `Second-Memory-Setup-1.19.0.exe`，或完整解压 `Second-Memory-1.19.0-win-x64.zip` 后打开 Second Memory.exe。安装包未使用代码签名证书。可使用 `SHA256SUMS.txt` 核对下载文件。
+Windows 10 / 11 x64 用户请先关闭旧版。下载安装包 `Second-Memory-Setup-1.20.0.exe`，或完整解压 `Second-Memory-1.20.0-win-x64.zip` 后打开 Second Memory.exe。安装包未使用代码签名证书。可使用 `SHA256SUMS.txt` 核对下载文件。
 
 [详细使用说明](https://github.com/paizheng0827-code/second-memory#readme) · [历史版本](https://github.com/paizheng0827-code/second-memory/releases)

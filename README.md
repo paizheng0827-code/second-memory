@@ -47,11 +47,14 @@ GitHub 账号会在导入前检查云端。云端已有记录时，请先同步�
 
 ### GitHub 私有云同步（Windows 1.18.0 起）
 
-第一次建议在已存有学习记录的电脑上开启。点击右上角头像，使用 GitHub 登录，核对用户名和「我的词库」中的单词数量。访客和 Google 数据仍保留在原设备。
+Windows 1.20.0 起，点击右上角头像，选择 **登录 GitHub 并开启云同步**。完成一次设备验证后，应用自动检查仓库和权限。已经登录的用户可以直接点「开启同步」或「恢复同步」。已完成配置的账号会自动跳过向导。
 
-1. 在自己的个人 GitHub 账号下[创建仓库](https://github.com/new?name=second-memory-data&visibility=private)，名称固定为 `second-memory-data`，确认选择 **Private** 并添加 README。已有这个专用私有仓库可跳过。
-2. [安装 Second Memory SAT](https://github.com/apps/second-memory-sat/installations/new)，选择 **Only select repositories**，只允许访问 `second-memory-data`。检查 **Contents** 为读写权限。已安装时可在 [Installed GitHub Apps](https://github.com/settings/installations) 调整授权。若没有读写选项，需应用维护者先配置权限。
-3. 返回应用「设置 → 账号 → GitHub 私有云同步」，点 **开启同步**。等到状态显示「已同步」并确认词数。换电脑前建议点一次 **立即同步**，确认成功后再关机。
+1. 在向导点 **创建私有仓库**。应用会[预填 GitHub 建库页面](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-new-repository)。核对个人账号、仓库名 `second-memory-data` 和可见性 **Private**，再点 **Create repository**。已有同名私有仓库可跳过。
+2. 点击浏览器旁小窗口的 **安装或配置 Second Memory SAT**。选择 **Only select repositories**，仅勾选 `second-memory-data`。确认 **Contents** 为读写权限，然后点 **Install** 或 **Save**。已经安装时，应用会直接打开个人授权配置页。
+
+保存后应用会自动检查权限并连接。小窗口可移动或关闭，账号页也有直达按钮。若自动检查在五分钟后暂停，点「检查连接」即可继续。若浏览器没有打开，可手动[创建私有仓库](https://github.com/new?name=second-memory-data&visibility=private)、[安装 Second Memory SAT](https://github.com/apps/second-memory-sat/installations/new) 或[管理已有授权](https://github.com/settings/installations)。
+
+访客和 Google 的数据仍保留在原设备。如需迁移本机访客词库，请在连接后选择「从访客导入」。换电脑前建议点一次「立即同步」，确认状态显示「已同步」并核对词数。
 
 新电脑上首次登录同一账号时，会检查是否有云端记录。若这台电脑没有该账号的学习数据，应用会自动恢复并继续备份。已有记录时可以手动开启同步。学习时变更会先存在本机，再集中上传。离线或关闭得太快时，尚未上传的变化保留在本机，下次登录并连网后重试。暂停只影响本机。其他设备更新时，正在学习的窗口会提示你在账号页确认载入。
 
@@ -155,9 +158,9 @@ npm start
 - `npm run test:night` 在临时词库中检查四种外观、夜间模式保存、吉祥物交互与小窗口布局。
 - `npm run test:exam` 使用临时词库检查每日大考、跨组覆盖、暂停续考、错词重练、计星和主题切换。
 - `npm run test:account` 使用临时目录和模拟授权响应检查配置、取消、切换账号、词库和大考记录隔离。用 `npm run test:account -- --packaged` 检查打包版。
-- `npm run test:login-flow -- --packaged` 在正式主窗口中模拟 GitHub 接口，验证访客导入、账号切换、自动备份、暂停、换机恢复、冲突处理和导航限制。
+- `npm run test:login-flow -- --packaged` 在正式主窗口中模拟 GitHub 接口，验证首次连接向导、悬浮安装入口、访客导入、账号切换、自动备份、暂停、换机恢复、冲突处理和导航限制。
 - `npm run test:capture` 使用合成图片和 Windows 英语 OCR 测试原图标记、短语匹配、拼写纠错和 1000 次依次确认。请先运行 `npm test` 准备词典。
-- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.19.0/`。首次安装依赖和下载打包组件需要联网。
+- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.20.0/`。首次安装依赖和下载打包组件需要联网。
 - 打包后可双击 `启动 Second Memory.cmd` 启动本地构建。
 
 

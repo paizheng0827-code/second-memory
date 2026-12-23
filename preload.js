@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('desktop', {
   accountSettings: () => ipcRenderer.invoke('account-settings'),
   configureAccount: data => ipcRenderer.invoke('account-configure',data),
   openAccountPage: page => ipcRenderer.invoke('account-open',page),
+  closeSyncGuide: () => ipcRenderer.invoke('account-close-guide'),
   onGithubCode: callback => ipcRenderer.on('github-code', (_event, data) => callback(data)),
   signIn: provider => ipcRenderer.invoke('account-login',provider),
   cancelSignIn: () => ipcRenderer.invoke('account-cancel'),

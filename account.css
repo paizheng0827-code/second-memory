@@ -40,6 +40,8 @@
 .account-panel button:disabled { opacity:.65; cursor:default; }
 .account-panel #googleAccount.configured { background:white; color:#1f1f1f; border-color:#747775; }
 .account-panel #githubAccount.configured { background:#24292f; color:#fff; border-color:#485666; }
+#githubConnect { background:var(--ink); color:var(--paper); }
+#githubConnect:not([hidden]) + #githubAccount.configured { color:var(--ink); border-color:var(--line); background:transparent; }
 .account-panel :is(#guestAccount,#accountReminder) { background:transparent; color:var(--leaf); }
 #loginConfig { border-top:1px solid var(--line); margin-top:15px; padding-top:12px; }
 #loginConfig summary { color:var(--leaf); font-weight:700; cursor:pointer; }
@@ -86,6 +88,15 @@
 #cloudPanel #cloudStatus { color:var(--ink); }
 .cloud-copies { display:grid; gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)); white-space:pre-line; }
 .cloud-copies > div { border:1px solid var(--line); background:var(--paper); padding:12px; border-radius:14px; }
+.cloud-steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:12px; }
+.cloud-steps > div { display:flex; flex-direction:column; align-items:flex-start; padding:14px; border-radius:15px;
+  background:var(--paper); border:1px solid var(--line); }
+.cloud-steps strong { font-size:15px; }
+#cloudSteps .cloud-steps p { margin:7px 0 12px; flex:1; }
+.cloud-steps button { font-size:13px; padding:9px 12px; }
+#cloudSteps[data-next="create"] #cloudCreate, #cloudSteps[data-next="install"] #cloudInstall {
+  background:var(--ink); color:var(--paper); }
+#cloudSteps .cloud-wait { color:var(--leaf); font-weight:600; }
 #cloudPanel .cloud-copies p { margin:2px 0 0; }
 #cloudCompare { margin-bottom:15px; }
 .profile[data-sync-alert] { position:relative; }

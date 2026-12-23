@@ -1,18 +1,17 @@
 const { configuration } = require('./login-config');
 const google = require('./google-desktop');
 const github = require('./github-desktop');
-const {createSync} = require('./github-sync');
+const {createSync, installPage} = require('./github-sync');
+const path = require('node:path');
 
 const pages = {
   google:'https://console.cloud.google.com/auth/clients',
   github:'https://github.com/settings/applications/new',
-  device:github.verificationPage,
-  createSyncRepo:'https://github.com/new?name=second-memory-data&visibility=private',
-  installSync:'https://github.com/apps/second-memory-sat/installations/new'
+  device:github.verificationPage
 };
 
-function registerAccounts({app, ipcMain, shell}, getWindow, providers = {google,github}, configFactory = configuration) {
-  let profile = null, attempt = null, config, cloud = null;
+function registerAccounts({app, ipcMain, shell, BrowserWindow, screen}, getWindow, providers = {google,github}, configFactory = configuration) {
+  let profile = null, attempt = null, config, cloud = null, guide = null;
   const settings = () => config ??= configFactory(app.getPath('userData'));
   function trusted(event) {
     const win = getWindow();
@@ -24,7 +23,35 @@ function registerAccounts({app, ipcMain, shell}, getWindow, providers = {google,
       return callback(event,...args);
     });
   }
+  function closeGuide() {
+    if (guide && !guide.isDestroyed()) guide.close();
+    guide = null;
+  }
+  function showGuide(active) {
+    if (!BrowserWindow || active !== cloud) return;
+    if (guide && !guide.isDestroyed()) return guide.showInactive();
+    const {workArea:area} = screen.getDisplayMatching(getWindow().getBounds());
+    const width = 356, height = 276;
+    const panel = new BrowserWindow({
+      width,height,x:area.x+area.width-width-16,y:area.y+area.height-height-16,
+      show:false,alwaysOnTop:true,resizable:false,autoHideMenuBar:true,maximizable:false,
+      icon:path.join(__dirname,'assets','xinggu.png'),backgroundColor:'#f4effc',
+      webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,javascript:false}
+    });
+    guide = panel;
+    panel.webContents.on('will-navigate',event=>event.preventDefault());
+    panel.webContents.setWindowOpenHandler(({url})=>{
+      if (url === installPage && guide === panel && active === cloud) {
+        shell.openExternal(active.installUrl()).catch(()=>getWindow()?.show());
+      }
+      return {action:'deny'};
+    });
+    panel.on('closed',()=>{ if (guide===panel) guide=null; });
+    panel.once('ready-to-show',()=>{ if (guide===panel) panel.showInactive(); });
+    panel.loadFile(path.join(__dirname,'sync-guide.html')).catch(()=>{ if (guide===panel) closeGuide(); });
+  }
   function cancel() {
+    closeGuide();
     attempt?.abort();
     attempt = null;
   }
@@ -36,11 +63,19 @@ function registerAccounts({app, ipcMain, shell}, getWindow, providers = {google,
     if (!data || typeof data.google !== 'string' || typeof data.github !== 'string') throw Error('无效的登录配置。');
     return (await settings()).save(data);
   });
+  handle('account-close-guide',closeGuide);
   handle('account-open', async (_, page) => {
+    if (page === 'createSyncRepo' || page === 'installSync') {
+      const active = cloud;
+      if (!active) throw Error('请先登录 GitHub。');
+      if (page === 'installSync') return shell.openExternal(active.installUrl());
+      await shell.openExternal(active.createUrl());
+      showGuide(active);
+      return;
+    }
     if (typeof page !== 'string' || !Object.hasOwn(pages,page) || (page === 'device' && !attempt?.device)) {
       throw Error('无效的账号页面。');
     }
-    if ((page === 'createSyncRepo' || page === 'installSync') && !cloud) throw Error('请先登录 GitHub。');
     await shell.openExternal(pages[page]);
   });
   handle('account-sync', async (_, input) => {
@@ -48,6 +83,7 @@ function registerAccounts({app, ipcMain, shell}, getWindow, providers = {google,
     if (!active || profile?.provider !== 'github') throw Error('请先使用 GitHub 账号登录。');
     const result = await active.sync(input);
     if (active !== cloud) throw Error('登录状态已改变。');
+    if (result.kind === 'ready') closeGuide();
     return result;
   });
   function clear() { cancel(); cloud?.close(); cloud = null; profile = null; }

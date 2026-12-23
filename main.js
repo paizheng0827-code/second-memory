@@ -6,7 +6,7 @@ const { execFile, spawn } = require('node:child_process');
 const { Worker } = require('node:worker_threads');
 
 let mainWindow = null;
-const accounts = require(path.join(__dirname,'desktop-accounts.js')).registerAccounts({app, ipcMain, shell}, () => mainWindow);
+const accounts = require(path.join(__dirname,'desktop-accounts.js')).registerAccounts({app, ipcMain, shell, BrowserWindow, screen}, () => mainWindow);
 let nightMode = false;
 const appIcon = path.join(__dirname, 'assets', 'xinggu.png');
 let captureWindow = null;

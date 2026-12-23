@@ -1,10 +1,13 @@
 const CloudSync = (() => {
-  function init(profile,key,bridge,avatar) {
+  function init(profile,key,bridge,avatar,connect = false) {
     const el = id => document.getElementById(id);
     const run = el('cloudRun'), pause = el('cloudPause'), status = el('cloudStatus');
     const metaKey = key('sm_cloud_v1');
     let meta = {}, pending = null, timer, flight, dirty = false, stopped = false, closing = false;
     let booting = true, interacted = false, lastCheck = 0, firstChange = 0, importing = false;
+    const steps = el('cloudSteps');
+    const chooseRepo = el('cloudInstallHelp').textContent;
+    let waiting = false, poll, deadline = 0, lastAccess = 0;
     const time = value => new Date(value).toLocaleString('zh-CN',{hour12:false});
     const stats = v => v.words + ' 个词 · 熟记 ' + v.mastered + ' 个 · 每日 ' + v.goal + ' 新词' +
       (v.date ? '\n' + v.date + ' 已达标 ' + v.done + ' / ' + v.total : '');
@@ -14,8 +17,9 @@ const CloudSync = (() => {
     const message = error => String(error?.message || '请稍后再试。').replace(/^Error invoking remote method .*?: Error: /,'');
     const off = '学习数据仅保存在本机。开启后自动备份到你的私有仓库。';
     function controls() {
-      pause.hidden = !meta.enabled;
-      run.textContent = meta.enabled ? '立即同步' : meta.enabled === false ? '恢复同步' : '开启同步';
+      pause.hidden = !meta.enabled && !waiting;
+      pause.textContent = waiting ? '取消设置' : '暂停';
+      run.textContent = waiting ? '检查连接' : meta.enabled ? '立即同步' : meta.enabled === false ? '恢复同步' : '开启同步';
       for (const button of [run,pause,el('cloudPull'),el('cloudPush')]) button.disabled = !!flight || importing;
     }
     function announce(text,alert = false) {
@@ -27,6 +31,59 @@ const CloudSync = (() => {
     function save(next) {
       localStorage.setItem(metaKey,JSON.stringify(next));
       meta = next;
+    }
+    function endSetup() {
+      clearTimeout(poll);
+      if (waiting) bridge.closeSyncGuide?.().catch(()=>{});
+      waiting = false;
+      steps.hidden = true;
+      delete steps.dataset.next;
+    }
+    function watch() {
+      clearTimeout(poll);
+      if (!waiting || stopped || closing) return;
+      if (Date.now() >= deadline) {
+        el('cloudWait').textContent = '自动检查已暂停。授权完成后点击「检查连接」。';
+        bridge.closeSyncGuide?.().catch(()=>{});
+        return;
+      }
+      poll = setTimeout(() => {
+        if (waiting && !closing && !stopped) start('access');
+      },6000);
+    }
+    async function access() {
+      if (!waiting) announce('正在检查私有仓库和 GitHub 授权…');
+      lastAccess = Date.now();
+      const result = await bridge.syncAccount({owner:profile.id,action:'access'});
+      if (stopped || closing) return false;
+      if (result.kind === 'ready') {
+        endSetup();
+        if (!meta.enabled) save({...meta,enabled:true});
+        return true;
+      }
+      if (result.kind !== 'setup') throw Error('暂时无法检查仓库权限，请重试。');
+      if (!waiting) deadline = Date.now()+300000;
+      waiting = true;
+      steps.hidden = false;
+      if (!steps.dataset.next || result.installed) steps.dataset.next = result.installed ? 'install' : 'create';
+      el('cloudInstall').textContent = (result.installed ? '配置' : '安装') + ' Second Memory SAT ↗';
+      el('cloudInstallHelp').textContent = result.needsApproval
+        ? '请接受 Contents 读写权限，确认仅授权 second-memory-data，然后保存。' : chooseRepo;
+      el('cloudWait').textContent = '等待 GitHub 授权，保存后自动连接。';
+      announce(result.installed ? '已找到 Second Memory SAT。已有仓库可直接点「配置」。' :
+        '首次连接只需完成下面两步。创建仓库后，小窗口会带你直接安装。');
+      return false;
+    }
+    async function openSetup(page) {
+      if (!waiting || closing || stopped) return;
+      try {
+        await bridge.openAccountPage(page);
+        if (!waiting) return;
+        steps.dataset.next = 'install';
+        deadline = Date.now()+300000;
+        el('cloudWait').textContent = '等待 GitHub 授权，保存后自动连接。';
+        watch();
+      } catch (error) { announce(message(error),true); }
     }
     function snapshot() {
       return StudySnapshot.read(localStorage,key);
@@ -71,7 +128,7 @@ const CloudSync = (() => {
       el('cloudCompare').hidden = true;
     }
     function schedule() {
-      if (stopped || closing || !meta.enabled || pending || flight) return;
+      if (stopped || closing || !meta.enabled || pending || flight || waiting) return;
       clearTimeout(timer);
       firstChange ||= Date.now();
       timer = setTimeout(() => start(),Math.min(3500,Math.max(0,firstChange+20000-Date.now())));
@@ -92,6 +149,10 @@ const CloudSync = (() => {
     async function execute(action,initial,bootData) {
       clearTimeout(timer);
       firstChange = 0;
+      if (action === 'access') {
+        if (!await access()) return;
+        action = 'sync';
+      }
       const expected = pending?.expected;
       clearCompare();
       lastCheck = Date.now();
@@ -120,7 +181,8 @@ const CloudSync = (() => {
         return;
       }
       if (result.kind === 'empty') {
-        announce('已连接。添加单词后会自动备份。');
+        dirty = moved;
+        announce(!el('importGuest').disabled ? '已连接。点击上方「从访客导入」即可备份原来的词库。' : '已连接。添加单词后会自动备份。');
         return;
       }
       save({enabled:true,base:result.base,last:Date.now()});
@@ -131,15 +193,20 @@ const CloudSync = (() => {
       el('cloudSetup').open = false;
     }
     function start(action = 'sync',initial = false,bootData) {
-      if (flight || stopped || importing || (!meta.enabled && action === 'sync')) return flight;
+      if (flight || stopped || importing || (waiting && action !== 'access') || (!meta.enabled && action === 'sync')) return flight;
       flight = execute(action,initial,bootData).catch(error => {
         if (stopped || action === 'probe') return;
         dirty = false; // Retry on reconnect, timer, next edit or login, not in a tight loop.
         announce(message(error),true);
-        if (!meta.base) el('cloudSetup').open = true;
+        // A network or authorization error needs a deliberate retry, not a tight polling loop.
+        if (waiting) {
+          deadline = 0;
+          el('cloudWait').textContent = '自动检查已暂停。请检查网络后重试。';
+        }
       }).finally(() => {
         flight = null;
         controls();
+        if (waiting) watch();
         if (dirty) schedule();
       });
       controls();
@@ -151,16 +218,14 @@ const CloudSync = (() => {
         : '用本机版本替换云端词库和进度？其他设备会收到这次更新。';
       if (window.confirm(question)) start(action);
     }
-    function enable(enabled) {
-      try { save({...meta,enabled}); }
+    function pauseSync() {
+      try { save({...meta,enabled:false}); }
       catch { announce('无法保存同步设置，请检查本机存储空间。',true); return; }
       clearCompare();
+      endSetup();
       controls();
-      if (enabled) start();
-      else {
-        clearTimeout(timer);
-        announce('本机已暂停同步。私有仓库中的备份会保留。');
-      }
+      clearTimeout(timer);
+      announce('本机已暂停同步。私有仓库中的备份会保留。');
     }
     el('cloudPanel').hidden = false;
     el('cloudRepo').textContent = profile.login + '/second-memory-data';
@@ -174,12 +239,12 @@ const CloudSync = (() => {
     }
     controls();
     announce(meta.enabled ? '正在连接…' : meta.enabled === false ? '本机已暂停同步。' : off);
-    run.onclick = () => meta.enabled ? start() : enable(true);
-    pause.onclick = () => enable(false);
+    run.onclick = () => { deadline = Date.now()+300000; start('access'); };
+    pause.onclick = pauseSync;
     el('cloudPull').onclick = () => choose('cloud');
     el('cloudPush').onclick = () => choose('local');
     for (const [button,page] of [['cloudCreate','createSyncRepo'],['cloudInstall','installSync']]) {
-      el(button).onclick = () => bridge.openAccountPage(page).catch(err => announce(message(err),true));
+      el(button).onclick = () => openSetup(page);
     }
     if (sessionStorage.getItem(metaKey) === 'restored') {
       sessionStorage.removeItem(metaKey);
@@ -189,16 +254,21 @@ const CloudSync = (() => {
       window.addEventListener(event,() => {interacted = true;},{once:true,capture:true});
     }
     const check = () => {
-      if (!pending && meta.enabled && !closing && !booting) start();
+      if (closing || booting || pending) return;
+      if (waiting && Date.now() < deadline) start('access');
+      else if (meta.enabled && !waiting) start();
     };
     window.addEventListener('online',check);
-    window.addEventListener('focus',() => { if (Date.now() - lastCheck > 30000) check(); });
+    window.addEventListener('focus',() => {
+      if (waiting ? Date.now()-lastAccess > 1200 : Date.now()-lastCheck > 30000) check();
+    });
     setInterval(check,120000);
     try {
       const original = snapshot();
       queueMicrotask(() => {
         booting = false;
-        if (meta.enabled) start('sync',true,original);
+        if (connect) start('access',true,meta.enabled ? original : undefined);
+        else if (meta.enabled) start('sync',true,original);
         else if (meta.enabled === undefined && StudySnapshot.fresh(original)) start('probe',true,original);
       });
     } catch {
@@ -208,11 +278,12 @@ const CloudSync = (() => {
     return {
       changed,
       async beforeImport(copy) {
+        if (waiting) throw Error('请先完成或取消云同步设置，再导入访客数据。');
         importing = true;
         controls();
         try {
           if (flight) await flight;
-          if (pending || closing || stopped) throw Error('请先处理云端更新，再检查账号是否为空。');
+          if (waiting || pending || closing || stopped) throw Error('请先处理云端更新，再检查账号是否为空。');
           const result = await bridge.syncAccount({owner:profile.id,action:'inspect',data:{}});
           if (result.kind === 'occupied') throw Error('云端已有学习记录，不能导入。请先同步这个账号。');
           if (result.kind !== 'empty' && !(result.kind === 'unconfigured' && !meta.enabled && !meta.base))
@@ -226,6 +297,7 @@ const CloudSync = (() => {
       },
       async stop() {
         closing = true;
+        endSetup();
         clearTimeout(timer);
         const finish = async () => {
           if (flight) await flight;

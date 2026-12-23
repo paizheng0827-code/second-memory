@@ -11,7 +11,9 @@ function mockGitHub() {
     private:true,visibility:'private',fork:false};
   const api = 'https://api.github.com/repos/test-learner/second-memory-data';
   const route = '/contents/study-v1.json.gz';
-  const state = {repo, file:null, writes:0, reads:0, calls:0};
+  const state = {repo, file:null, writes:0, reads:0, calls:0,installations:[
+    {id:123,account:repo.owner,permissions:{contents:'write'}}
+  ]};
   state.request = async (url,options) => {
     state.calls++;
     assert.equal(options.headers.Authorization,'Bearer mock-access');
@@ -19,12 +21,18 @@ function mockGitHub() {
     assert(!options.signal.aborted);
     const json = (data,status=200) => ({status,ok:status<300,json:async()=>structuredClone(data)});
     if (state.error) return json({},state.error);
+    if (url === 'https://api.github.com/user/installations?per_page=100') {
+      assert.equal(options.method,'GET');
+      return json({installations:state.installations});
+    }
     if (url === api) {
       state.reads++;
+      if (state.inaccessible) return json({},404);
       if (state.switchAt === state.reads) return json({...repo,private:false,visibility:'public'});
       return json(repo);
     }
     if (url === api+route+'?ref=main') {
+      if (state.uninitialized && !state.file) return json({message:'Git Repository is empty.'},409);
       if (!state.file) return json({},404);
       if (state.blob) return json({...state.file,encoding:'none',content:''});
       return json(state.file);
@@ -50,6 +58,22 @@ async function test() {
   const connect = () => createSync({id:'42',login:'test-learner'},'mock-access',dir,state.request);
   const device = connect();
   const sync = (data,base,action='sync',expected) => device.sync({owner:'42',data,base,action,expected});
+  const access = () => device.sync({owner:'42',action:'access'});
+  assert.equal(device.createUrl(),'https://github.com/new?owner=test-learner&name=second-memory-data&visibility=private');
+  assert.equal((await access()).kind,'ready');
+  assert.equal(device.installUrl(),'https://github.com/settings/installations/123');
+  const [install] = state.installations;
+  state.installations=[{...install,id:222,account:{id:9,type:'Organization'}}];
+  state.inaccessible=true;
+  assert.deepEqual(await access(),{kind:'setup',installed:false,needsApproval:false});
+  assert.equal(device.installUrl(),'https://github.com/apps/second-memory-sat/installations/new');
+  state.installations.push(install);
+  assert.deepEqual(await access(),{kind:'setup',installed:true,needsApproval:false});
+  state.inaccessible=false;
+  install.permissions.contents='read';
+  assert.deepEqual(await access(),{kind:'setup',installed:true,needsApproval:true});
+  install.permissions.contents='write';
+  assert.equal(state.writes,0);
   const data = {sm_saved_ids:['lucid','dict:1'],sm_custom_words:[{id:'dict:1',word:'apple',meaning:'苹果'}],
     sm_word_progress:{lucid:{stars:5,addedAt:null}},sm_schedule:{lucid:10000},sm_daily_goal:20,
     sm_day_plan:{date:'2026-06-12',entries:[{id:'dict:1',status:'seen'}]},sm_theme:'soda',
@@ -62,6 +86,9 @@ async function test() {
   assert.equal((await sync({},null,'inspect')).kind,'unconfigured');
   state.error=0;
   assert.equal((await sync({})).kind,'empty');
+  state.uninitialized=true;
+  assert.equal((await sync({})).kind,'empty');
+  state.uninitialized=false;
   await assert.rejects(sync({...data,apiKey:'must-not-leave'}),/格式/);
   await assert.rejects(sync({sm_word_progress:{x:{stars:9}}}),/格式/);
   await assert.rejects(device.sync({owner:'999',data}),/登录/);

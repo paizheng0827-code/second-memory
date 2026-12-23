@@ -7,6 +7,8 @@ const pack = promisify(gzip), unpack = promisify(gunzip);
 const Snapshot = require('./sync-data');
 
 const repoName = 'second-memory-data';
+const installations = 'https://api.github.com/user/installations?per_page=100';
+const installPage = 'https://github.com/apps/second-memory-sat/installations/new';
 const filename = 'study-v1.json.gz';
 const maxBytes = 16 * 1024 * 1024;
 const maxPacked = 8 * 1024 * 1024;
@@ -85,11 +87,11 @@ function createSync(user, token, directory, request = fetch) {
   const content = '/contents/' + filename;
   const session = new AbortController();
   const {signal} = session;
-  let busy = false;
-  async function api(route, payload, optionalRepo = false) {
+  let busy = false, installationId;
+  async function api(route, payload, checkMode = '') {
     let reply;
     try {
-      reply = await request(root + route, {
+      reply = await request(route === installations ? installations : root + route, {
         method:payload ? 'PUT' : 'GET', redirect:'error', cache:'no-store',
         signal:AbortSignal.any([signal, AbortSignal.timeout(20000)]),
         headers:{Accept:route.startsWith(content+'?') ? 'application/vnd.github.object+json' : 'application/vnd.github+json',
@@ -101,15 +103,21 @@ function createSync(user, token, directory, request = fetch) {
     if (reply.status === 401) throw Error('登录授权已过期，请退出后重新登录 GitHub。');
     if (reply.status === 429 || reply.headers?.get('x-ratelimit-remaining') === '0' && !reply.ok)
       throw Error('GitHub 请求频率受限，请稍后重试。');
-    if (reply.status === 404 && !payload && (route.startsWith(content+'?') || (optionalRepo && !route))) return null;
+    if (reply.status === 404 && !payload && (route.startsWith(content+'?') || (checkMode && !route))) return null;
+    if (reply.status === 403 && checkMode === 'access' && !route) return null;
+    // GitHub can report an uninitialized repository while awaiting its first file.
+    if (reply.status === 409 && route.startsWith(content+'?') && !payload) {
+      const details = await reply.json().catch(()=>null);
+      if (/^(?:git )?repository is empty\.?$/i.test(details?.message || '')) return null;
+    }
     if (reply.status === 403 || reply.status === 404) throw Error(setup);
     if (reply.status === 409 || reply.status === 422) throw Error(changed);
     if (!reply.ok) throw Error('GitHub 同步暂不可用，本机数据保留。');
     return reply.json().catch(() => {throw Error('无法读取 GitHub 的响应。');});
   }
-  async function repository(optional = false) {
-    const repo = await api('',undefined,optional);
-    if (!repo && optional) return null;
+  async function repository(checkMode = '') {
+    const repo = await api('',undefined,checkMode);
+    if (!repo && checkMode) return null;
     if (repo.private !== true || repo.visibility !== 'private' || String(repo.owner?.id) !== user.id ||
         repo.owner.type !== 'User' || repo.name !== repoName || !Number.isSafeInteger(repo.id) ||
         repo.archived || repo.disabled || repo.fork || !repo.default_branch) {
@@ -117,9 +125,23 @@ function createSync(user, token, directory, request = fetch) {
     }
     return repo;
   }
+  async function access() {
+    // An inaccessible private repository and a missing one can both return 404.
+    // Only a verified personal installation is eligible for the Configure link.
+    const repo = await repository('access');
+    const list = await api(installations);
+    const installed = list.installations?.find(item =>
+      String(item.account?.id) === user.id && item.account.type === 'User' &&
+      Number.isSafeInteger(item.id) && item.id > 0);
+    installationId = installed?.id;
+    const writable = installed?.permissions?.contents === 'write' && !installed.suspended_at;
+    if (repo && writable) return {kind:'ready'};
+    return {kind:'setup',installed:!!installed,needsApproval:!!installed && !writable};
+  }
   async function run({data,base,action,expected}) {
+    if (action === 'access') return access();
     const local = Snapshot.check(data);
-    const repo = await repository(action === 'inspect');
+    const repo = await repository(action === 'inspect' ? 'inspect' : '');
     if (!repo) return {kind:'unconfigured'};
     const entry = await api(content+'?ref='+encodeURIComponent(repo.default_branch));
     let remote = null;
@@ -159,6 +181,8 @@ function createSync(user, token, directory, request = fetch) {
   }
   return {
     close:()=>session.abort(),
+    installUrl:()=>installationId ? 'https://github.com/settings/installations/'+installationId : installPage,
+    createUrl:()=> 'https://github.com/new?' + new URLSearchParams({owner:user.login,name:repoName,visibility:'private'}),
     async sync(input) {
       if (busy || signal.aborted || input?.owner !== user.id) throw Error('请检查 GitHub 登录和同步状态。');
       busy = true;
@@ -170,4 +194,4 @@ function createSync(user, token, directory, request = fetch) {
     }
   };
 }
-module.exports = {createSync, direction, digest};
+module.exports = {createSync, direction, digest, installPage};

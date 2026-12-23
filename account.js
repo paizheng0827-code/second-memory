@@ -2,6 +2,7 @@ const Account = (() => {
   const bridge = window.desktop;
   const desktop = typeof bridge?.currentAccount === 'function';
   const mobileSession = 'sm_active_google_profile';
+  const connectAfterLogin = 'sm_connect_after_login';
   const names = {github:'GitHub',google:'Google'};
   const valid = user => typeof user?.id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(user.id)
     && ((user.provider === 'google' && typeof user.email === 'string' && user.email.includes('@'))
@@ -32,6 +33,7 @@ const Account = (() => {
     function progress(pending) {
       busy = pending;
       for (const button of Object.values(buttons)) button.disabled = pending;
+      el('githubConnect').hidden = pending || !desktop || !!profile || !settings?.github;
       el('cancelAccount').hidden = !(desktop && pending && !profile);
       el('guestAccount').hidden = pending || !!profile;
       config.hidden = !desktop || pending || !!profile;
@@ -43,6 +45,7 @@ const Account = (() => {
     }
 
     function populate() {
+      el('githubConnect').hidden = !settings.github;
       el('githubVerifyName').textContent = settings.githubName
         ? '请确认授权应用为“' + settings.githubName + '”，并核对发布者。' : '请核对应用和发布者。';
       for (const [provider,button] of Object.entries(buttons)) {
@@ -67,7 +70,7 @@ const Account = (() => {
         return;
       }
       if (settings.github) {
-        note.textContent = 'GitHub 登录需在浏览器完成一次性验证。已开启私有同步的账号在新电脑登录时会自动恢复云端词库。';
+        note.textContent = '首次用云同步，点击「登录 GitHub 并开启云同步」。只同步登录账号的学习数据，访客词库可在登录后单独导入。';
       } else if (settings.google) {
         note.textContent = '点击“使用 Google 登录”，在系统浏览器中完成授权。';
       } else {
@@ -122,7 +125,7 @@ const Account = (() => {
       finally { progress(false); }
     };
 
-    async function login(provider) {
+    async function login(provider,connect = false) {
       if (busy) return;
       if (desktop && !settings[provider]) {
         config.open = true;
@@ -142,6 +145,10 @@ const Account = (() => {
           sessionStorage.setItem(mobileSession,JSON.stringify({id:user.id,name:String(user.name || ''),email:user.email}));
         }
         if (sequence !== current) return;
+        if (connect) {
+          const signed = bridge.currentAccount();
+          if (signed?.provider === 'github') sessionStorage.setItem(connectAfterLogin,signed.id);
+        }
         clearInterval(timer);
         el('githubPrompt').hidden = true;
         el('githubUserCode').textContent = '';
@@ -241,7 +248,13 @@ const Account = (() => {
       avatar.setAttribute('aria-label','账号设置 · ' + avatar.title);
       el('accountPrivacy').textContent = '此账号的本机词库与访客独立。退出或关闭应用后，再次登录即可继续学习。';
       if (profile.provider === 'github' && bridge?.syncAccount && typeof CloudSync !== 'undefined') {
-        sync = CloudSync.init(profile, key, bridge, avatar);
+        const connect = sessionStorage.getItem(connectAfterLogin) === profile.id;
+        sessionStorage.removeItem(connectAfterLogin);
+        sync = CloudSync.init(profile, key, bridge, avatar,connect);
+        if (connect) queueMicrotask(() => {
+          showView('settings');
+          el('cloudPanel').scrollIntoView({block:'center',behavior:'instant'});
+        });
       }
       if (desktop && typeof StudySnapshot !== 'undefined') setupImport(tag);
       buttons.google.textContent = '退出登录';
@@ -251,6 +264,7 @@ const Account = (() => {
     }
     buttons.google.onclick = () => login('google');
     buttons.github.onclick = () => login('github');
+    el('githubConnect').onclick = () => login('github',true);
     if (desktop) {
       bridge.accountSettings().then(data => {
         settings = data;
