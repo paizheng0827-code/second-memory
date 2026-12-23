@@ -34,6 +34,11 @@ async function test() {
   assert.deepEqual(await signIn(open,client,stub,5000),{id:'123',email:'example@example.org',name:'S'});
   await assert.rejects(signIn(open,client,async()=>({ok:false}),5000),/Google 未完成授权/);
   await assert.rejects(signIn(()=>{},client,stub,20),/超时/);
+  const controller = new AbortController();
+  await assert.rejects(signIn(()=>controller.abort(),client,stub,5000,controller.signal),/取消/);
+  await assert.rejects(signIn(open,client,async(url,options)=>url.endsWith('/userinfo')
+    ? {ok:true,json:async()=>({sub:'123',email:'unverified@example.org',email_verified:false})}
+    : stub(url,options),5000),/已验证/);
   console.log('OAuth loopback, verification, cancellation and profile-only response OK');
 }
 test().catch(e=>{console.error(e);process.exitCode=1});

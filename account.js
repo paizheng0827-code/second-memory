@@ -1,58 +1,184 @@
 const Account = (() => {
-  const sessionKey = 'sm_active_google_profile';
-  const valid = user => user && typeof user.id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(user.id)
-    && typeof user.email === 'string' && user.email.includes('@');
-  let profile;
-  try { profile = JSON.parse(sessionStorage.getItem(sessionKey)); } catch {}
+  const bridge = window.desktop;
+  const desktop = typeof bridge?.currentAccount === 'function';
+  const mobileSession = 'sm_active_google_profile';
+  const names = {github:'GitHub',google:'Google'};
+  const valid = user => typeof user?.id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(user.id)
+    && ((user.provider === 'google' && typeof user.email === 'string' && user.email.includes('@'))
+      || (user.provider === 'github' && typeof user.login === 'string' && user.login));
+  let profile = null;
+  if (desktop) {
+    profile = bridge.currentAccount();
+  } else if (bridge?.mobile) {
+    try { profile = {...JSON.parse(sessionStorage.getItem(mobileSession)),provider:'google'}; } catch {}
+  }
   if (!valid(profile)) profile = null;
-  function key(name) { return profile ? 'google:' + profile.id + ':' + name : name; }
+  function key(name) { return profile ? profile.provider + ':' + profile.id + ':' + name : name; }
 
   function init() {
-    const button = document.querySelector('#googleAccount');
-    const note = document.querySelector('#accountNote');
+    const el = id => document.getElementById(id);
     const avatar = document.querySelector('.profile');
-    const title = document.querySelector('#accountName');
-    const bridge = window.desktop;
-    avatar.addEventListener('click', () => { showView('settings'); title.focus({preventScroll: true}); });
-    document.querySelector('#accountReminder').onclick = () => document.querySelector('#openReminder').click();
+    const note = el('accountNote'), title = el('accountName'), config = el('loginConfig');
+    const buttons = {github:el('githubAccount'),google:el('googleAccount')};
+    let settings, busy = false, timer, sequence = 0;
+    const message = error => String(error?.message || '请稍后重试。').replace(/^Error invoking remote method .*?: Error: /, '');
+    avatar.addEventListener('click', () => {
+      showView('settings');
+      title.focus({preventScroll:true});
+    });
+    el('accountReminder').onclick = () => el('openReminder').click();
     if (bridge?.platform && bridge.platform !== 'win32') document.querySelector('.capture-settings').hidden = true;
-    if (profile) {
-      avatar.textContent = Array.from(profile.name || profile.email)[0].toUpperCase();
-      avatar.setAttribute('aria-label','切换账号 · ' + profile.email);
-      title.textContent = profile.name || 'Google 账号';
-      note.textContent = profile.email + ' · 词库和学习进度仅保存在此设备。退出后可回到原来的访客词库。';
-      button.textContent = '退出登录';
+
+    function progress(pending) {
+      busy = pending;
+      for (const button of Object.values(buttons)) button.disabled = pending;
+      el('cancelAccount').hidden = !(desktop && pending && !profile);
+      el('guestAccount').hidden = pending || !!profile;
+      config.hidden = !desktop || pending || !!profile;
+      if (!pending) {
+        clearInterval(timer);
+        el('githubPrompt').hidden = true;
+        el('githubUserCode').textContent = '';
+      }
     }
-    if (!profile && bridge?.googleStatus) {
-      bridge.googleStatus().then(enabled => {
-        if (!enabled) {
-          button.disabled = true;
-          button.textContent = 'Google 登录待配置';
-          note.textContent = '词库和进度保存在这台设备上。发布者配置 Google 客户端 ID 后，即可使用独立的账号词库。';
+
+    function populate() {
+      for (const [provider,button] of Object.entries(buttons)) {
+        const ready = Boolean(settings[provider]);
+        const input = el(provider+'Client');
+        input.value = settings[provider] || '';
+        input.disabled = !!settings.locked[provider];
+        button.textContent = ready ? '使用 ' + names[provider] + ' 登录' : '配置 ' + names[provider] + ' 登录';
+        button.classList.toggle('configured',ready);
+        if (input.disabled) {
+          el(provider+'Guide').textContent = '此客户端 ID 已随应用提供。';
+          el(provider === 'github' ? 'registerGithub' : 'registerGoogle').hidden = true;
         }
-      }).catch(() => {});
+      }
+      el('saveLoginConfig').disabled = settings.locked.github && settings.locked.google;
+      el('loginConfigNote').textContent = '';
     }
-    button.onclick = async () => {
-      button.disabled = true;
+
+    function explain() {
+      if (settings.repair) {
+        note.textContent = '本机登录配置已损坏，请重新填写并保存。词库和学习记录不受影响。';
+        return;
+      }
+      note.textContent = settings.github && settings.google ? '在系统浏览器完成授权，登录后会自动返回应用。'
+        : '尚未配置的平台需要先填写应用的公开客户端 ID。也可继续使用访客词库。';
+    }
+    function openPage(page) {
+      bridge.openAccountPage(page).catch(err => {
+        el(page === 'device' ? 'accountNote' : 'loginConfigNote').textContent = '无法打开浏览器。' + message(err);
+      });
+    }
+    el('registerGithub').onclick = () => openPage('github');
+    el('registerGoogle').onclick = () => openPage('google');
+    el('githubOpen').onclick = () => openPage('device');
+    el('guestAccount').onclick = () => showView('learn');
+    el('resetLoginConfig').onclick = () => { populate(); config.open = false; explain(); };
+    el('loginConfigForm').onsubmit = async event => {
+      event.preventDefault();
+      const save = el('saveLoginConfig');
+      save.disabled = true;
       try {
-        if (profile) {
-          await bridge?.googleLogout?.();
-          sessionStorage.removeItem(sessionKey);
-        } else {
-          if (!(await bridge?.googleStatus?.())) {
-            note.textContent = '此版本还没有配置 Google 客户端 ID。你可以继续使用访客词库，学习进度会保留在本机。';
-            return;
-          }
-          note.textContent = '请在系统登录窗口确认你的 Google 账号…';
-          const user = await bridge.googleLogin();
-          if (!valid(user)) throw Error('无法确认 Google 身份。');
-          sessionStorage.setItem(sessionKey, JSON.stringify({ id:user.id, name:String(user.name || ''), email:user.email }));
-        }
-        location.reload();
+        settings = await bridge.configureAccount({github:el('githubClient').value,google:el('googleClient').value});
+        populate();
+        config.open = false;
+        title.scrollIntoView({block:'nearest'});
+        note.textContent = '本机配置已保存。' + (settings.github || settings.google ? '点击登录按钮即可验证账号。' : '当前使用访客词库。');
       } catch (error) {
-        note.textContent = '未能切换账号。' + String(error.message || '').replace(/^Error invoking remote method .*?: Error: /, '');
-      } finally { button.disabled = false; }
+        el('loginConfigNote').textContent = message(error);
+      } finally { save.disabled = false; }
     };
+
+    bridge?.onGithubCode?.(({code, expiresAt}) => {
+      if (!busy) return;
+      note.textContent = '等待 GitHub 授权，完成后会自动登录。';
+      el('githubUserCode').textContent = code;
+      el('githubPrompt').hidden = false;
+      const update = () => {
+        const seconds = Math.max(0,Math.ceil((expiresAt-Date.now())/1000));
+        el('githubCountdown').textContent = Math.floor(seconds/60) + ':' + String(seconds%60).padStart(2,'0') + ' 后过期';
+        el('githubOpen').disabled = seconds === 0;
+      };
+      update();
+      timer = setInterval(update,1000);
+    });
+
+    el('cancelAccount').onclick = async () => {
+      ++sequence;
+      try { await bridge.cancelSignIn(); note.textContent = '已取消登录，继续使用访客词库。'; }
+      catch (err) { note.textContent = message(err); }
+      finally { progress(false); }
+    };
+
+    async function login(provider) {
+      if (busy) return;
+      if (desktop && !settings[provider]) {
+        config.open = true;
+        el(provider+'Client').focus();
+        el(provider+'Client').scrollIntoView({block:'center'});
+        return;
+      }
+      const current = ++sequence;
+      progress(true);
+      note.textContent = provider === 'google' ? '请在系统登录窗口确认 Google 账号…' : '正在申请 GitHub 设备验证码…';
+      try {
+        if (desktop) {
+          await bridge.signIn(provider);
+        } else {
+          const user = await bridge.googleLogin();
+          if (!valid({...user,provider})) throw Error('无法确认 Google 身份。');
+          sessionStorage.setItem(mobileSession,JSON.stringify({id:user.id,name:String(user.name || ''),email:user.email}));
+        }
+        if (sequence === current) location.reload();
+      } catch (err) {
+        if (sequence === current) { progress(false); note.textContent = message(err); }
+      }
+    }
+    async function logout() {
+      progress(true);
+      try {
+        if (desktop) await bridge.signOut();
+        else { await bridge?.googleLogout?.(); sessionStorage.removeItem(mobileSession); }
+        location.reload();
+      } catch (err) { progress(false); note.textContent = message(err); }
+    }
+
+    if (profile) {
+      const tag = profile.provider === 'github' ? '@'+profile.login : profile.email;
+      el('accountSource').textContent = names[profile.provider] + ' / 已登录';
+      title.textContent = profile.name || tag;
+      el('accountIdentity').hidden = false;
+      el('accountIdentity').textContent = tag;
+      el('accountAvatar').textContent = avatar.textContent = Array.from(profile.name || tag)[0].toUpperCase();
+      avatar.title = names[profile.provider] + ' · ' + tag;
+      avatar.setAttribute('aria-label','账号设置 · ' + avatar.title);
+      el('accountPrivacy').textContent = '当前使用此账号的本机词库。退出后回到访客词库，再次登录可继续学习。学习记录不会自动跨设备同步。';
+      buttons.google.textContent = '退出登录';
+      buttons.google.onclick = logout;
+      progress(false);
+      return;
+    }
+    buttons.google.onclick = () => login('google');
+    buttons.github.onclick = () => login('github');
+    if (desktop) {
+      bridge.accountSettings().then(data => {
+        settings = data;
+        buttons.github.hidden = false;
+        progress(false);
+        populate();
+        explain();
+      }).catch(error => { note.textContent = '无法读取登录配置。' + message(error); });
+    } else if (bridge?.googleStatus) {
+      bridge.googleStatus().then(enabled => {
+        buttons.google.disabled = !enabled;
+        if (!enabled) buttons.google.textContent = 'Google 登录待配置';
+      }).catch(() => { note.textContent = '无法读取 Google 配置。'; });
+    } else {
+      buttons.google.hidden = true;
+    }
   }
-  return { key, init };
+  return {key,init};
 })();

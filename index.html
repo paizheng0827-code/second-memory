@@ -50,7 +50,7 @@
         </section>
 
         <button class="reminder-mini" id="openReminder"><span>◷</span><span><small>STUDY PING</small><b id="reminderState">设置提醒</b></span></button>
-        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.16.0 / 本地保存</p>
+        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.17.0 / 本地保存</p>
       </aside>
 
       <section class="content">
@@ -237,11 +237,52 @@
           </div>
         </section>
         <section class="view" id="settingsView">
-          <section class="study-panel account-panel">
-            <div><p class="eyebrow">ACCOUNT / 账号</p><h2 id="accountName" tabindex="-1">本机访客</h2>
-              <p id="accountNote" role="status">不用登录也能学习。Google 账号拥有独立的本机词库。关闭应用后需要重新登录，进度会保留。</p></div>
-            <button type="button" id="googleAccount">使用 Google 账号登录</button>
-            <button type="button" id="accountReminder">学习提醒</button>
+          <section class="study-panel account-panel" aria-labelledby="accountName">
+            <div class="account-head">
+              <span id="accountAvatar" aria-hidden="true">访</span>
+              <div><p class="eyebrow" id="accountSource">ACCOUNT / 账号</p>
+                <h2 id="accountName" tabindex="-1">本机访客</h2>
+                <p id="accountIdentity" hidden></p>
+              </div>
+              <button type="button" id="accountReminder">学习提醒</button>
+            </div>
+            <p id="accountPrivacy">可直接用访客身份学习。每个账号的词库和进度独立保存在这台电脑上，关闭应用后需重新登录。</p>
+            <div class="account-actions">
+              <button type="button" id="githubAccount" hidden>使用 GitHub 登录</button>
+              <button type="button" id="googleAccount" disabled>使用 Google 登录</button>
+              <button type="button" id="guestAccount">继续使用访客</button>
+              <button type="button" id="cancelAccount" hidden>取消登录</button>
+            </div>
+            <div id="githubPrompt" hidden>
+              <p>在 GitHub 登录并输入下方一次性验证码。请核对授权应用名称为 Second Memory，切勿分享验证码。</p>
+              <div class="account-actions">
+                <code id="githubUserCode"></code>
+                <span id="githubCountdown"></span>
+                <button type="button" id="githubOpen">打开 GitHub 授权页 ↗</button>
+              </div>
+            </div>
+            <p id="accountNote" role="status" aria-live="polite"></p>
+            <details id="loginConfig" hidden>
+              <summary>登录配置<span>仅供应用发布者或自行配置时使用</span></summary>
+              <form id="loginConfigForm" autocomplete="off">
+                <p>可单独启用任一平台。此处只保存公开的 Client ID，清空后保存即可停用本机配置。请勿填写密码、密钥或令牌。</p>
+                <div class="client-config">
+                  <div><label for="githubClient">GitHub OAuth App</label><button type="button" id="registerGithub">注册应用 ↗</button></div>
+                  <input id="githubClient" placeholder="GitHub Client ID" maxlength="128" spellcheck="false">
+                  <p id="githubGuide">应用名填 Second Memory，主页和回调地址均可填下方仓库地址。勾选 Enable Device Flow 后保存，复制 Client ID。<br><code>https://github.com/paizheng0827-code/second-memory</code></p>
+                </div>
+                <div class="client-config">
+                  <div><label for="googleClient">Google 桌面应用</label><button type="button" id="registerGoogle">打开 Google Cloud ↗</button></div>
+                  <input id="googleClient" placeholder="…apps.googleusercontent.com" maxlength="200" spellcheck="false">
+                  <p id="googleGuide">在 Google Auth Platform 中设置应用名称和受众，创建类型为“桌面应用”的 OAuth 客户端，复制客户端 ID。</p>
+                </div>
+                <div class="account-actions">
+                  <button type="submit" id="saveLoginConfig">保存到本机</button>
+                  <button type="button" id="resetLoginConfig">放弃更改</button>
+                  <span id="loginConfigNote" role="status"></span>
+                </div>
+              </form>
+            </details>
           </section>
           <div class="settings-heading"><p class="eyebrow">MAKE IT FEEL LIKE YOU</p><h2>风格</h2><p>给你的记忆小世界，换一套喜欢的心情。</p></div>
           <div class="theme-grid" aria-label="选择应用风格">

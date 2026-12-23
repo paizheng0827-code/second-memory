@@ -40,6 +40,7 @@ jobs:
     env:
       VERSION: ${{ needs.verify.outputs.version }}
       GOOGLE_DESKTOP_CLIENT_ID: ${{ vars.GOOGLE_DESKTOP_CLIENT_ID }}
+      SM_GITHUB_CLIENT_ID: ${{ vars.SM_GITHUB_CLIENT_ID }}
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
       - uses: actions/checkout@v4

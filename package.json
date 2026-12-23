@@ -1,6 +1,6 @@
 {
   "name": "second-memory",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "description": "A dreamy SAT vocabulary desktop app",
   "main": "main.js",
   "scripts": {
@@ -13,6 +13,7 @@
     "test:capture": "electron tests/capture-desktop.js",
     "test:night": "electron tests/night-desktop.js",
     "test:exam": "electron tests/exam-desktop.js",
+    "test:account": "electron tests/account-desktop.js",
     "test:desktop": "electron tests/study-desktop.js",
     "test:mobile": "npm run mobile -- android && electron tests/mobile-desktop.js",
     "prebuild": "npm run dictionary",
@@ -64,6 +65,9 @@
       "account.js",
       "account.css",
       "google-desktop.js",
+      "github-desktop.js",
+      "desktop-accounts.js",
+      "login-config.js",
       "google-public.json",
       "ai.js"
     ],

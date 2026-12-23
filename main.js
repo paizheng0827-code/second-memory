@@ -6,6 +6,7 @@ const { execFile, spawn } = require('node:child_process');
 const { Worker } = require('node:worker_threads');
 
 let mainWindow = null;
+const accounts = require(path.join(__dirname,'desktop-accounts.js')).registerAccounts({app, ipcMain, shell}, () => mainWindow);
 let nightMode = false;
 const appIcon = path.join(__dirname, 'assets', 'xinggu.png');
 let captureWindow = null;
@@ -35,6 +36,12 @@ ipcMain.on('night-mode', (event, enabled) => {
 function createWindow() {
   const window = new BrowserWindow({ width: 1440, height: 960, icon: appIcon, show: false, minWidth: 900, minHeight: 650, backgroundColor: '#e5ddf4', title: 'Second Memory', autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
   mainWindow = window;
+  window.webContents.on?.('will-navigate', event => event.preventDefault());
+  window.webContents.on?.('did-start-loading', () => {
+    accounts.cancel();
+    if (lookupWindow && !lookupWindow.isDestroyed()) lookupWindow.close();
+  });
+  window.on('close', accounts.clear);
   window.webContents.once('did-finish-load', () => { if (!window.isDestroyed()) window.show(); });
   window.loadFile('index.html');
   window.webContents.setWindowOpenHandler(({ url }) => { if (url.startsWith('https://platform.openai.com/')) shell.openExternal(url); return { action: 'deny' }; });
@@ -300,15 +307,5 @@ ipcMain.on('dictionary-reply', (event, response) => {
   if (response.error) pending.reject(new Error(response.error)); else pending.resolve(response.value);
 });
 
-ipcMain.handle('google-status', event => {
-  if (event.sender !== mainWindow?.webContents) return false;
-  return Boolean(require('./google-desktop').clientId());
-});
-ipcMain.handle('google-login', async event => {
-  if (!mainWindow || event.sender !== mainWindow.webContents) throw Error('无效的登录请求。');
-  const profile = await require('./google-desktop').signIn(url => shell.openExternal(url));
-  if (mainWindow && !mainWindow.isDestroyed()) { mainWindow.show(); mainWindow.focus(); }
-  return profile;
-});
 ipcMain.handle('ask-ai', (_event, data) => require('./ai.js')(fetch).askAI(data));
 ipcMain.handle('generate-word', (_event, data) => require('./ai.js')(fetch).generateWord(data));

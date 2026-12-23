@@ -1,5 +1,5 @@
 const { execFileSync } = require('node:child_process');
 for (const suite of ['study', 'exam', 'word-progress', 'quiz', 'manual-word', 'dictionary',
-  'dictionary-integration', 'personal-dictionary', 'lookup', 'capture-main', 'capture-batch', 'generate-word', 'pronunciation', 'google']) {
+  'dictionary-integration', 'personal-dictionary', 'lookup', 'capture-main', 'capture-batch', 'generate-word', 'pronunciation', 'google', 'account']) {
   execFileSync(process.execPath, ['tests/' + suite + '.test.js'], { stdio: 'inherit' });
 }
