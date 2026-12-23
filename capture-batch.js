@@ -1,6 +1,6 @@
 // Positions are fractions of the OCR bitmap, independent of display DPI or preview zoom.
 const CaptureBatch = (() => {
-  const limit = 200;
+  const limit = 1000;
   const normalize = value => value.toLowerCase().trim().replace(/\s+/g,' ');
   const clamp = n => Math.max(0, Math.min(1, n));
   function tokenize(ocr) {
@@ -49,6 +49,18 @@ const CaptureBatch = (() => {
     return items;
   }
 
+  async function matchPhrases(words, personal, dictionary) {
+    const keys = [...new Set(spans(words).map(span => span.key))];
+    if (!keys.length) return {matches:[]};
+    // A dense crop can have almost 60,000 overlapping phrases. Keep each
+    // worker request under the dictionary's 12,000-key limit.
+    const requests = [personal(keys)];
+    for (let i=0; i<keys.length; i+=10000) requests.push(dictionary(keys.slice(i,i+10000)));
+    const results = await Promise.allSettled(requests);
+    const hits = results.flatMap(r => r.status==='fulfilled' ? r.value : []);
+    return {matches:[...new Set(hits)],partial:results.some(r => r.status==='rejected')};
+  }
+
   function queue(words, matches) {
     const known=new Set(matches);
     const tokens=words.map((word,index)=>({...word,index,choices:[],state:'pending'}));
@@ -81,6 +93,6 @@ const CaptureBatch = (() => {
     }
     return {tokens,options,next,finish,counts};
   }
-  return {tokenize,spans,queue,limit};
+  return {tokenize,spans,queue,matchPhrases,limit};
 })();
 if (typeof module !== 'undefined') module.exports=CaptureBatch;

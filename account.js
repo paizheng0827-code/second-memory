@@ -6,7 +6,7 @@ const Account = (() => {
   const valid = user => typeof user?.id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(user.id)
     && ((user.provider === 'google' && typeof user.email === 'string' && user.email.includes('@'))
       || (user.provider === 'github' && typeof user.login === 'string' && user.login));
-  let profile = null, sync = null;
+  let profile = null, sync = null, refreshImport = null;
   if (desktop) {
     profile = bridge.currentAccount();
   } else if (bridge?.mobile) {
@@ -164,6 +164,71 @@ const Account = (() => {
       } catch (err) { progress(false); note.textContent = message(err); }
     }
 
+    function setupImport(tag) {
+      const button = el('importGuest'), info = el('guestTransferInfo');
+      const receipt = key('guest_import_receipt');
+      let loading = false;
+      el('guestTransfer').hidden = false;
+      function preview() {
+        if (StudySnapshot.hasStudy(StudySnapshot.check(StudySnapshot.read(localStorage,key)))) {
+          throw Error('这个账号已有学习记录。仅空账号可以导入，不会覆盖现有数据。');
+        }
+        const guest = StudySnapshot.check(StudySnapshot.read(localStorage));
+        if (!StudySnapshot.hasStudy(guest)) throw Error('这台电脑上的访客还没有学习记录。');
+        return guest;
+      }
+      function failure(error) {
+        info.textContent = error instanceof SyntaxError ? '本机记录格式异常，未导入任何数据。' : message(error);
+      }
+      refreshImport = () => {
+        if (loading) return;
+        button.disabled = true;
+        try {
+          const stats = StudySnapshot.stats(preview());
+          info.textContent = `访客有 ${stats.words} 个词，熟记 ${stats.mastered} 个。导入后保留访客原件，两份记录独立更新。`;
+          button.disabled = false;
+        } catch (error) { failure(error); }
+      };
+      button.onclick = async () => {
+        if (loading || busy) return;
+        loading = true;
+        button.disabled = buttons.google.disabled = true;
+        try {
+          const guest = preview();
+          const {words} = StudySnapshot.stats(guest);
+          const copy = enabled => {
+            const now = bridge.currentAccount();
+            if (now?.id !== profile.id || now.provider !== profile.provider) throw Error('登录账号已切换，请重新打开设置。');
+            const details = enabled ? '此账号已开启云同步，导入后会自动备份。' : '本次只导入到本机。';
+            if (!window.confirm(`将本机访客的 ${words} 个词及学习记录复制到 ${tag}？\n\n包括星级、添加时间、复习安排、计划和考试记录。保留访客原件和账号已设置的偏好。\n\n${details}`)) return;
+            StudySnapshot.copyGuest(localStorage,key,guest);
+            try { sessionStorage.setItem(receipt,String(words)); } catch {}
+            location.reload();
+          };
+          if (profile.provider === 'github') {
+            info.textContent = '正在核对本机和 GitHub 云端记录…';
+            if (!sync) throw Error('无法检查云同步状态，请重新登录。');
+            await sync.beforeImport(copy);
+          } else copy(false);
+        } catch (error) {
+          loading = false;
+          refreshImport();
+          failure(error);
+          buttons.google.disabled = false;
+          return;
+        }
+        loading = false;
+        buttons.google.disabled = false;
+        refreshImport();
+      };
+      refreshImport();
+      const count = sessionStorage.getItem(receipt);
+      if (count !== null) {
+        sessionStorage.removeItem(receipt);
+        showToast(`已导入 ${count} 个词及学习记录，访客原件已保留。`);
+      }
+    }
+
     if (profile) {
       const tag = profile.provider === 'github' ? '@'+profile.login : profile.email;
       el('accountSource').textContent = names[profile.provider] + ' / 已登录';
@@ -178,6 +243,7 @@ const Account = (() => {
       if (profile.provider === 'github' && bridge?.syncAccount && typeof CloudSync !== 'undefined') {
         sync = CloudSync.init(profile, key, bridge, avatar);
       }
+      if (desktop && typeof StudySnapshot !== 'undefined') setupImport(tag);
       buttons.google.textContent = '退出登录';
       buttons.google.onclick = logout;
       progress(false);
@@ -202,5 +268,5 @@ const Account = (() => {
       buttons.google.hidden = true;
     }
   }
-  return {key,init,changed:field => sync?.changed(field)};
+  return {key,init,changed:field => sync?.changed(field),refreshImport:()=>refreshImport?.()};
 })();

@@ -79,6 +79,47 @@ const StudySnapshot = (() => {
       return record(value) && !Object.keys(value).length;
     });
   }
-  return {fields,check,stats,fresh};
+  // A theme, reminder or goal alone should not block an otherwise empty account.
+  const preferences = ['sm_theme','sm_daily_goal','sm_reminder','sm_xinggu_sleep'];
+  function hasStudy(data) {
+    const exam = data.sm_daily_exam_v1;
+    return !fresh(Object.fromEntries(Object.entries(data).filter(([key]) => !preferences.includes(key)))) ||
+      !!exam?.previous || Object.keys(exam?.best || {}).length > 0;
+  }
+  function read(store,key = name => name) {
+    const data = {};
+    for (const field of fields) {
+      const text = store.getItem(key(field));
+      if (text !== null) data[field] = JSON.parse(text);
+    }
+    return data;
+  }
+  function copyGuest(store,key,preview) {
+    const guest = check(read(store));
+    const target = check(read(store,key));
+    if (hasStudy(target) || !hasStudy(guest) ||
+        fields.some(field => JSON.stringify(guest[field]) !== JSON.stringify(preview[field])))
+      throw Error('词库已发生变化，请重新查看访客和账号数据。');
+    if (!guest.sm_schedule && guest.sm_review_ids?.length)
+      guest.sm_schedule = Object.fromEntries(guest.sm_review_ids.map(id => [id,0]));
+    const undo = new Map();
+    try {
+      for (const field of fields) {
+        if (!Object.hasOwn(guest,field) || (preferences.includes(field) && Object.hasOwn(target,field))) continue;
+        const dest = key(field);
+        if (!dest || fields.includes(dest)) throw Error();
+        const old = store.getItem(dest);
+        store.setItem(dest,JSON.stringify(guest[field]));
+        undo.set(dest,old);
+      }
+    } catch {
+      for (const [dest,old] of Array.from(undo).reverse()) {
+        if (old === null) store.removeItem(dest);
+        else store.setItem(dest,old);
+      }
+      throw Error('写入失败，已撤回本次导入。请检查本机存储空间。');
+    }
+  }
+  return {fields,check,stats,fresh,hasStudy,read,copyGuest};
 })();
 if (typeof module !== 'undefined') module.exports = StudySnapshot;

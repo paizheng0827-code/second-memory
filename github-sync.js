@@ -86,7 +86,7 @@ function createSync(user, token, directory, request = fetch) {
   const session = new AbortController();
   const {signal} = session;
   let busy = false;
-  async function api(route, payload) {
+  async function api(route, payload, optionalRepo = false) {
     let reply;
     try {
       reply = await request(root + route, {
@@ -101,14 +101,15 @@ function createSync(user, token, directory, request = fetch) {
     if (reply.status === 401) throw Error('登录授权已过期，请退出后重新登录 GitHub。');
     if (reply.status === 429 || reply.headers?.get('x-ratelimit-remaining') === '0' && !reply.ok)
       throw Error('GitHub 请求频率受限，请稍后重试。');
-    if (reply.status === 404 && route.startsWith(content+'?') && !payload) return null;
+    if (reply.status === 404 && !payload && (route.startsWith(content+'?') || (optionalRepo && !route))) return null;
     if (reply.status === 403 || reply.status === 404) throw Error(setup);
     if (reply.status === 409 || reply.status === 422) throw Error(changed);
     if (!reply.ok) throw Error('GitHub 同步暂不可用，本机数据保留。');
     return reply.json().catch(() => {throw Error('无法读取 GitHub 的响应。');});
   }
-  async function repository() {
-    const repo = await api('');
+  async function repository(optional = false) {
+    const repo = await api('',undefined,optional);
+    if (!repo && optional) return null;
     if (repo.private !== true || repo.visibility !== 'private' || String(repo.owner?.id) !== user.id ||
         repo.owner.type !== 'User' || repo.name !== repoName || !Number.isSafeInteger(repo.id) ||
         repo.archived || repo.disabled || repo.fork || !repo.default_branch) {
@@ -118,7 +119,8 @@ function createSync(user, token, directory, request = fetch) {
   }
   async function run({data,base,action,expected}) {
     const local = Snapshot.check(data);
-    const repo = await repository();
+    const repo = await repository(action === 'inspect');
+    if (!repo) return {kind:'unconfigured'};
     const entry = await api(content+'?ref='+encodeURIComponent(repo.default_branch));
     let remote = null;
     if (entry) {
@@ -128,6 +130,8 @@ function createSync(user, token, directory, request = fetch) {
       if (blob.sha !== entry.sha || blob.size !== entry.size) throw Error(invalid);
       remote = await decode(user.id,blob);
     }
+    // Read-only check for guest import. Never send guest data to the service.
+    if (action === 'inspect') return {kind:remote && Snapshot.hasStudy(remote.data) ? 'occupied' : 'empty'};
     const revision = {repository:repo.id, sha:entry?.sha || null};
     const result = direction(local,remote,base,revision,action,expected);
     if (result === 'off' || result === 'empty') return {kind:result};

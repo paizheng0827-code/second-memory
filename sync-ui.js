@@ -4,7 +4,7 @@ const CloudSync = (() => {
     const run = el('cloudRun'), pause = el('cloudPause'), status = el('cloudStatus');
     const metaKey = key('sm_cloud_v1');
     let meta = {}, pending = null, timer, flight, dirty = false, stopped = false, closing = false;
-    let booting = true, interacted = false, lastCheck = 0, firstChange = 0;
+    let booting = true, interacted = false, lastCheck = 0, firstChange = 0, importing = false;
     const time = value => new Date(value).toLocaleString('zh-CN',{hour12:false});
     const stats = v => v.words + ' 个词 · 熟记 ' + v.mastered + ' 个 · 每日 ' + v.goal + ' 新词' +
       (v.date ? '\n' + v.date + ' 已达标 ' + v.done + ' / ' + v.total : '');
@@ -16,7 +16,7 @@ const CloudSync = (() => {
     function controls() {
       pause.hidden = !meta.enabled;
       run.textContent = meta.enabled ? '立即同步' : meta.enabled === false ? '恢复同步' : '开启同步';
-      for (const button of [run,pause,el('cloudPull'),el('cloudPush')]) button.disabled = !!flight;
+      for (const button of [run,pause,el('cloudPull'),el('cloudPush')]) button.disabled = !!flight || importing;
     }
     function announce(text,alert = false) {
       status.textContent = text;
@@ -29,12 +29,7 @@ const CloudSync = (() => {
       meta = next;
     }
     function snapshot() {
-      const data = {};
-      for (const field of StudySnapshot.fields) {
-        const text = localStorage.getItem(key(field));
-        if (text !== null) data[field] = JSON.parse(text);
-      }
-      return data;
+      return StudySnapshot.read(localStorage,key);
     }
     function replace(data) {
       for (const field of StudySnapshot.fields) localStorage.removeItem(key(field));
@@ -136,7 +131,7 @@ const CloudSync = (() => {
       el('cloudSetup').open = false;
     }
     function start(action = 'sync',initial = false,bootData) {
-      if (flight || stopped || (!meta.enabled && action === 'sync')) return flight;
+      if (flight || stopped || importing || (!meta.enabled && action === 'sync')) return flight;
       flight = execute(action,initial,bootData).catch(error => {
         if (stopped || action === 'probe') return;
         dirty = false; // Retry on reconnect, timer, next edit or login, not in a tight loop.
@@ -212,6 +207,23 @@ const CloudSync = (() => {
     }
     return {
       changed,
+      async beforeImport(copy) {
+        importing = true;
+        controls();
+        try {
+          if (flight) await flight;
+          if (pending || closing || stopped) throw Error('请先处理云端更新，再检查账号是否为空。');
+          const result = await bridge.syncAccount({owner:profile.id,action:'inspect',data:{}});
+          if (result.kind === 'occupied') throw Error('云端已有学习记录，不能导入。请先同步这个账号。');
+          if (result.kind !== 'empty' && !(result.kind === 'unconfigured' && !meta.enabled && !meta.base))
+            throw Error('无法核对云端记录，请检查 GitHub 私有仓库授权。');
+          if (!closing && !stopped) copy(!!meta.enabled);
+        } finally {
+          importing = false;
+          controls();
+          if (dirty) schedule();
+        }
+      },
       async stop() {
         closing = true;
         clearTimeout(timer);

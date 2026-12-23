@@ -55,7 +55,7 @@ app.once('browser-window-created',(_,win)=>{
     setImmediate(()=>{if(event.defaultPrevented) blocked.push(type);});
   });
 });
-setTimeout(()=>{console.error('Login integration timeout',{blocked,profiles,pending});app.exit(1);},40000);
+setTimeout(()=>{console.error('Login integration timeout',{blocked,profiles,pending});app.exit(1);},65000);
 require(path.join(source,'main.js'));
 (async()=>{
   const web=await created;
@@ -156,6 +156,54 @@ require(path.join(source,'main.js'));
   assert.equal(loads,5);
   assert(await run("$('#cloudPanel').hidden"));
   await assert.rejects(run("desktop.syncAccount({owner:'42',data:{},action:'sync'})"),/请先/);
+  // An empty local profile with cloud history must never import over that history.
+  assert(await run("$('#guestTransfer').hidden"));
+  await run(`
+    for(const k of Object.keys(localStorage)) if(k.startsWith('github:42:')) localStorage.removeItem(k);
+    localStorage.setItem('github:42:sm_cloud_v1',JSON.stringify({enabled:false}));
+    localStorage.setItem('github:42:sm_theme',JSON.stringify('soda'));
+    storage.set('sm_saved_ids',['lucid']);
+    storage.set('sm_word_progress',{lucid:{stars:4,addedAt:1700000000000}});
+    storage.set('sm_daily_goal',51);
+    storage.set('sm_theme','starry');
+    storage.set('sm_daily_exam_v1',{date:'2001-01-19',rated:['lucid'],ids:['lucid'],best:{}});
+    localStorage.setItem('dummy_secret','do not move');
+  `);
+  await click('.profile');
+  await click('#githubAccount');
+  await until(()=>loads===6,'second login');
+  await ready();
+  await click('.profile');
+  assert(await run("!$('#importGuest').disabled && $('#guestTransferInfo').textContent.includes('1 个词')"));
+  await run("window.confirm=()=>{throw Error('Should not prompt')};void 0");
+  await click('#importGuest');
+  await until(()=>run("$('#guestTransferInfo').textContent.includes('云端已有')"),'cloud overwrite guard');
+  assert.equal(cloud.writes,4);
+  assert(await run("!personalWords().length"));
+  cloud.file=null;
+  await run("window.confirm=message=>{window.promptText=message;return false};void 0");
+  await click('#importGuest');
+  await until(()=>run("window.promptText?.includes('@test-learner') && !$('#importGuest').disabled"),'cancel import');
+  assert(await run("!personalWords().length && !storage.get('sm_saved_ids')"));
+  await web.insertCSS('.view.active { animation:none!important; }');
+  await run("$('#guestTransfer').scrollIntoView({block:'center'});window.confirm=()=>true;void 0");
+  web.invalidate();await web.capturePage();await delay(450);
+  fs.writeFileSync(path.join(__dirname,'account-import.png'),(await web.capturePage()).toPNG());
+  await click('#importGuest');
+  await until(()=>loads===7,'import did not refresh');
+  await ready();
+  assert(await run(`personalWords().length===1 && starsFor('lucid')===4 && dailyGoal===51 &&
+    storage.get('sm_word_progress').lucid.addedAt===1700000000000 &&
+    storage.get('sm_daily_exam_v1').rated[0]==='lucid' && storage.get('sm_activity').fixture===7 &&
+    storage.get('sm_theme')==='soda' && storage.get('sm_cloud_v1').enabled===false &&
+    !localStorage.getItem(storageKey('dummy_secret')) && $('#importGuest').disabled`));
+  assert.equal(cloud.writes,4);
+  await run("scoreWord('lucid',true);void 0");
+  await click('.profile');await click('#googleAccount');
+  await until(()=>loads===8,'logout after import');
+  await ready();
+  assert(await run("!desktop.currentAccount() && starsFor('lucid')===4 && storage.get('sm_theme')==='starry'"));
+  console.log('GUEST_IMPORT_OK');
   assert(!blocked.includes('same-document-url'));
   console.log('LOGIN_FLOW_OK',packaged?'packaged':'development',{loads,pending,profiles});
   app.exit(0);

@@ -104,16 +104,17 @@ app.whenReady().then(async()=>{
   await click('#resume');await view('complete');
   await click('#revisit');await view("index===3 && !!current");
   active.close();
-  const many=await open(Array(20).fill('apple tree garden grass house water bright light book city'),1350);
-  assert.equal(many.length,200);
-  assert.equal(await evaluate("document.querySelectorAll('#marks button').length"),200);
-  await click('#wordStrip button:last-child');await view('index===199 && !!current');
-  await shot('two-hundred');
-  assert(await evaluate("$('#step').textContent.includes('200 / 200') && marks[199].classList.contains('active')"));
+  const many=await open(Array(50).fill('apple tree garden grass house water bright light book city '.repeat(2)),2500);
+  assert.equal(many.length,1000);
+  assert.equal(await evaluate("document.querySelectorAll('#marks button').length"),1000);
+  assert.equal(await evaluate("document.querySelectorAll('#wordStrip button').length"),1000);
+  await click('#wordStrip button:last-child');await view('index===999 && !!current');
+  await shot('thousand');
+  assert(await evaluate("$('#step').textContent.includes('1000 / 1000') && marks[999].classList.contains('active') && $('#pin').textContent.includes('1000')"));
   await click('#wordStrip button:first-child');
   await view('index===0 && !!current');
   await evaluate(`(async()=>{
-    for(let n=0;n<200;n++){
+    for(let n=0;n<1000;n++){
       const wait=async()=>{for(let t=0;t<500;t++){if(current&&!saving)return;await new Promise(r=>setTimeout(r,5))}throw Error('Missing query '+n)};
       await wait();
       if(choice.end!==index){$('#choices button:last-child').click();await wait();}
@@ -124,7 +125,8 @@ app.whenReady().then(async()=>{
   await view('complete');
   assert.equal(await evaluate('batch.counts().saved'),10);
   assert.equal(await windows[0].webContents.executeJavaScript('personalWords().length'),12);
-  console.log('200 ordered confirmations, ten distinct terms');
+  assert.equal(await evaluate("document.querySelectorAll('#marks [data-state=saved]').length"),1000);
+  console.log('1000 ordered confirmations, ten distinct terms');
   active.close();
   await windows[0].webContents.executeJavaScript("applyTheme('starry',true)");
   const one=await open(['ephemeral'],315);

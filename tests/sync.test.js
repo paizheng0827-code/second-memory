@@ -57,6 +57,10 @@ async function test() {
     sm_activity:{'2026-06-12':1},sm_reminder:{enabled:true,time:'08:15'},sm_xinggu_sleep:true};
   assert.deepEqual(Snapshot.stats(data),{words:2,mastered:1,goal:20,done:0,total:1,date:'2026-06-12'});
   assert.equal((await sync({},null,'probe')).kind,'off');
+  assert.equal((await sync({},null,'inspect')).kind,'empty');
+  state.error=404;
+  assert.equal((await sync({},null,'inspect')).kind,'unconfigured');
+  state.error=0;
   assert.equal((await sync({})).kind,'empty');
   await assert.rejects(sync({...data,apiKey:'must-not-leave'}),/格式/);
   await assert.rejects(sync({sm_word_progress:{x:{stars:9}}}),/格式/);
@@ -72,6 +76,7 @@ async function test() {
   await assert.rejects(sync(data),/可见性/);
   assert.equal(state.writes,0);
   const first = await sync(data);
+  assert.equal((await sync({},null,'inspect')).kind,'occupied');
   assert.equal(first.kind,'upload');
   assert.deepEqual(state.data(),data);
   assert.equal((await sync(data,first.base)).kind,'same');

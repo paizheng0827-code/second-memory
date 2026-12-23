@@ -288,11 +288,8 @@ ipcMain.handle('lookup-phrases', async event => {
   if (!lookupWindow || event.sender !== lookupWindow.webContents) throw new Error('无效请求。');
   const words = lookupWindow._lookupInitial.words;
   if (!words?.length) return { matches: [] };
-  const keys = [...new Set(require('./capture-batch.js').spans(words).map(span => span.key))];
-  if (!keys.length) return { matches: [] };
-  const sources = await Promise.allSettled([requestDictionary('phrases', keys), requestLargeDictionary('phrases', keys)]);
-  const matches = sources.flatMap(result => result.status === 'fulfilled' ? result.value : []);
-  return { matches: [...new Set(matches)], partial: sources.some(result => result.status === 'rejected') };
+  return require('./capture-batch.js').matchPhrases(words,
+    keys => requestDictionary('phrases', keys), keys => requestLargeDictionary('phrases', keys));
 });
 ipcMain.handle('lookup-similar', async (event, term) => {
   if (!lookupWindow || event.sender !== lookupWindow.webContents || typeof term !== 'string' ||

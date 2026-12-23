@@ -1,8 +1,8 @@
 const assert=require('node:assert/strict');
-const {tokenize,spans,queue}=require('../capture-batch');
+const {tokenize,spans,queue,matchPhrases,limit}=require('../capture-batch');
 const createDictionary=require('../dictionary-core');
 const {DatabaseSync}=require('node:sqlite');
-const sample=(texts, width=1000)=>({width,height:500,words:texts.map((text,i)=>({
+const sample=(texts, width=1000)=>({width,height:Math.max(500,Math.ceil(texts.length/10)*22+20),words:texts.map((text,i)=>({
   text,x:10+(i%10)*90,y:10+Math.floor(i/10)*22,width:75,height:18,line:Math.floor(i/10)
 }))});
 async function test(){
@@ -29,10 +29,11 @@ async function test(){
   assert.equal(spans(tokenize(across).words)[0].key,'take off');
   across.words[1].y=180;
   assert.equal(spans(tokenize(across).words).length,0);
-  for (const count of [1,20,200,201]) {
+  assert.equal(limit,1000);
+  for (const count of [1,20,200,201,999,1000,1001,1300]) {
     const result=tokenize(sample(Array(count).fill('apple')));
-    assert.equal(result.truncated,count>200);
-    assert.equal(result.words.length,Math.min(count,200));
+    assert.equal(result.truncated,count>1000);
+    assert.equal(result.words.length,Math.min(count,1000));
     const repeated=queue(result.words,[]);
     for (let i=0;i<result.words.length;i++) {
       assert.equal(repeated.finish(repeated.options(i)[0],'saved'),i===result.words.length-1?-1:i+1);
@@ -42,11 +43,19 @@ async function test(){
   const db=new DatabaseSync('dictionary-1.8.db',{readOnly:true});
   try {
     const lexicon=createDictionary((sql,args)=>db.prepare(sql).all(...args));
+    const dense=tokenize(sample([...Array.from({length:998},(_,i)=>String.fromCharCode(97+Math.floor(i/676),97+Math.floor(i/26)%26,97+i%26)),'take','off'])).words;
+    const chunks=[];
+    const matched=await matchPhrases(dense,async()=>['aaa aab'],keys=>{
+      chunks.push(keys.length);return lexicon.phrases(keys);
+    });
+    assert(chunks.length>=3 && chunks.every(n=>n<=12000));
+    assert(!matched.partial && matched.matches.includes('take off') && matched.matches.includes('aaa aab'));
+    assert.equal(queue(dense,matched.matches).options(998)[0].key,'take off');
     const many=Array.from({length:1234},(_,i)=>'unknown phrase '+i);
     assert((await lexicon.phrases([...many,'take off'])).includes('take off'));
     assert((await lexicon.similar('trienniall')).some(t=>t.toLowerCase()==='triennial'));
     await assert.rejects(lexicon.phrases(['x'.repeat(121)]));
   } finally {db.close();}
-  console.log('Screenshot positions, 1-200 terms, phrase precedence, duplicates, corrections and overflow passed.');
+  console.log('Screenshot positions, 1-1000 terms, phrase batches, duplicates, corrections and overflow passed.');
 }
 test().catch(error=>{console.error(error);process.exitCode=1});

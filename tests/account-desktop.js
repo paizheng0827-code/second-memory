@@ -58,7 +58,7 @@ app.whenReady().then(async()=>{
   web.on('did-start-loading',accounts.cancel);
   await win.loadFile(path.join(source,'index.html'));
   await until("!!dayPlan && !$('#googleAccount').disabled");
-  await page("storage.set('sm_saved_ids',['lucid']);storage.set('sm_daily_exam_v1',{rated:['lucid']})");
+  await page("storage.set('sm_saved_ids',['lucid']);storage.set('sm_daily_exam_v1',{ids:['lucid'],rated:['lucid'],best:{}})");
   await click('.profile');
   if (bundled) {
     assert.equal(await page("$('#githubAccount').textContent"),'使用 GitHub 登录');
@@ -111,7 +111,7 @@ app.whenReady().then(async()=>{
   assert.equal(await page("storageKey('test')"),'github:123:test');
   assert.equal(await page("personalWords().length"),0);
   assert.equal(await page("storage.get('sm_daily_exam_v1',null)"),null);
-  await page("storage.set('sm_saved_ids',['ephemeral']);storage.set('sm_daily_exam_v1',{rated:['ephemeral']})");
+  await page("storage.set('sm_saved_ids',['ephemeral']);storage.set('sm_daily_exam_v1',{ids:['ephemeral'],rated:['ephemeral'],best:{}})");
   await reload(()=>web.reload());
   assert.equal(await page("personalWords()[0].id"),'ephemeral');
   await click('.profile');
@@ -122,6 +122,11 @@ app.whenReady().then(async()=>{
   await reload(()=>click('#googleAccount'));
   assert.equal(await page("storageKey('test')"),'google:123:test');
   assert.equal(await page("personalWords().length"),0);
+  await click('.profile');
+  assert(await page("$('#cloudPanel').hidden && !$('#importGuest').disabled"));
+  await page("window.confirm=message=>message.includes('learner@example.org');void 0");
+  await reload(()=>click('#importGuest'));
+  assert(await page("storageKey('test')==='google:123:test' && personalWords()[0].id==='lucid' && $('#importGuest').disabled"));
   await page("storage.set('sm_saved_ids',['candid'])");
   await reload(()=>click('#googleAccount'));
   githubName='renamed';

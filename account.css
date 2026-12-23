@@ -67,6 +67,12 @@
 #loginConfigNote { flex:1 1 230px; color:var(--ink); }
 .profile { cursor:pointer; }
 .capture-settings[hidden] { display:none; }
+#guestTransfer:not([hidden]) { display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  border-top:1px solid var(--line); padding:16px 0 0; margin-top:16px; }
+#guestTransfer > div { flex:1 1 250px; }
+#guestTransfer h3 { margin:0; font:700 16px/1.6 var(--sans); }
+#guestTransfer #guestTransferInfo { margin:4px 0 0; }
+#importGuest:enabled { color:var(--paper); background:var(--ink); }
 #cloudPanel { margin-top:18px; padding:18px; border-radius:18px; border:1px solid var(--line);
   background:color-mix(in srgb,var(--mint) 45%,var(--paper)); }
 #cloudPanel[hidden], #cloudPanel [hidden] { display:none; }

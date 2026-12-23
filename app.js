@@ -306,6 +306,7 @@ function showView(view) {
   else if (view === 'dictionary' && selectedDictionaryRow) updateDictionarySaveButton();
   if (['learn', 'plan', 'exam'].includes(view)) checkStudyClock();
   if (typeof DailyExam !== 'undefined') DailyExam.onView(view);
+  if (view === 'settings' && typeof Account !== 'undefined') Account.refreshImport?.();
   window.scrollTo(0, 0);
 }
 

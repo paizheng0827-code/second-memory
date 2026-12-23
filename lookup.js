@@ -1,7 +1,7 @@
 
 const $ = selector => document.querySelector(selector);
 let current = null, requestNumber = 0, userEdited = false, received = false, saving = false;
-let batch, index = 0, choice, zoom = 1, complete = false;
+let batch, index = 0, choice, highlighted, zoom = 1, complete = false;
 const marks = [], chips = [], remembered = new Map();
 const plain = text => String(text || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[^a-zA-Z]+|[^a-zA-Z]+$/g, '');
 const firstLine = text => String(text || '').split(/\n/)[0].slice(0, 36);
@@ -63,6 +63,18 @@ function placePin(scroll = false) {
   pin.style.left = pinX + 'px'; pin.style.top = pinY + 'px';
   if (scroll) bringIntoView(view,pinX,pinY,pin.offsetWidth,pin.offsetHeight+12+token.height*picture.clientHeight);
 }
+function paintMarker(pos, active) {
+  const token = batch.tokens[pos];
+  const prefix = token.state === 'saved' ? '✓ ' : token.state === 'skipped' ? '↷ ' : '';
+  chips[pos].firstChild.textContent = prefix + (pos+1);
+  const title = `第 ${pos+1} 词 · ${token.text}` + (token.state === 'saved' ? ' → ' + token.choice.key : token.state === 'skipped' ? ' · 已跳过' : '');
+  for (const item of [chips[pos],marks[pos]]) {
+    item.dataset.state=token.state;
+    item.classList.toggle('active',active);
+    item.setAttribute('aria-pressed',String(active));
+    item.title=title;
+  }
+}
 function markChoice() {
   if (!batch) return;
   const {pending,saved,skipped} = batch.counts();
@@ -77,20 +89,12 @@ function markChoice() {
   $('#resume').textContent = pending ? '继续确认' : '查看总结';
   $('#previous').disabled = index === 0;
   $('#next').disabled = index === total-1;
-  for (const token of batch.tokens) {
-    const pos = token.index;
-    const active = !complete && choice.first<=pos && pos<=choice.end;
-    const prefix = token.state === 'saved' ? '✓ ' : token.state === 'skipped' ? '↷ ' : '';
-    chips[pos].firstChild.textContent = prefix + (pos+1);
-    const title = `第 ${pos+1} 词 · ${token.text}` + (token.state === 'saved' ? ' → ' + token.choice.key : token.state === 'skipped' ? ' · 已跳过' : '');
-    for (const item of [chips[pos],marks[pos]]) {
-      item.dataset.state=token.state;
-      item.classList.toggle('active',active);
-      item.setAttribute('aria-pressed',String(active));
-      item.title=title;
-    }
+  if (highlighted) {
+    for (let pos=highlighted.first;pos<=highlighted.end;pos++) paintMarker(pos,false);
   }
+  highlighted = complete ? null : choice;
   if (complete) { $('#pin').hidden=true; return; }
+  for (let pos=choice.first;pos<=choice.end;pos++) paintMarker(pos,true);
   const strip = $('#wordStrip'), chip = chips[index];
   const delta=chip.getBoundingClientRect().top-strip.getBoundingClientRect().top;
   if (delta<0 || delta+chip.offsetHeight>strip.clientHeight) strip.scrollTop += delta - 8;
@@ -201,6 +205,7 @@ function buildMarkers() {
     chip.append(document.createElement('small'),document.createTextNode(token.text));
     chip.dataset.phrase=String(token.choices.length>0);
     marks.push(mark); chips.push(chip);
+    paintMarker(pos,false);
     layer.append(mark); strip.append(chip);
   }
   $('#marks').replaceChildren(layer);
@@ -223,7 +228,7 @@ async function openBatch(result) {
   try {response=await window.desktop.lookupPhrases();}
   catch {response={matches:[],partial:true};}
   const warnings=[];
-  if (result.truncated) warnings.push('超过 200 词，本次先处理前 200 词。请再框选剩余部分。');
+  if (result.truncated) warnings.push(`超过 ${CaptureBatch.limit} 词，本次先处理前 ${CaptureBatch.limit} 词。请再框选剩余部分。`);
   if (response.partial) warnings.push('部分短语未能匹配，仍可逐词查找或输入短语。');
   $('#batchWarning').textContent=warnings.join(' ');
   $('#batchWarning').hidden=!warnings.length;
