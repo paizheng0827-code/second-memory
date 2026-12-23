@@ -70,7 +70,7 @@ const Account = (() => {
         return;
       }
       if (settings.github) {
-        note.textContent = '首次用云同步，点击「登录 GitHub 并开启云同步」。只同步登录账号的学习数据，访客词库可在登录后单独导入。';
+        note.textContent = '开启云同步后，应用会在你的 GitHub 个人账号下自动创建或连接私有仓库 second-memory-data。访客词库需单独导入。';
       } else if (settings.google) {
         note.textContent = '点击“使用 Google 登录”，在系统浏览器中完成授权。';
       } else {

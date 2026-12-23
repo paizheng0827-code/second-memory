@@ -8,11 +8,14 @@ const Snapshot = require('./sync-data');
 
 const repoName = 'second-memory-data';
 const installations = 'https://api.github.com/user/installations?per_page=100';
+const createEndpoint = 'https://api.github.com/user/repos';
+const missing = Symbol('repository missing or hidden');
+const forbidden = Symbol('repository access denied');
 const installPage = 'https://github.com/apps/second-memory-sat/installations/new';
 const filename = 'study-v1.json.gz';
 const maxBytes = 16 * 1024 * 1024;
 const maxPacked = 8 * 1024 * 1024;
-const setup = '请确认已创建 second-memory-data 私有仓库，并只为该仓库安装 Second Memory SAT，允许读写 Contents。';
+const setup = '请检查 Second Memory SAT 对私有仓库 second-memory-data 的 Contents 读写权限。';
 const changed = '云端在同步期间发生变化，已停止覆盖。请重新同步。';
 const invalid = '云端文件损坏、版本不兼容或账号不符。已停止同步，本机数据保留。';
 const isSha = v => typeof v === 'string' && /^[a-f0-9]{40}$/.test(v);
@@ -87,12 +90,13 @@ function createSync(user, token, directory, request = fetch) {
   const content = '/contents/' + filename;
   const session = new AbortController();
   const {signal} = session;
-  let busy = false, installationId;
-  async function api(route, payload, checkMode = '') {
+  let busy = false, installationId, creation;
+  async function send(route, payload) {
     let reply;
     try {
-      reply = await request(route === installations ? installations : root + route, {
-        method:payload ? 'PUT' : 'GET', redirect:'error', cache:'no-store',
+      const create = route === createEndpoint;
+      reply = await request(create || route === installations ? route : root + route, {
+        method:create ? 'POST' : payload ? 'PUT' : 'GET', redirect:'error', cache:'no-store',
         signal:AbortSignal.any([signal, AbortSignal.timeout(20000)]),
         headers:{Accept:route.startsWith(content+'?') ? 'application/vnd.github.object+json' : 'application/vnd.github+json',
           'User-Agent':'Second-Memory',
@@ -101,10 +105,16 @@ function createSync(user, token, directory, request = fetch) {
       });
     } catch { throw Error('无法连接 GitHub。本机进度已保留，联网后将重试。'); }
     if (reply.status === 401) throw Error('登录授权已过期，请退出后重新登录 GitHub。');
-    if (reply.status === 429 || reply.headers?.get('x-ratelimit-remaining') === '0' && !reply.ok)
+    if (reply.status === 429 || !reply.ok && (reply.headers?.get('x-ratelimit-remaining') === '0' ||
+        reply.headers?.get('retry-after')))
       throw Error('GitHub 请求频率受限，请稍后重试。');
-    if (reply.status === 404 && !payload && (route.startsWith(content+'?') || (checkMode && !route))) return null;
-    if (reply.status === 403 && checkMode === 'access' && !route) return null;
+    return reply;
+  }
+  async function api(route, payload, checkMode = '') {
+    const reply = await send(route,payload);
+    if (reply.status === 404 && !payload && route.startsWith(content+'?')) return null;
+    if (reply.status === 404 && checkMode && !route) return missing;
+    if (reply.status === 403 && checkMode === 'access' && !route) return forbidden;
     // GitHub can report an uninitialized repository while awaiting its first file.
     if (reply.status === 409 && route.startsWith(content+'?') && !payload) {
       const details = await reply.json().catch(()=>null);
@@ -115,17 +125,33 @@ function createSync(user, token, directory, request = fetch) {
     if (!reply.ok) throw Error('GitHub 同步暂不可用，本机数据保留。');
     return reply.json().catch(() => {throw Error('无法读取 GitHub 的响应。');});
   }
-  async function repository(checkMode = '') {
-    const repo = await api('',undefined,checkMode);
-    if (!repo && checkMode) return null;
-    if (repo.private !== true || repo.visibility !== 'private' || String(repo.owner?.id) !== user.id ||
+  function validateRepository(repo) {
+    if (repo?.private !== true || repo.visibility !== 'private' || String(repo.owner?.id) !== user.id ||
         repo.owner.type !== 'User' || repo.name !== repoName || !Number.isSafeInteger(repo.id) ||
-        repo.archived || repo.disabled || repo.fork || !repo.default_branch) {
+        repo.id <= 0 || repo.archived || repo.disabled || repo.fork || !repo.default_branch) {
       throw Error('仅支持当前账号本人拥有的独立私有仓库 second-memory-data。请检查仓库归属和可见性。');
     }
     return repo;
   }
-  async function access() {
+  async function repository(checkMode = '') {
+    const repo = await api('',undefined,checkMode);
+    if (repo === missing || repo === forbidden) return repo;
+    validateRepository(repo);
+    if (creation?.id && creation.id !== repo.id) throw Error(changed);
+    return repo;
+  }
+  async function createPrivateRepo() {
+    signal.throwIfAborted();
+    // Never send study data during setup. Only the signed-in user's personal
+    // namespace and the fixed, private repository name are used.
+    const reply = await send(createEndpoint,{name:repoName,private:true,auto_init:true});
+    if (reply.status === 403 || reply.status === 404) return {reason:'denied'};
+    if (reply.status === 422 || reply.status === 409) return {reason:'unavailable'};
+    if (reply.status !== 201) throw Error('GitHub 暂时无法创建私有仓库。请稍后重试。');
+    const created = validateRepository(await reply.json().catch(()=>null));
+    return {reason:'creating',id:created.id};
+  }
+  async function access(allowCreate,retry) {
     // An inaccessible private repository and a missing one can both return 404.
     // Only a verified personal installation is eligible for the Configure link.
     const repo = await repository('access');
@@ -134,15 +160,29 @@ function createSync(user, token, directory, request = fetch) {
       String(item.account?.id) === user.id && item.account.type === 'User' &&
       Number.isSafeInteger(item.id) && item.id > 0);
     installationId = installed?.id;
-    const writable = installed?.permissions?.contents === 'write' && !installed.suspended_at;
-    if (repo && writable) return {kind:'ready'};
-    return {kind:'setup',installed:!!installed,needsApproval:!!installed && !writable};
+    const setupResult = reason => ({kind:'setup',installed:!!installed,reason});
+    if (!installed) return setupResult('install');
+    if (installed.suspended_at) return setupResult('suspended');
+    if (installed.permissions?.contents !== 'write') return setupResult('contents');
+    if (repo !== missing && repo !== forbidden) return {kind:'ready'};
+    // A 403 is not evidence of a missing repository. A previous sync must
+    // reconnect to its original backup instead of silently creating another.
+    if (!allowCreate || repo === forbidden) return setupResult('select');
+    if (installed.permissions.repository_creation !== 'write') return setupResult('permission');
+    // A 404 may hide a private repository. Never rename or overwrite it on
+    // collision, and never repeat a rejected POST on each polling interval.
+    if (creation?.installationId !== installationId || (retry && creation.reason === 'denied')) {
+      creation = {installationId,...await createPrivateRepo()};
+      const check = await repository('access');
+      if (check !== missing && check !== forbidden) return {kind:'ready'};
+    }
+    return setupResult(creation.reason);
   }
-  async function run({data,base,action,expected}) {
-    if (action === 'access') return access();
+  async function run({data,base,action,expected,retry}) {
+    if (action === 'access' || action === 'connect') return access(action === 'connect' && !base,retry === true);
     const local = Snapshot.check(data);
     const repo = await repository(action === 'inspect' ? 'inspect' : '');
-    if (!repo) return {kind:'unconfigured'};
+    if (repo === missing) return {kind:'unconfigured'};
     const entry = await api(content+'?ref='+encodeURIComponent(repo.default_branch));
     let remote = null;
     if (entry) {

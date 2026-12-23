@@ -9,6 +9,7 @@ const pages = {
   github:'https://github.com/settings/applications/new',
   device:github.verificationPage
 };
+const manualLink = 'https://github.com/new';
 
 function registerAccounts({app, ipcMain, shell, BrowserWindow, screen}, getWindow, providers = {google,github}, configFactory = configuration) {
   let profile = null, attempt = null, config, cloud = null, guide = null;
@@ -27,11 +28,18 @@ function registerAccounts({app, ipcMain, shell, BrowserWindow, screen}, getWindo
     if (guide && !guide.isDestroyed()) guide.close();
     guide = null;
   }
-  function showGuide(active) {
+  function showGuide(active,step) {
     if (!BrowserWindow || active !== cloud) return;
-    if (guide && !guide.isDestroyed()) return guide.showInactive();
+    function load(panel) {
+      panel.loadFile(path.join(__dirname,'sync-guide.html'),{hash:step})
+        .catch(()=>{ if (guide===panel) closeGuide(); });
+    }
+    if (guide && !guide.isDestroyed()) {
+      load(guide);
+      return guide.showInactive();
+    }
     const {workArea:area} = screen.getDisplayMatching(getWindow().getBounds());
-    const width = 356, height = 276;
+    const width = 366, height = 298;
     const panel = new BrowserWindow({
       width,height,x:area.x+area.width-width-16,y:area.y+area.height-height-16,
       show:false,alwaysOnTop:true,resizable:false,autoHideMenuBar:true,maximizable:false,
@@ -41,14 +49,19 @@ function registerAccounts({app, ipcMain, shell, BrowserWindow, screen}, getWindo
     guide = panel;
     panel.webContents.on('will-navigate',event=>event.preventDefault());
     panel.webContents.setWindowOpenHandler(({url})=>{
-      if (url === installPage && guide === panel && active === cloud) {
-        shell.openExternal(active.installUrl()).catch(()=>getWindow()?.show());
+      if (guide === panel && active === cloud) {
+        if (url === installPage) shell.openExternal(active.installUrl()).catch(()=>getWindow()?.show());
+        if (url === manualLink) openCreate(active).catch(()=>getWindow()?.show());
       }
       return {action:'deny'};
     });
     panel.on('closed',()=>{ if (guide===panel) guide=null; });
     panel.once('ready-to-show',()=>{ if (guide===panel) panel.showInactive(); });
-    panel.loadFile(path.join(__dirname,'sync-guide.html')).catch(()=>{ if (guide===panel) closeGuide(); });
+    load(panel);
+  }
+  async function openCreate(active) {
+    await shell.openExternal(active.createUrl());
+    showGuide(active,'manual');
   }
   function cancel() {
     closeGuide();
@@ -68,9 +81,10 @@ function registerAccounts({app, ipcMain, shell, BrowserWindow, screen}, getWindo
     if (page === 'createSyncRepo' || page === 'installSync') {
       const active = cloud;
       if (!active) throw Error('请先登录 GitHub。');
-      if (page === 'installSync') return shell.openExternal(active.installUrl());
-      await shell.openExternal(active.createUrl());
-      showGuide(active);
+      if (page === 'createSyncRepo') return openCreate(active);
+      const url = active.installUrl();
+      await shell.openExternal(url);
+      if (url === installPage) showGuide(active,'install');
       return;
     }
     if (typeof page !== 'string' || !Object.hasOwn(pages,page) || (page === 'device' && !attempt?.device)) {

@@ -11,7 +11,7 @@ function mockGitHub() {
     private:true,visibility:'private',fork:false};
   const api = 'https://api.github.com/repos/test-learner/second-memory-data';
   const route = '/contents/study-v1.json.gz';
-  const state = {repo, file:null, writes:0, reads:0, calls:0,installations:[
+  const state = {repo, file:null, creates:0, writes:0, reads:0, calls:0,installations:[
     {id:123,account:repo.owner,permissions:{contents:'write'}}
   ]};
   state.request = async (url,options) => {
@@ -25,8 +25,18 @@ function mockGitHub() {
       assert.equal(options.method,'GET');
       return json({installations:state.installations});
     }
+    if (url === 'https://api.github.com/user/repos') {
+      state.creates++;
+      assert.equal(options.method,'POST');
+      assert.deepEqual(JSON.parse(options.body),{name:'second-memory-data',private:true,auto_init:true});
+      if (state.createError) return json({},state.createError);
+      if (!state.delayed) state.inaccessible=false;
+      return json({...repo,...state.created},201);
+    }
     if (url === api) {
       state.reads++;
+      assert.equal(options.method,'GET');
+      if (state.forbidden) return json({},403);
       if (state.inaccessible) return json({},404);
       if (state.switchAt === state.reads) return json({...repo,private:false,visibility:'public'});
       return json(repo);
@@ -52,8 +62,91 @@ function mockGitHub() {
 }
 module.exports = {mockGitHub};
 
+async function testProvisioning(dir) {
+  const missing = () => {
+    const state = mockGitHub();
+    state.inaccessible = true;
+    const [installation] = state.installations;
+    installation.permissions.repository_creation = 'write';
+    const client = createSync({id:'42',login:'test-learner'},'mock-access',dir,state.request);
+    const run = (action='connect',args={}) => client.sync({owner:'42',data:{},action,...args});
+    return {state,installation,client,run};
+  };
+  const {state,installation,run} = missing();
+  for (const action of ['sync','probe']) await assert.rejects(run(action),/读写/);
+  assert.equal((await run('inspect')).kind,'unconfigured');
+  assert.equal((await run('access')).reason,'select');
+  assert.equal((await run('connect',{base:{repository:55}})).reason,'select');
+  await assert.rejects(run('connect',{owner:'43'}),/登录/);
+  state.installations = [{...installation,account:{id:42,type:'Organization'}},
+    {...installation,account:{id:25,type:'User'}}];
+  assert.equal((await run()).reason,'install');
+  state.installations = [installation];
+  installation.suspended_at='2026-01-01';
+  assert.equal((await run()).reason,'suspended');
+  installation.suspended_at=null;
+  installation.permissions.contents='read';
+  assert.equal((await run()).reason,'contents');
+  installation.permissions.contents='write';
+  installation.permissions.repository_creation='read';
+  assert.equal((await run()).reason,'permission');
+  installation.permissions.repository_creation='write';
+  state.forbidden=true;
+  assert.equal((await run()).reason,'select');
+  state.forbidden=false;
+  assert.equal(state.creates,0);
+  assert.equal((await run('connect',{name:'wrong',private:false,data:{token:'never send'}})).kind,'ready');
+  assert.equal((await run()).kind,'ready');
+  assert.equal(state.creates,1);
+  assert.equal(state.writes,0);
+  assert.equal((await run('sync',{data:{sm_saved_ids:['lucid']}})).kind,'upload');
+  assert.equal(state.writes,1);
+  for (const [status,reason] of [[422,'unavailable'],[409,'unavailable'],[403,'denied'],[404,'denied']]) {
+    const other = missing();
+    other.state.createError=status;
+    for (let i=0;i<3;i++) assert.equal((await other.run()).reason,reason);
+    assert.equal(other.state.creates,1);
+    other.state.inaccessible=false;
+    assert.equal((await other.run()).kind,'ready');
+    assert.equal(other.state.writes,0);
+  }
+  for (const [status,message] of [[429,/频率/],[401,/过期/],[503,/暂时无法/]]) {
+    const other = missing();
+    other.state.createError=status;
+    await assert.rejects(other.run(),message);
+    assert.equal(other.state.writes,0);
+  }
+  const denied = missing();
+  denied.state.createError=403;
+  assert.equal((await denied.run()).reason,'denied');
+  denied.state.createError=0;
+  assert.equal((await denied.run()).reason,'denied');
+  assert.equal((await denied.run('connect',{retry:true})).kind,'ready');
+  assert.equal(denied.state.creates,2);
+  for (const patch of [{private:false},{owner:{id:3,type:'User'}},{fork:true},{id:67}]) {
+    const other = missing();
+    other.state.created=patch;
+    await assert.rejects(other.run(),/私有仓库|发生变化/);
+    assert.equal(other.state.writes,0);
+  }
+  const delayed = missing();
+  delayed.state.delayed=true;
+  assert.equal((await delayed.run()).reason,'creating');
+  assert.equal((await delayed.run()).reason,'creating');
+  delayed.state.inaccessible=false;
+  assert.equal((await delayed.run()).kind,'ready');
+  assert.equal(delayed.state.creates,1);
+  const cancelled = missing();
+  const pending = cancelled.run();
+  cancelled.client.close();
+  await assert.rejects(pending);
+  assert.equal(cancelled.state.creates,0);
+  console.log('Opt-in private repository creation, authorization, collision and delayed visibility passed.');
+}
+
 async function test() {
   const dir = await mkdtemp(path.join(os.tmpdir(),'sm-sync-test-'));
+  await testProvisioning(dir);
   const state = mockGitHub();
   const connect = () => createSync({id:'42',login:'test-learner'},'mock-access',dir,state.request);
   const device = connect();
@@ -65,13 +158,13 @@ async function test() {
   const [install] = state.installations;
   state.installations=[{...install,id:222,account:{id:9,type:'Organization'}}];
   state.inaccessible=true;
-  assert.deepEqual(await access(),{kind:'setup',installed:false,needsApproval:false});
+  assert.deepEqual(await access(),{kind:'setup',installed:false,reason:'install'});
   assert.equal(device.installUrl(),'https://github.com/apps/second-memory-sat/installations/new');
   state.installations.push(install);
-  assert.deepEqual(await access(),{kind:'setup',installed:true,needsApproval:false});
+  assert.deepEqual(await access(),{kind:'setup',installed:true,reason:'select'});
   state.inaccessible=false;
   install.permissions.contents='read';
-  assert.deepEqual(await access(),{kind:'setup',installed:true,needsApproval:true});
+  assert.deepEqual(await access(),{kind:'setup',installed:true,reason:'contents'});
   install.permissions.contents='write';
   assert.equal(state.writes,0);
   const data = {sm_saved_ids:['lucid','dict:1'],sm_custom_words:[{id:'dict:1',word:'apple',meaning:'苹果'}],

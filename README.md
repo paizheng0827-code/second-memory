@@ -47,12 +47,13 @@ GitHub 账号会在导入前检查云端。云端已有记录时，请先同步�
 
 ### GitHub 私有云同步（Windows 1.18.0 起）
 
-Windows 1.20.0 起，点击右上角头像，选择 **登录 GitHub 并开启云同步**。完成一次设备验证后，应用自动检查仓库和权限。已经登录的用户可以直接点「开启同步」或「恢复同步」。已完成配置的账号会自动跳过向导。
+Windows 1.21.0 起，点击右上角头像，选择 **登录 GitHub 并开启云同步**，完成设备验证。已登录时直接点「开启同步」或「恢复同步」。如果个人账号还没安装 Second Memory SAT，应用会自动打开 [GitHub 安装页](https://github.com/apps/second-memory-sat/installations/new)。核对个人账号和应用名，在 GitHub 确认安装。
 
-1. 在向导点 **创建私有仓库**。应用会[预填 GitHub 建库页面](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-new-repository)。核对个人账号、仓库名 `second-memory-data` 和可见性 **Private**，再点 **Create repository**。已有同名私有仓库可跳过。
-2. 点击浏览器旁小窗口的 **安装或配置 Second Memory SAT**。选择 **Only select repositories**，仅勾选 `second-memory-data`。确认 **Contents** 为读写权限，然后点 **Install** 或 **Save**。已经安装时，应用会直接打开个人授权配置页。
+- **首次使用**。个人账号的安装获得建库和内容读写权限后，应用会自动创建私有仓库 `second-memory-data`，核对账号和可见性，再连接和备份。普通登录、访客导入和后台同步不会新建仓库。
+- **已经有这个仓库**。应用会复用已授权的私有仓库。若需要选择仓库，请选 **Only select repositories**，只勾选 `second-memory-data`，再点 **Install** 或 **Save**。无需授权其他仓库。已有读写权限的用户可以继续同步，无需为现有仓库新增建库权限。
+- **GitHub 要求先选仓库，但列表中还没有它**。点悬浮窗的「手动创建」，在预填页面核对个人账号、名称和 **Private** 后点 **Create repository**。通过悬浮窗回到安装页，只勾选新建的私有仓库。
 
-保存后应用会自动检查权限并连接。小窗口可移动或关闭，账号页也有直达按钮。若自动检查在五分钟后暂停，点「检查连接」即可继续。若浏览器没有打开，可手动[创建私有仓库](https://github.com/new?name=second-memory-data&visibility=private)、[安装 Second Memory SAT](https://github.com/apps/second-memory-sat/installations/new) 或[管理已有授权](https://github.com/settings/installations)。
+应用会自动检查授权，五分钟后可点「检查连接」继续。若安装过旧版且需要自动建库，可从「配置 Second Memory SAT」进入[管理已有授权](https://github.com/settings/installations)，批准新增的 Repository creation 权限。GitHub 拒绝自动建库时，也可以在账号页展开「GitHub 要求先选择仓库？」手动创建并授权。若检测到同名公开仓库，应用会停止连接，不会上传学习记录或修改仓库的可见性。
 
 访客和 Google 的数据仍保留在原设备。如需迁移本机访客词库，请在连接后选择「从访客导入」。换电脑前建议点一次「立即同步」，确认状态显示「已同步」并核对词数。
 
@@ -160,7 +161,7 @@ npm start
 - `npm run test:account` 使用临时目录和模拟授权响应检查配置、取消、切换账号、词库和大考记录隔离。用 `npm run test:account -- --packaged` 检查打包版。
 - `npm run test:login-flow -- --packaged` 在正式主窗口中模拟 GitHub 接口，验证首次连接向导、悬浮安装入口、访客导入、账号切换、自动备份、暂停、换机恢复、冲突处理和导航限制。
 - `npm run test:capture` 使用合成图片和 Windows 英语 OCR 测试原图标记、短语匹配、拼写纠错和 1000 次依次确认。请先运行 `npm test` 准备词典。
-- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.20.0/`。首次安装依赖和下载打包组件需要联网。
+- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.21.0/`。首次安装依赖和下载打包组件需要联网。
 - 打包后可双击 `启动 Second Memory.cmd` 启动本地构建。
 
 
@@ -173,7 +174,7 @@ npm start
 
 ### 给维护者的登录配置
 
-要支持私有同步，GitHub App 维护者需在 [Permissions & events](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration#changing-the-permissions-of-a-github-app) 将 Repository permissions 中的 **Contents** 设为 **Read and write**。无需 Administration、Workflows 或 Webhook。个人用户只需安装到自己的专用私有仓库。参见 [GitHub App 用户权限范围](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/authenticating-with-a-github-app-on-behalf-of-a-user) 与 [文件读写接口](https://docs.github.com/en/rest/repos/contents)。单独的 OAuth App 登录不请求仓库权限。
+要支持私有同步，GitHub App 维护者需在 [Permissions & events](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration#changing-the-permissions-of-a-github-app) 将 Repository permissions 中的 **Contents** 设为 **Read and write**。自动建库还需要 [Repository creation 写入权限](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/choosing-permissions-for-a-github-app)。应用使用当前会话的用户令牌[为本人创建私有仓库](https://docs.github.com/en/rest/repos/repos#create-a-repository-for-the-authenticated-user)，并通过[文件读写接口](https://docs.github.com/en/rest/repos/contents)同步。无需 Administration、Workflows 或 Webhook。单独的 OAuth App 登录不请求仓库权限。
 
 在 Windows 版「设置 → 账号 → 登录配置」里可单独启用任一平台。只填写自己为本应用注册的公开 **Client ID**。保存到本机后立即生效，无需重新打包。清空输入框并保存可停用本机配置。发行包中已配置的 ID 优先，用户不能在设置中覆盖。请勿填写或提交 Client Secret、API 密钥、令牌或签名文件。
 

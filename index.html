@@ -50,7 +50,7 @@
         </section>
 
         <button class="reminder-mini" id="openReminder"><span>◷</span><span><small>STUDY PING</small><b id="reminderState">设置提醒</b></span></button>
-        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.20.0 / <span id="saveMode">本地保存</span></p>
+        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.21.0 / <span id="saveMode">本地保存</span></p>
       </aside>
 
       <section class="content">
@@ -294,17 +294,14 @@
                 </div>
               </div>
               <div id="cloudSteps" hidden>
-                <div class="cloud-steps">
-                  <div>
-                    <strong>① 准备私有仓库</strong>
-                    <p>已填好名称和账号。确认 Private，点击 Create repository。已有仓库直接去第 ② 步。</p>
-                    <button id="cloudCreate" type="button">创建私有仓库 ↗</button>
-                  </div>
-                  <div>
-                    <strong>② 只授权同步仓库</strong>
-                    <p id="cloudInstallHelp">选择 Only select repositories，只勾选 <b>second-memory-data</b>，再点 Install 或 Save。</p>
-                    <button id="cloudInstall" type="button">安装 Second Memory SAT ↗</button>
-                  </div>
+                <div class="cloud-steps" id="cloudAction">
+                  <p id="cloudInstallHelp"></p>
+                  <button id="cloudInstall" type="button">安装 Second Memory SAT ↗</button>
+                  <details id="cloudManual">
+                    <summary>GitHub 要求先选择仓库？</summary>
+                    <p>已有 second-memory-data 就只选它。没有时，用下面的按钮打开已填好的页面，确认 Private 后点 Create repository，再按小窗口的提示授权。</p>
+                    <button id="cloudCreate" type="button">手动创建私有仓库 ↗</button>
+                  </details>
                 </div>
                 <p class="cloud-wait" id="cloudWait">等待 GitHub 授权，保存后自动连接。</p>
               </div>

@@ -6,7 +6,19 @@ const CloudSync = (() => {
     let meta = {}, pending = null, timer, flight, dirty = false, stopped = false, closing = false;
     let booting = true, interacted = false, lastCheck = 0, firstChange = 0, importing = false;
     const steps = el('cloudSteps');
-    const chooseRepo = el('cloudInstallHelp').textContent;
+    const selected = '选择 Only select repositories，只勾选 second-memory-data，再点 Install 或 Save。';
+    const guidance = {
+      install:['首次连接，请在 GitHub 确认安装 Second Memory SAT。',
+        '选择个人账号 @' + profile.login + '。授权后应用将自动建好私有仓库。已有仓库时，' + selected],
+      permission:['请在 GitHub 批准新增的建库权限。',
+        '接受 Repository creation 写入权限后即可自动建库。已有仓库时，' + selected],
+      contents:['同步需要读写学习记录。','请在 GitHub 批准 Contents 读写权限。'],
+      suspended:['GitHub 已暂停此应用。','请在个人账号中恢复 Second Memory SAT 的安装。'],
+      select:['请重新连接原来的私有仓库。',selected],
+      unavailable:['GitHub 未能创建仓库，可能已有同名仓库。',selected],
+      denied:['GitHub 未允许自动建库。','请检查 Repository creation 写入权限，或手动创建并授权专用仓库。'],
+      creating:['已创建私有仓库，正在等待 GitHub 开放访问…','']
+    };
     let waiting = false, poll, deadline = 0, lastAccess = 0;
     const time = value => new Date(value).toLocaleString('zh-CN',{hour12:false});
     const stats = v => v.words + ' 个词 · 熟记 ' + v.mastered + ' 个 · 每日 ' + v.goal + ' 新词' +
@@ -15,7 +27,7 @@ const CloudSync = (() => {
       sm_activity:'学习记录',sm_word_progress:'星级与时间',sm_daily_goal:'每日目标',sm_day_plan:'今日学习',
       sm_daily_exam_v1:'每日大考',sm_theme:'风格',sm_reminder:'提醒',sm_xinggu_sleep:'吉祥物'};
     const message = error => String(error?.message || '请稍后再试。').replace(/^Error invoking remote method .*?: Error: /,'');
-    const off = '学习数据仅保存在本机。开启后自动备份到你的私有仓库。';
+    const off = '学习数据保存在本机。开启后将自动创建或连接上方私有仓库，备份此账号的学习记录。';
     function controls() {
       pause.hidden = !meta.enabled && !waiting;
       pause.textContent = waiting ? '取消设置' : '暂停';
@@ -37,7 +49,7 @@ const CloudSync = (() => {
       if (waiting) bridge.closeSyncGuide?.().catch(()=>{});
       waiting = false;
       steps.hidden = true;
-      delete steps.dataset.next;
+      el('cloudManual').open = false;
     }
     function watch() {
       clearTimeout(poll);
@@ -51,27 +63,33 @@ const CloudSync = (() => {
         if (waiting && !closing && !stopped) start('access');
       },6000);
     }
-    async function access() {
-      if (!waiting) announce('正在检查私有仓库和 GitHub 授权…');
+    async function access(retry) {
+      if (!waiting) announce('正在检查 GitHub 授权并连接私有仓库…');
       lastAccess = Date.now();
-      const result = await bridge.syncAccount({owner:profile.id,action:'access'});
+      // Only a deliberate opt-in can provision a repository. Background sync,
+      // import checks and re-connecting a known backup stay read-only here.
+      const action = meta.base || meta.enabled ? 'access' : 'connect';
+      const result = await bridge.syncAccount({owner:profile.id,action,retry});
       if (stopped || closing) return false;
       if (result.kind === 'ready') {
         endSetup();
         if (!meta.enabled) save({...meta,enabled:true});
         return true;
       }
-      if (result.kind !== 'setup') throw Error('暂时无法检查仓库权限，请重试。');
-      if (!waiting) deadline = Date.now()+300000;
+      if (result.kind !== 'setup' || !Object.hasOwn(guidance,result.reason)) throw Error('暂时无法检查仓库权限，请重试。');
+      const first = !waiting;
+      if (first) deadline = Date.now()+300000;
       waiting = true;
       steps.hidden = false;
-      if (!steps.dataset.next || result.installed) steps.dataset.next = result.installed ? 'install' : 'create';
+      const [summary,help] = guidance[result.reason];
+      el('cloudAction').hidden = !help;
       el('cloudInstall').textContent = (result.installed ? '配置' : '安装') + ' Second Memory SAT ↗';
-      el('cloudInstallHelp').textContent = result.needsApproval
-        ? '请接受 Contents 读写权限，确认仅授权 second-memory-data，然后保存。' : chooseRepo;
-      el('cloudWait').textContent = '等待 GitHub 授权，保存后自动连接。';
-      announce(result.installed ? '已找到 Second Memory SAT。已有仓库可直接点「配置」。' :
-        '首次连接只需完成下面两步。创建仓库后，小窗口会带你直接安装。');
+      el('cloudInstallHelp').textContent = help;
+      el('cloudManual').hidden = !!meta.base || !['install','permission','denied','unavailable'].includes(result.reason);
+      if (first && result.reason === 'denied') el('cloudManual').open = true;
+      el('cloudWait').textContent = help ? '授权完成后会自动连接。' : '无需重复操作。';
+      announce(summary);
+      if (first && result.reason === 'install') await openSetup('installSync');
       return false;
     }
     async function openSetup(page) {
@@ -79,7 +97,6 @@ const CloudSync = (() => {
       try {
         await bridge.openAccountPage(page);
         if (!waiting) return;
-        steps.dataset.next = 'install';
         deadline = Date.now()+300000;
         el('cloudWait').textContent = '等待 GitHub 授权，保存后自动连接。';
         watch();
@@ -149,8 +166,8 @@ const CloudSync = (() => {
     async function execute(action,initial,bootData) {
       clearTimeout(timer);
       firstChange = 0;
-      if (action === 'access') {
-        if (!await access()) return;
+      if (action === 'access' || action === 'retry') {
+        if (!await access(action === 'retry')) return;
         action = 'sync';
       }
       const expected = pending?.expected;
@@ -193,7 +210,7 @@ const CloudSync = (() => {
       el('cloudSetup').open = false;
     }
     function start(action = 'sync',initial = false,bootData) {
-      if (flight || stopped || importing || (waiting && action !== 'access') || (!meta.enabled && action === 'sync')) return flight;
+      if (flight || stopped || importing || (waiting && action !== 'access' && action !== 'retry') || (!meta.enabled && action === 'sync')) return flight;
       flight = execute(action,initial,bootData).catch(error => {
         if (stopped || action === 'probe') return;
         dirty = false; // Retry on reconnect, timer, next edit or login, not in a tight loop.
@@ -239,7 +256,7 @@ const CloudSync = (() => {
     }
     controls();
     announce(meta.enabled ? '正在连接…' : meta.enabled === false ? '本机已暂停同步。' : off);
-    run.onclick = () => { deadline = Date.now()+300000; start('access'); };
+    run.onclick = () => { deadline = Date.now()+300000; start('retry'); };
     pause.onclick = pauseSync;
     el('cloudPull').onclick = () => choose('cloud');
     el('cloudPush').onclick = () => choose('local');

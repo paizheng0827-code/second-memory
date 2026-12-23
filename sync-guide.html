@@ -13,12 +13,22 @@
       text-align:center; padding:9px 6px; margin:9px 0; font-weight:bold; font-size:14px; }
     a:hover { background:#72589e; }
     b { color:#584184; user-select:all; white-space:nowrap; }
+    section { display:none; }
+    section:target { display:block; }
   </style>
 </head>
 <body>
-  <h1>建好私有仓库后，点这里继续</h1>
-  <p>在 GitHub 确认 <b>Private</b>，点击 Create repository。已有仓库可以直接继续。</p>
-  <a href="https://github.com/apps/second-memory-sat/installations/new" target="_blank">安装或配置 Second Memory SAT ↗</a>
-  <p>选择 Only select repositories，只勾选 <b>second-memory-data</b>。保存后自动连接。</p>
+  <section id="install">
+    <h1>在 GitHub 确认安装</h1>
+    <p>选择个人账号，核对 <b>Second Memory SAT</b>。授权后应用会自动建库并连接。</p>
+    <p>选择 <b>Only select repositories</b>，只授权 <b>second-memory-data</b>。如果必须先选仓库且还没有它，可在下方手动创建。</p>
+    <a href="https://github.com/new" target="_blank">需要先选仓库？手动创建 ↗</a>
+  </section>
+  <section id="manual">
+    <h1>建好私有仓库后，点这里继续</h1>
+    <p>在 GitHub 确认 <b>Private</b>，点击 Create repository。已有仓库可以直接继续。</p>
+    <a href="https://github.com/apps/second-memory-sat/installations/new" target="_blank">安装或配置 Second Memory SAT ↗</a>
+    <p>选择 Only select repositories，只勾选 <b>second-memory-data</b>。保存后自动连接。</p>
+  </section>
 </body>
 </html>

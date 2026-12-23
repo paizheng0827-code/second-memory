@@ -1,6 +1,6 @@
 {
   "name": "second-memory",
-  "version": "1.20.0",
+  "version": "1.21.0",
   "description": "A dreamy SAT vocabulary desktop app",
   "main": "main.js",
   "scripts": {

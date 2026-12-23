@@ -1,18 +1,16 @@
-## Second Memory 1.20.0 · 更简单的 GitHub 云同步设置
+## Second Memory 1.21.0 · 自动创建私有同步仓库
 
-点击右上角头像，选择 **登录 GitHub 并开启云同步**。完成一次登录，应用会自动检查仓库和权限。已经配置好的账号会直接连接。
+点击右上角头像，选择 **登录 GitHub 并开启云同步**。已登录的用户可以直接点击 **开启同步**。
 
-### 首次连接
+- 首次连接会自动打开 GitHub 安装页。确认个人账号和 Second Memory SAT，批准安装和权限后，应用会自动创建私有仓库 `second-memory-data` 并开始同步。
+- 已授权的同名私有仓库会直接复用。应用只向本人的私有仓库同步学习记录。
+- 如果 GitHub 要求先选择已有仓库，选择 **Only select repositories**，仅勾选 `second-memory-data`。还没有这个仓库时，可从悬浮窗手动创建，再返回授权。
+- 旧安装需要自动建库时，点击「配置 Second Memory SAT」批准新增的 Repository creation 权限。无需为已有的可读写仓库重新建库。
 
-1. 点 **创建私有仓库**。GitHub 页面已预填账号、名称和可见性。确认仓库名为 `second-memory-data`，可见性为 **Private**，再点 **Create repository**。已有这个仓库可跳过。
-2. 点浏览器旁小窗口里的 **安装或配置 Second Memory SAT**。选择 **Only select repositories**，仅勾选 `second-memory-data`，点 **Install** 或 **Save**。
-
-应用会自动检测授权并开始同步。关闭小窗口后，账号设置里仍有相同的直达按钮。若五分钟内没有完成，请点「检查连接」。已有访客词库可在连接后选择「从访客导入」。
-
-只想在本机学习时，仍可选择「使用 GitHub 登录」或继续使用访客模式。
+应用会自动检查授权五分钟，之后可点击「检查连接」继续。普通登录和访客模式不会创建仓库。要迁移访客词库，请在空账号中选择「从访客导入」。
 
 ### 安装
 
-Windows 10 / 11 x64 用户请先关闭旧版。下载安装包 `Second-Memory-Setup-1.20.0.exe`，或完整解压 `Second-Memory-1.20.0-win-x64.zip` 后打开 Second Memory.exe。安装包未使用代码签名证书。可使用 `SHA256SUMS.txt` 核对下载文件。
+Windows 10 / 11 x64 用户请先关闭旧版。下载安装包 `Second-Memory-Setup-1.21.0.exe`，或完整解压 `Second-Memory-1.21.0-win-x64.zip` 后打开 Second Memory.exe。安装包未使用代码签名证书。可使用 `SHA256SUMS.txt` 核对下载文件。
 
 [详细使用说明](https://github.com/paizheng0827-code/second-memory#readme) · [历史版本](https://github.com/paizheng0827-code/second-memory/releases)
