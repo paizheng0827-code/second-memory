@@ -67,6 +67,24 @@
 #loginConfigNote { flex:1 1 230px; color:var(--ink); }
 .profile { cursor:pointer; }
 .capture-settings[hidden] { display:none; }
+#cloudPanel { margin-top:18px; padding:18px; border-radius:18px; border:1px solid var(--line);
+  background:color-mix(in srgb,var(--mint) 45%,var(--paper)); }
+#cloudPanel[hidden], #cloudPanel [hidden] { display:none; }
+#cloudPanel svg, #cloudSetup summary { color:var(--leaf); }
+#cloudSetup summary { cursor:pointer; font-weight:700; }
+#cloudSetup { border-top:1px solid var(--line); padding-top:10px; }
+.cloud-heading { flex:1 1 220px; min-width:0; }
+.cloud-heading h3 { margin:0; font:700 17px/1.6 var(--sans); }
+#cloudRepo { font:12px var(--mono); color:var(--soft-ink); }
+#cloudRun { background:var(--ink); color:var(--paper); }
+#cloudPanel #cloudStatus { color:var(--ink); }
+.cloud-copies { display:grid; gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)); white-space:pre-line; }
+.cloud-copies > div { border:1px solid var(--line); background:var(--paper); padding:12px; border-radius:14px; }
+#cloudPanel .cloud-copies p { margin:2px 0 0; }
+#cloudCompare { margin-bottom:15px; }
+.profile[data-sync-alert] { position:relative; }
+.profile[data-sync-alert]::after { content:''; position:absolute; top:0; right:0; width:10px; height:10px;
+  border-radius:50%; background:var(--coral); border:2px solid var(--paper); }
 .profile:focus-visible,.account-panel :is(button,input,summary):focus-visible { outline:3px solid var(--leaf); outline-offset:3px; }
 @media(max-width:580px) {
   #loginConfig summary span { display:block; margin-left:0; }

@@ -33,11 +33,23 @@ Windows 版打开「设置 → 账号」或点击右上角头像。官方安装�
 
 如果旧版在浏览器授权成功后仍显示“本机访客”，请升级到 1.17.2 或更新版本，再用新生成的验证码登录。应用确认授权后会收起验证码，切换到独立词库并显示登录账号。点击右上角头像可以核对用户名。
 
-- GitHub 登录会显示一组一次性验证码。点击“打开 GitHub 授权页”，确认浏览器地址为 [github.com/login/device](https://github.com/login/device)，输入本次登录生成的验证码。官方版本的授权应用是 [Second Memory SAT](https://github.com/apps/second-memory-sat)，发布者为 `paizheng0827-code`。请勿向他人提供验证码。授权后自动返回个人词库。应用只查询公开身份资料，不请求私有仓库或邮箱权限。
+- GitHub 登录会显示一组一次性验证码。点击“打开 GitHub 授权页”，确认浏览器地址为 [github.com/login/device](https://github.com/login/device)，输入本次登录生成的验证码。官方版本的授权应用是 [Second Memory SAT](https://github.com/apps/second-memory-sat)，发布者为 `paizheng0827-code`。请勿向他人提供验证码。登录本身无需安装 GitHub App。私有云同步需要单独授权专用仓库。
 - Google 登录会打开系统浏览器，选择账号并同意提供基本身份、邮箱和个人资料。账号邮箱需已验证。两种登录都可以在应用中取消。
-- 每个账号和访客分别保存本机词库、星级、计划和每日大考。首次登录会打开该账号自己的空词库。退出或关闭应用后回到访客，再次登录可继续使用原词库。GitHub 用户名变更不影响已有记录。应用只在本次运行中保留登录身份，不保存第三方登录令牌。
+- 每个账号和访客分别保存本机词库、星级、计划和每日大考。退出或关闭应用后回到访客。GitHub 用户名变更不影响已有记录。GitHub 登录令牌仅用于本次会话，保留在桌面主进程内存中。授权过期后请重新登录。
 
-登录不会跨设备同步单词或进度。数据保存在当前系统用户的本地应用目录，账号分开显示无法防止拥有本机文件权限的人读取数据。卸载或清除应用数据可能导致学习记录丢失。
+### GitHub 私有云同步（Windows 1.18.0 起）
+
+第一次建议在已存有学习记录的电脑上开启。点击右上角头像，使用 GitHub 登录，核对用户名和「我的词库」中的单词数量。访客和 Google 数据仍保留在原设备。
+
+1. 在自己的个人 GitHub 账号下[创建仓库](https://github.com/new?name=second-memory-data&visibility=private)，名称固定为 `second-memory-data`，确认选择 **Private** 并添加 README。已有这个专用私有仓库可跳过。
+2. [安装 Second Memory SAT](https://github.com/apps/second-memory-sat/installations/new)，选择 **Only select repositories**，只允许访问 `second-memory-data`。检查 **Contents** 为读写权限。已安装时可在 [Installed GitHub Apps](https://github.com/settings/installations) 调整授权。若没有读写选项，需应用维护者先配置权限。
+3. 返回应用「设置 → 账号 → GitHub 私有云同步」，点 **开启同步**。等到状态显示「已同步」并确认词数。换电脑前建议点一次 **立即同步**，确认成功后再关机。
+
+新电脑上首次登录同一账号时，会检查是否有云端记录。若这台电脑没有该账号的学习数据，应用会自动恢复并继续备份。已有记录时可以手动开启同步。学习时变更会先存在本机，再集中上传。离线或关闭得太快时，尚未上传的变化保留在本机，下次登录并连网后重试。暂停只影响本机。其他设备更新时，正在学习的窗口会提示你在账号页确认载入。
+
+若两边同时有修改，应用会暂停自动替换并列出两边的词数和熟记数。选择「使用云端版本」或「使用本机版本」会用所选版本整份替换另一份，**不会合并两边的修改**。覆盖有记录的本机版本或手动覆盖云端版本前，会在 `%APPDATA%\second-memory\sync-backups\github-账号数字ID` 保存被替换的数据，保留最近 5 份。请妥善保管本机备份。
+
+同步文件为私有仓库中的 `study-v1.json.gz`，包含词条、星级、添加时间、复习、学习活动、每日计划、考试、主题、提醒和吉祥物状态。应用不会上传访客数据、登录令牌、AI 密钥或取词截图。数据采用 gzip 压缩，未做端到端加密。Git 提交历史保留旧版本，删除单词或暂停同步不会清除历史。请保持仓库私有并避免共享访问权。本机文件仍可被拥有本机文件权限的人读取。
 
 ## 美式发音
 
@@ -135,9 +147,9 @@ npm start
 - `npm run test:night` 在临时词库中检查四种外观、夜间模式保存、吉祥物交互与小窗口布局。
 - `npm run test:exam` 使用临时词库检查每日大考、跨组覆盖、暂停续考、错词重练、计星和主题切换。
 - `npm run test:account` 使用临时目录和模拟授权响应检查配置、取消、切换账号、词库和大考记录隔离。用 `npm run test:account -- --packaged` 检查打包版。
-- `npm run test:login-flow -- --packaged` 在打包版的正式主窗口中模拟 GitHub 接口响应，验证授权等待、登录和退出后的页面刷新、词库切换和导航限制。
+- `npm run test:login-flow -- --packaged` 在正式主窗口中模拟 GitHub 接口，验证账号切换、自动备份、暂停、换机恢复、冲突处理和导航限制。
 - `npm run test:capture` 使用合成图片和 Windows 英语 OCR 测试原图标记、短语匹配、拼写纠错和 200 次依次确认。请先运行 `npm test` 准备词典。
-- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.17.2/`。首次安装依赖和下载打包组件需要联网。
+- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.18.0/`。首次安装依赖和下载打包组件需要联网。
 - 打包后可双击 `启动 Second Memory.cmd` 启动本地构建。
 
 
@@ -149,6 +161,8 @@ npm start
 - 新版本先更新 `package.json`、锁文件、界面版本号和 `RELEASE.md`。推送与应用版本相符的 `v主版本.次版本.修订号` 标签后，工作流测试并发布 Windows 安装包、免安装版、源码和 SHA-256 清单。历史版本保留。手动运行 Build Second Memory 时可选 `all_platforms` 试构建其他平台，不会自动发布。
 
 ### 给维护者的登录配置
+
+要支持私有同步，GitHub App 维护者需在 [Permissions & events](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration#changing-the-permissions-of-a-github-app) 将 Repository permissions 中的 **Contents** 设为 **Read and write**。无需 Administration、Workflows 或 Webhook。个人用户只需安装到自己的专用私有仓库。参见 [GitHub App 用户权限范围](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/authenticating-with-a-github-app-on-behalf-of-a-user) 与 [文件读写接口](https://docs.github.com/en/rest/repos/contents)。单独的 OAuth App 登录不请求仓库权限。
 
 在 Windows 版「设置 → 账号 → 登录配置」里可单独启用任一平台。只填写自己为本应用注册的公开 **Client ID**。保存到本机后立即生效，无需重新打包。清空输入框并保存可停用本机配置。发行包中已配置的 ID 优先，用户不能在设置中覆盖。请勿填写或提交 Client Secret、API 密钥、令牌或签名文件。
 

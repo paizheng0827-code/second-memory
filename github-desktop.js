@@ -11,7 +11,7 @@ const errors = {
   incorrect_device_code: 'GitHub 验证码无效，请重新登录。'
 };
 
-async function signIn(client, notify, signal, { request = fetch, wait = delay, now = Date.now } = {}) {
+async function signIn(client, notify, signal, { request = fetch, wait = delay, now = Date.now, onVerified } = {}) {
   if (!client) throw Error('请先配置 GitHub 客户端 ID。');
   const post = async (path, params) => {
     const reply = await request('https://github.com/login/' + path, {
@@ -56,7 +56,10 @@ async function signIn(client, notify, signal, { request = fetch, wait = delay, n
     if (!Number.isSafeInteger(user.id) || user.id <= 0 || typeof user.login !== 'string' || !user.login) {
       throw Error('GitHub 账号信息无效。');
     }
-    return {id:String(user.id), login:user.login, name:typeof user.name === 'string' && user.name || user.login};
+    const identity = {id:String(user.id), login:user.login, name:typeof user.name === 'string' && user.name || user.login};
+    signal.throwIfAborted();
+    onVerified?.(identity,reply.access_token);
+    return identity;
   }
   throw Error(expired);
 }

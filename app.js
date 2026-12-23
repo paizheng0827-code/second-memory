@@ -9,7 +9,10 @@ const seedWords = [
 const storageKey = key => typeof Account === 'undefined' ? key : Account.key(key);
 const storage = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem(storageKey(key))) ?? fallback; } catch { return fallback; } },
-  set(key, value) { localStorage.setItem(storageKey(key), JSON.stringify(value)); }
+  set(key, value) {
+    localStorage.setItem(storageKey(key), JSON.stringify(value));
+    if (typeof Account !== 'undefined') Account.changed?.(key);
+  }
 };
 let customWords = storage.get('sm_custom_words', []);
 let savedIds = new Set(storage.get('sm_saved_ids', []));

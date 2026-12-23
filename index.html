@@ -50,7 +50,7 @@
         </section>
 
         <button class="reminder-mini" id="openReminder"><span>◷</span><span><small>STUDY PING</small><b id="reminderState">设置提醒</b></span></button>
-        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.17.2 / 本地保存</p>
+        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.18.0 / <span id="saveMode">本地保存</span></p>
       </aside>
 
       <section class="content">
@@ -262,6 +262,39 @@
               </div>
             </div>
             <p id="accountNote" role="status" aria-live="polite"></p>
+            <section id="cloudPanel" aria-labelledby="cloudTitle" hidden>
+              <div class="account-actions">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 25a7 7 0 0 1-1-14 9 9 0 0 1 17 2 6 6 0 0 1-1 12Z"/>
+                  <path d="M13 17v-2a3 3 0 0 1 6 0v2"/><rect x="11.5" y="17" width="9" height="6" rx="2"/>
+                </svg>
+                <div class="cloud-heading"><h3 id="cloudTitle">GitHub 私有云同步</h3><span id="cloudRepo"></span></div>
+                <button id="cloudRun" type="button">开启同步</button>
+                <button id="cloudPause" type="button" hidden>暂停</button>
+              </div>
+              <p id="cloudStatus" role="status" aria-live="polite"></p>
+              <div id="cloudCompare" hidden>
+                <p id="cloudDifferences"></p>
+                <div class="cloud-copies">
+                  <div><strong>这台电脑</strong><p id="cloudLocalStats"></p></div>
+                  <div><strong>GitHub 私有仓库</strong><p id="cloudRemoteStats"></p></div>
+                </div>
+                <p>选择的版本会替换另一份数据。替换前会在本机保留备份，最近 5 份可用。</p>
+                <div class="account-actions">
+                  <button type="button" id="cloudPull">使用云端版本</button>
+                  <button type="button" id="cloudPush">使用本机版本</button>
+                </div>
+              </div>
+              <details id="cloudSetup">
+                <summary>首次设置与隐私说明</summary>
+                <p>在自己的 GitHub 账号下创建 <b>second-memory-data</b>，选 <b>Private</b> 并添加 README。安装 Second Memory SAT 时，选 <b>Only select repositories</b>，仅授权这个仓库读写 Contents。完成后点「开启同步」。</p>
+                <div class="account-actions">
+                  <button id="cloudCreate" type="button">① 创建私有仓库 ↗</button>
+                  <button id="cloudInstall" type="button">② 授权指定仓库 ↗</button>
+                </div>
+                <p>同步这个账号的单词、星级、复习、计划、考试、主题和提醒。访客数据、登录令牌和 AI 密钥不会上传。数据压缩保存，没有额外加密。请勿公开或共享仓库，Git 历史会保留旧版本。暂停只影响本机。</p>
+              </details>
+            </section>
             <details id="loginConfig" hidden>
               <summary>登录配置<span>仅供应用发布者或自行配置时使用</span></summary>
               <form id="loginConfigForm" autocomplete="off">
@@ -336,6 +369,8 @@
     </dialog>
 
     <div class="toast" id="toast" role="status"></div>
+    <script src="sync-data.js"></script>
+    <script src="sync-ui.js"></script>
     <script src="account.js"></script>
     <script src="sat-words.js"></script>
     <script src="study.js"></script>

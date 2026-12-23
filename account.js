@@ -6,7 +6,7 @@ const Account = (() => {
   const valid = user => typeof user?.id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(user.id)
     && ((user.provider === 'google' && typeof user.email === 'string' && user.email.includes('@'))
       || (user.provider === 'github' && typeof user.login === 'string' && user.login));
-  let profile = null;
+  let profile = null, sync = null;
   if (desktop) {
     profile = bridge.currentAccount();
   } else if (bridge?.mobile) {
@@ -67,7 +67,7 @@ const Account = (() => {
         return;
       }
       if (settings.github) {
-        note.textContent = '点击“使用 GitHub 登录”获取一次性验证码，再在浏览器中完成授权。';
+        note.textContent = 'GitHub 登录需在浏览器完成一次性验证。已开启私有同步的账号在新电脑登录时会自动恢复云端词库。';
       } else if (settings.google) {
         note.textContent = '点击“使用 Google 登录”，在系统浏览器中完成授权。';
       } else {
@@ -155,7 +155,10 @@ const Account = (() => {
     async function logout() {
       progress(true);
       try {
-        if (desktop) await bridge.signOut();
+        if (desktop) {
+          await sync?.stop();
+          await bridge.signOut();
+        }
         else { await bridge?.googleLogout?.(); sessionStorage.removeItem(mobileSession); }
         location.reload();
       } catch (err) { progress(false); note.textContent = message(err); }
@@ -171,7 +174,10 @@ const Account = (() => {
       el('accountAvatar').textContent = avatar.textContent = Array.from(profile.name || tag)[0].toUpperCase();
       avatar.title = names[profile.provider] + ' · ' + tag;
       avatar.setAttribute('aria-label','账号设置 · ' + avatar.title);
-      el('accountPrivacy').textContent = '当前使用此账号的本机词库。退出后回到访客词库，再次登录可继续学习。学习记录不会自动跨设备同步。';
+      el('accountPrivacy').textContent = '此账号的本机词库与访客独立。退出或关闭应用后，再次登录即可继续学习。';
+      if (profile.provider === 'github' && bridge?.syncAccount && typeof CloudSync !== 'undefined') {
+        sync = CloudSync.init(profile, key, bridge, avatar);
+      }
       buttons.google.textContent = '退出登录';
       buttons.google.onclick = logout;
       progress(false);
@@ -196,5 +202,5 @@ const Account = (() => {
       buttons.google.hidden = true;
     }
   }
-  return {key,init};
+  return {key,init,changed:field => sync?.changed(field)};
 })();

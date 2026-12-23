@@ -1,6 +1,6 @@
 {
   "name": "second-memory",
-  "version": "1.17.2",
+  "version": "1.18.0",
   "description": "A dreamy SAT vocabulary desktop app",
   "main": "main.js",
   "scripts": {
@@ -67,6 +67,9 @@
       "account.css",
       "google-desktop.js",
       "github-desktop.js",
+      "github-sync.js",
+      "sync-data.js",
+      "sync-ui.js",
       "desktop-accounts.js",
       "login-config.js",
       "google-public.json",

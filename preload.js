@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('desktop', {
   signIn: provider => ipcRenderer.invoke('account-login',provider),
   cancelSignIn: () => ipcRenderer.invoke('account-cancel'),
   signOut: () => ipcRenderer.invoke('account-logout'),
+  syncAccount: input => ipcRenderer.invoke('account-sync',input),
   askAI: request => ipcRenderer.invoke('ask-ai', request),
   generateWord: request => ipcRenderer.invoke('generate-word', request),
   pronunciationAudio: text => ipcRenderer.invoke('pronunciation-audio', text),

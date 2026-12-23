@@ -1,15 +1,18 @@
 const { configuration } = require('./login-config');
 const google = require('./google-desktop');
 const github = require('./github-desktop');
+const {createSync} = require('./github-sync');
 
 const pages = {
   google:'https://console.cloud.google.com/auth/clients',
   github:'https://github.com/settings/applications/new',
-  device:github.verificationPage
+  device:github.verificationPage,
+  createSyncRepo:'https://github.com/new?name=second-memory-data&visibility=private',
+  installSync:'https://github.com/apps/second-memory-sat/installations/new'
 };
 
 function registerAccounts({app, ipcMain, shell}, getWindow, providers = {google,github}, configFactory = configuration) {
-  let profile = null, attempt = null, config;
+  let profile = null, attempt = null, config, cloud = null;
   const settings = () => config ??= configFactory(app.getPath('userData'));
   function trusted(event) {
     const win = getWindow();
@@ -37,9 +40,17 @@ function registerAccounts({app, ipcMain, shell}, getWindow, providers = {google,
     if (typeof page !== 'string' || !Object.hasOwn(pages,page) || (page === 'device' && !attempt?.device)) {
       throw Error('无效的账号页面。');
     }
+    if ((page === 'createSyncRepo' || page === 'installSync') && !cloud) throw Error('请先登录 GitHub。');
     await shell.openExternal(pages[page]);
   });
-  function clear() { cancel(); profile = null; }
+  handle('account-sync', async (_, input) => {
+    const active = cloud;
+    if (!active || profile?.provider !== 'github') throw Error('请先使用 GitHub 账号登录。');
+    const result = await active.sync(input);
+    if (active !== cloud) throw Error('登录状态已改变。');
+    return result;
+  });
+  function clear() { cancel(); cloud?.close(); cloud = null; profile = null; }
   handle('account-cancel',clear);
   handle('account-logout',clear);
   handle('account-login',async (event, provider) => {
@@ -52,15 +63,19 @@ function registerAccounts({app, ipcMain, shell}, getWindow, providers = {google,
       const client = (await (await settings()).get())[provider];
       signal.throwIfAborted();
       if (!client) throw Error('请先在“登录配置”中填写公开客户端 ID。');
+      let verified;
       const user = provider === 'google'
         ? await providers.google.signIn(url => shell.openExternal(url), client, fetch, 180000, signal)
         : await providers.github.signIn(client, ({code, expiresAt}) => {
           if (signal.aborted || !trusted(event)) return;
           controller.device = true;
           event.sender.send('github-code',{code,expiresAt});
-        }, signal);
+        }, signal, {onVerified:(identity,token) => {
+          verified = createSync(identity,token,app.getPath('userData'));
+        }});
       signal.throwIfAborted();
       if (!trusted(event)) throw Error('登录窗口已关闭。');
+      cloud = verified || null;
       profile = {provider,...user};
       const win = getWindow();
       win.show();

@@ -10,7 +10,7 @@ fs.mkdirSync(path.join(dir,'assets'), {recursive:true});
 for (const file of ['starry.css','mascot.css','mascot.js','assets/starry-night.png','assets/xinggu.png']) {
   fs.copyFileSync(file, path.join(dir,file));
 }
-for (const file of ['styles.css','study.css','pronunciation.css','account.css','account.js','ai.js','app.js','today.js',
+for (const file of ['styles.css','study.css','pronunciation.css','account.css','account.js','sync-data.js','sync-ui.js','ai.js','app.js','today.js',
   'daily-quiz.js','exam.js','exam-core.js','exam.css','dictionary-core.js','sat-words.js','study.js','pronunciation.js','THIRD_PARTY_NOTICES.txt']) {
   fs.copyFileSync(file, path.join(dir,file));
 }
