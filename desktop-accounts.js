@@ -3,6 +3,7 @@ const google = require('./google-desktop');
 const github = require('./github-desktop');
 const {createSync, installPage} = require('./github-sync');
 const path = require('node:path');
+const {rememberLogin,credentials}=require('./remember-login');
 
 const pages = {
   google:'https://console.cloud.google.com/auth/clients',
@@ -13,7 +14,24 @@ const manualLink = 'https://github.com/new';
 
 function registerAccounts({app, ipcMain, shell, BrowserWindow, screen, safeStorage, Notification}, getWindow, providers = {google,github}, configFactory = configuration) {
   let profile = null, attempt = null, config, cloud = null, guide = null;
+  let loginVault;
+  const vault=()=>loginVault??=rememberLogin(app.getPath('userData'),safeStorage);
+  let session=null, remember=false, warning='', saving=false;
   const settings = () => config ??= configFactory(app.getPath('userData'));
+  const loginState=()=>({enabled:remember,available:vault().available(),warning,
+    shortLived:!!session?.expires && !session.refresh});
+  async function restore() {
+    try {
+      const saved=await vault().restore(async()=> (await settings()).get(),providers);
+      remember=!!saved.enabled;
+      warning=saved.warning||'';
+      if (!saved.session) return;
+      const {provider,access}=saved.session;
+      if (provider==='github') cloud=createSync(saved.user,access,app.getPath('userData'));
+      profile={provider,...saved.user};
+      session=saved.session;
+    } catch {warning='自动登录未完成，请手动登录。';}
+  }
   function trusted(event) {
     const win = getWindow();
     return !!win && !win.isDestroyed() && event.sender === win.webContents && event.senderFrame === win.webContents.mainFrame;
@@ -72,6 +90,22 @@ function registerAccounts({app, ipcMain, shell, BrowserWindow, screen, safeStora
   // Called once during page startup before any account-specific storage is read.
   ipcMain.on('account-current', event => { event.returnValue = trusted(event) ? profile : null; });
   handle('account-settings', async () => (await settings()).get());
+  handle('account-remember',async (_,enable)=>{
+    if (enable===undefined) return loginState();
+    if (typeof enable!=='boolean' || saving || attempt) throw Error('请先完成当前操作。');
+    saving=true;
+    try {
+      if (!enable) await vault().forget();
+      else if (!vault().available()) throw Error('此设备暂时无法安全保存登录信息。');
+      else if (profile) {
+        if (!session) throw Error('请重新登录后再开启自动登录。');
+        await vault().save(session);
+      }
+      remember=enable;
+      warning='';
+      return loginState();
+    } finally {saving=false;}
+  });
   handle('account-configure', async (_, data) => {
     if (attempt || profile) throw Error('请先退出账号或取消登录。');
     if (!data || typeof data.google !== 'string' || typeof data.github !== 'string') throw Error('无效的登录配置。');
@@ -101,12 +135,18 @@ function registerAccounts({app, ipcMain, shell, BrowserWindow, screen, safeStora
     if (result.kind === 'ready') closeGuide();
     return result;
   });
-  function clear() { cancel(); cloud?.close(); cloud = null; profile = null; }
+  function clear() { cancel(); cloud?.close(); cloud = null; profile = null; session=null; }
   handle('account-cancel',clear);
-  handle('account-logout',clear);
+  handle('account-logout',async ()=>{
+    if (saving) throw Error('正在保存自动登录设置，请稍后再试。');
+    await vault().forget();
+    remember=false;
+    warning='';
+    clear();
+  });
   handle('account-login',async (event, provider) => {
     if (provider !== 'github' && provider !== 'google') throw Error('不支持的登录方式。');
-    if (attempt || profile) throw Error('请先完成当前登录或退出账号。');
+    if (attempt || profile || saving) throw Error('请先完成当前登录或退出账号。');
     const controller = new AbortController();
     attempt = controller;
     const {signal} = controller;
@@ -114,18 +154,32 @@ function registerAccounts({app, ipcMain, shell, BrowserWindow, screen, safeStora
       const client = (await (await settings()).get())[provider];
       signal.throwIfAborted();
       if (!client) throw Error('请先在“登录配置”中填写公开客户端 ID。');
-      let verified;
+      let verified, next;
+      const onVerified=(identity,token,reply)=>{
+        next=credentials(provider,client,identity.id,reply||{access_token:token});
+        if (provider==='github') verified=createSync(identity,token,app.getPath('userData'));
+      };
       const user = provider === 'google'
-        ? await providers.google.signIn(url => shell.openExternal(url), client, fetch, 180000, signal)
+        ? await providers.google.signIn(url => shell.openExternal(url), client, fetch, 180000, signal,{onVerified,remember})
         : await providers.github.signIn(client, ({code, expiresAt}) => {
           if (signal.aborted || !trusted(event)) return;
           controller.device = true;
           event.sender.send('github-code',{code,expiresAt});
-        }, signal, {onVerified:(identity,token) => {
-          verified = createSync(identity,token,app.getPath('userData'));
-        }});
+        }, signal, {onVerified});
       signal.throwIfAborted();
       if (!trusted(event)) throw Error('登录窗口已关闭。');
+      warning='';
+      if (remember && next) {
+        try {
+          await vault().save(next);
+          if (signal.aborted) await vault().forget();
+        } catch {
+          remember=false;
+          warning='本次已登录，但自动登录信息保存失败。';
+        }
+        signal.throwIfAborted();
+      }
+      session=next||null;
       cloud = verified || null;
       profile = {provider,...user};
       const win = getWindow();
@@ -141,6 +195,6 @@ function registerAccounts({app, ipcMain, shell, BrowserWindow, screen, safeStora
       if (attempt === controller) attempt = null;
     }
   });
-  return {cancel,clear};
+  return {cancel,clear,restore};
 }
 module.exports = {registerAccounts};

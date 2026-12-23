@@ -5,7 +5,8 @@ const {DatabaseSync}=require('node:sqlite');
 
 function memoryDB() {
   const db=new DatabaseSync(':memory:');
-  db.exec(fs.readFileSync('community/drizzle/0000_circle.sql','utf8'));
+  for (const file of fs.readdirSync('community/drizzle').filter(name=>name.endsWith('.sql')).sort())
+    db.exec(fs.readFileSync('community/drizzle/'+file,'utf8'));
   return {
     raw:db,
     prepare(sql){
@@ -41,6 +42,14 @@ async function go() {
   const a=create(),b=create(),c=create();
   await a('sync',{},401);
   const first=(await a('join')).me, second=(await b('join')).me;
+  assert.equal(first.avatar,0);
+  const mine=(await a('profile',{nickname:'  小鹿  7 ',avatar:8,peer:second.handle})).me;
+  assert.equal(mine.nickname,'小鹿 7');
+  assert.equal(mine.code,first.code);
+  assert.equal(mine.avatar,8);
+  assert.equal((await b('sync')).me.nickname,'');
+  for (const nickname of ['<img>','abc\n123','--','a'.repeat(17),'隐\u202E藏']) await a('profile',{nickname,avatar:1},400);
+  await a('profile',{nickname:'abc',avatar:12},400);
   await c('join');
   assert(!(await c('sync')).board.rows.length);
   await a('settings',{share:true,ranked:true,learned:20});
@@ -49,6 +58,7 @@ async function go() {
   assert.equal(board.total,2);
   assert.deepEqual(board.rows.map(x=>x.place),[1,1]);
   assert(!JSON.stringify(board).includes(first.code));
+  assert.equal(board.rows.find(r=>r.handle===first.handle).nickname,mine.nickname);
   await a('invite',{code:second.code});
   assert.equal((await b('sync')).people[0].state,'received');
   await a('accept',{peer:second.handle},400);
@@ -63,9 +73,13 @@ async function go() {
   const result=await b('sync');
   assert.equal(result.board.place,2);
   assert.equal(result.feed.length,2);
+  assert.equal(result.feed[0].avatar,8);
+  assert.equal(result.people[0].nickname,mine.nickname);
   assert(!(await c('sync')).feed.length);
   await a('sync',{events});
   assert.deepEqual((await b('sync')).feed,result.feed);
+  await a('profile',{nickname:'',avatar:0});
+  assert.equal((await b('sync')).feed[0].nickname,'');
   await a('sync',{events:[{day,kind:'exam',value:-50}]},400);
   await a('sync',{events:[{day,kind:'exam',value:500}]});
   assert.equal((await b('sync')).feed.find(e=>e.kind==='exam').value,500);

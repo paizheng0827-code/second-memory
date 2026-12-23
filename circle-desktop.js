@@ -26,10 +26,15 @@ function registerCircle({app,safeStorage,Notification},handle,profile,getWindow)
   handle('circle-request',async (_,who,input)=>{
     if (who!==owner() || flight || !input) throw Error('学习圈正在切换，请稍后重试。');
     const {action,code,peer,ranked,share,learned,page,board}=input;
-    if (!['join','sync','settings','invite','accept','remove','block','unblock','leave'].includes(action))
+    if (!['join','sync','settings','profile','invite','accept','remove','block','unblock','leave'].includes(action))
       throw Error('不支持的学习圈操作。');
     // The community uses a dedicated opaque device key, never a login token.
     const body={action,board:board===true,page:Number.isSafeInteger(page)?page:0};
+    if (action==='profile') {
+      if (typeof input.nickname!=='string' || input.nickname.length>48 ||
+          !Number.isInteger(input.avatar) || input.avatar<0 || input.avatar>11) throw Error('请检查昵称和头像。');
+      Object.assign(body,{nickname:input.nickname,avatar:input.avatar});
+    }
     if (action==='invite') body.code=String(code).toUpperCase().replace(/[\s-]/g,'');
     if (['accept','remove','block','unblock'].includes(action)) body.peer=String(peer);
     if (action==='settings') Object.assign(body,{ranked:ranked===true,share:share===true});

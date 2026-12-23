@@ -1,0 +1,58 @@
+.circle-face-name { display:flex; gap:10px; align-items:center; min-width:0; overflow-wrap:anywhere; }
+.circle-face { height:40px; width:40px; display:inline-grid; place-items:center; border-radius:40%; font:24px/1 "Segoe UI Emoji",sans-serif; flex:none; box-shadow:inset 0 -3px 1px #54338212; }
+.circle-face img { width:86%; height:86%; object-fit:contain; }
+.circle-face.color-0 {background:#e7dbff;} .circle-face.color-1 {background:#ffe4c5;}
+.circle-face.color-2 {background:#cfe3ff;} .circle-face.color-3 {background:#ffdae4;}
+.circle-face.color-4 {background:#d4f5db;} .circle-face.color-5 {background:#fff1bc;}
+#circleView #myAvatar { padding:0; border:none; border-radius:40%; }
+#myAvatar .circle-face { height:50px; width:50px; font-size:30px; }
+#editCircle { box-sizing:border-box; width:min(470px,94vw); max-height:95vh; padding:24px; background:var(--paper);
+ color:var(--ink); border-radius:26px; box-shadow:0 20px 80px #150f3040; border:1px solid var(--line); font:14px/1.5 var(--sans); }
+#editCircle::backdrop { background:#14163185; backdrop-filter:blur(5px); }
+#editCircle h2 {font-size:20px;margin:0;}
+#editCircle button,#startTour {background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:24px;font:600 14px var(--sans);padding:9px 16px;}
+#editCircle button:hover,#startTour:hover {border-color:var(--leaf);}
+#editCircle h2+button {font-size:20px; width:34px; height:34px;padding:0;}
+#editCircle #saveFace {background:var(--ink);color:var(--paper);}
+.circle-preview {margin:15px 0;padding:17px;border-radius:16px;background:linear-gradient(110deg,var(--mint),color-mix(in srgb,var(--coral) 15%,var(--paper)));display:flex;gap:15px;align-items:center;font:700 20px var(--sans);overflow-wrap:anywhere;}
+#previewFace .circle-face {width:65px; height:65px; font-size:38px;}
+#circleNickname { width:100%;padding:10px 13px;border-radius:12px;border:1px solid var(--line); background:var(--paper);color:var(--ink);margin-top:5px;font:600 16px var(--sans);}
+#editCircle p,#nameLength {font-size:13px;color:var(--soft-ink);}
+#editCircle p {margin:8px 0 14px;}
+#editCircle #editStatus {color:var(--leaf);font-weight:600;min-height:20px;}
+#faceChoices {display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:10px;}
+#faceChoices button {padding:4px;display:grid;place-items:center;border-radius:18px;border:2px solid transparent;}
+#faceChoices [aria-pressed=true] {border-color:var(--leaf); background:var(--mint);}
+#faceChoices button:hover {border-color:var(--line);}
+#faceChoices .circle-face {height:44px;width:44px;font-size:27px;}
+#editCircle :is(button,input):focus-visible {outline:2px solid var(--leaf);outline-offset:2px;}
+.personal-settings {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;
+  margin:16px 0 0;padding:15px 0 0;border-top:1px solid var(--line);}
+#rememberRow {flex:1 1 260px;}
+#rememberRow label {display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;cursor:pointer;}
+#rememberLogin {width:17px;height:17px;accent-color:var(--leaf);margin:0;}
+#rememberRow #rememberNote {margin:4px 0 0;}
+#tour[hidden] {display:none;}
+/* Keep the highlighted control under the pointer during page changes. */
+body:has(#tour:not([hidden])) .view {animation:none;}
+#tour {position:fixed;inset:0;z-index:10000;pointer-events:none;isolation:isolate;}
+#tourLight {position:absolute;border-radius:15px;border:3px solid #fff9de;
+  box-shadow:0 0 0 3px #9471ea,0 0 0 200vmax rgba(17,16,43,.62),0 0 22px #e3d7ff;}
+.tour-shield {position:absolute;pointer-events:auto;touch-action:none;}
+#tourCard {position:absolute;pointer-events:auto;width:min(344px,calc(100vw - 24px));padding:19px 21px;
+  color:var(--ink);border:1px solid var(--line);border-radius:23px;background:var(--paper);max-height:calc(100vh - 32px);
+  box-shadow:0 14px 56px #19163842;overflow:auto;font:14px/1.65 var(--sans);}
+.tour-head,.tour-controls {display:flex;align-items:center;gap:10px;}
+.tour-head img {width:39px;height:39px;object-fit:contain;}
+.tour-head span {font-weight:700;color:var(--leaf);}
+.tour-head b {font:12px var(--mono);color:var(--soft-ink);}
+#tourTrack {height:5px;overflow:hidden;margin:12px 0 16px;background:var(--mint);border-radius:6px;}
+#tourTrack i {background:var(--leaf);display:block;height:100%;border-radius:inherit;}
+#tourTitle {font-size:20px;line-height:1.35;margin:0;}
+#tourBody {font-size:15px;margin:8px 0 20px;}
+#tourCard button {border:none;border-radius:22px;font:600 14px var(--sans);padding:10px 17px;color:var(--ink);background:var(--mint);}
+#tourCard #tourSkip {background:transparent;color:var(--soft-ink);padding:5px;margin-left:auto;}
+#tourCard #tourNext {background:var(--ink);color:var(--paper);margin-left:auto;}
+#tourCard button:hover {box-shadow:0 0 0 2px var(--line);}
+#tourCard button:focus-visible {outline:2px solid var(--leaf);outline-offset:3px;}
+#tourCard button:disabled {visibility:hidden;}

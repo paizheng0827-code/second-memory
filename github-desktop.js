@@ -47,20 +47,22 @@ async function signIn(client, notify, signal, { request = fetch, wait = delay, n
     }
     if (reply.error || typeof reply.access_token !== 'string' || !reply.access_token) throw Error('GitHub 授权失败，请重新登录。');
     if (reply.scope) throw Error('此应用曾获得额外权限。请在 GitHub 撤销该应用的授权后重新登录。');
-    const response = await request('https://api.github.com/user', {
-      headers:{...headers, Authorization:'Bearer ' + reply.access_token}, redirect:'error',
-      signal:AbortSignal.any([signal, AbortSignal.timeout(20000)])
-    });
-    if (!response.ok) throw Error('无法验证 GitHub 账号，请稍后再试。');
-    const user = await response.json();
-    if (!Number.isSafeInteger(user.id) || user.id <= 0 || typeof user.login !== 'string' || !user.login) {
-      throw Error('GitHub 账号信息无效。');
-    }
-    const identity = {id:String(user.id), login:user.login, name:typeof user.name === 'string' && user.name || user.login};
+    const identity = await verify(reply.access_token,signal,request);
     signal.throwIfAborted();
-    onVerified?.(identity,reply.access_token);
+    onVerified?.(identity,reply.access_token,reply);
     return identity;
   }
   throw Error(expired);
 }
-module.exports = {signIn, verificationPage};
+async function verify(token,signal,request=fetch) {
+  const response = await request('https://api.github.com/user', {
+    headers:{...headers, Authorization:'Bearer ' + token}, redirect:'error',
+    signal:AbortSignal.any([signal, AbortSignal.timeout(20000)])
+  });
+  if (!response.ok) throw Object.assign(Error('无法验证 GitHub 账号，请稍后再试。'),{status:response.status});
+  const user = await response.json();
+  if (!Number.isSafeInteger(user.id) || user.id <= 0 || typeof user.login !== 'string' || !user.login)
+    throw Error('GitHub 账号信息无效。');
+  return {id:String(user.id),login:user.login,name:typeof user.name==='string' && user.name || user.login};
+}
+module.exports = {signIn, verify, verificationPage};

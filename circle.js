@@ -9,6 +9,54 @@ const StudyCircle=(()=>{
   let info,tab='awards',page=0,busy=false,timer,lastRefresh=0;
   const save=()=>storage.set('sm_circle_local',prefs);
   const count=n=>n.toLocaleString('en-US');
+  const faces=[['星咕',''],['小狐狸','🦊'],['熊猫','🐼'],['小兔子','🐰'],['青蛙','🐸'],['小猫','🐱'],
+    ['考拉','🐨'],['小鲸鱼','🐳'],['企鹅','🐧'],['柴犬','🐶'],['小恐龙','🦕'],['水獭','🦦']];
+  const editor=el('editCircle'), nickname=el('circleNickname');
+  let picked=0;
+  function face(id) {
+    const i=Number.isInteger(id) && faces[id]?id:0;
+    return '<span class="circle-face color-'+(i%6)+'" aria-hidden="true">'+
+      (i?faces[i][1]:'<img src="assets/xinggu.png" alt="">')+'</span>';
+  }
+  function preview() {
+    const name=nickname.value.normalize('NFKC').trim().replace(/ +/g,' ');
+    el('previewFace').innerHTML=face(picked);
+    el('previewName').textContent=name||C.alias(info.me.handle);
+    el('nameLength').textContent=Array.from(name).length+' / 16';
+    for (const btn of el('faceChoices').children) btn.setAttribute('aria-pressed',String(Number(btn.dataset.face)===picked));
+    el('editStatus').textContent='';
+  }
+  function edit() {
+    if (!info) return;
+    nickname.value=info.me.nickname||'';
+    picked=info.me.avatar||0;
+    el('faceChoices').innerHTML=faces.map(([label],i)=>'<button type="button" aria-label="'+label+'" data-face="'+i+'">'+face(i)+'</button>').join('');
+    preview();
+    editor.showModal();
+    nickname.focus();
+  }
+  nickname.oninput=preview;
+  el('faceChoices').onclick=event=>{
+    const btn=event.target.closest('button');
+    if (btn) {picked=Number(btn.dataset.face);preview();}
+  };
+  el('resetFace').onclick=()=>{nickname.value='';picked=0;preview();};
+  for (const btn of editor.querySelectorAll('.circle-cancel')) btn.onclick=()=>editor.close();
+  el('editCircleForm').onsubmit=async e=>{
+    e.preventDefault();
+    const name=nickname.value.normalize('NFKC').trim().replace(/ +/g,' ');
+    if (name && (!/^[\p{L}\p{N} _·-]+$/u.test(name) || !/[\p{L}\p{N}]/u.test(name) || Array.from(name).length>16)) {
+      el('editStatus').textContent='昵称限 1 到 16 个字，可用文字、数字、空格、间隔号、短横线和下划线。';
+      nickname.focus();
+      return;
+    }
+    el('saveFace').disabled=true;
+    el('editStatus').textContent='正在保存…';
+    const saved=await request('profile',{nickname:name,avatar:picked});
+    el('saveFace').disabled=false;
+    if (saved) {editor.close();showToast('学习号资料已更新');}
+    else el('editStatus').textContent=el('circleStatus').textContent;
+  };
   function awards() {
     const total=learned.size,levels=C.steps(total);
     const next=levels.find(n=>n>total),won=levels.filter(n=>n<=total).length;
@@ -84,7 +132,8 @@ const StudyCircle=(()=>{
     el('friendPanel').hidden=!info || tab!=='friends';
     el('boardPanel').hidden=!info || tab!=='board';
     if (!info) return;
-    el('circleName').textContent=C.alias(info.me.handle);
+    el('circleName').textContent=C.displayName(info.me);
+    el('myAvatar').innerHTML=face(info.me.avatar);
     el('friendCode').textContent=info.me.code.match(/.{4}/g).join('-')+'  ⧉';
     const people=info.people;
     el('friendCount').textContent=people.filter(p=>p.state==='friend').length||'';
@@ -92,18 +141,18 @@ const StudyCircle=(()=>{
       friend:[['remove','解除'],['block','屏蔽']],sent:[['remove','撤回']],blocked:[['unblock','取消屏蔽']]};
     const states={received:'申请加你为好友',friend:'已互加',sent:'等待对方确认',blocked:'已屏蔽'};
     el('friendList').innerHTML=people.length?people.map(p=>`<div class="circle-person">
-      <div><strong>${C.alias(p.handle)}</strong><small>${states[p.state]}</small></div>
+      <div class="circle-face-name">${face(p.avatar)}<div><strong>${escapeHtml(C.displayName(p))}</strong><small>${states[p.state]} · #${escapeHtml(p.handle.slice(-4))}</small></div></div>
       <div>${buttons[p.state].map(([action,label])=>`<button data-circle="${action}" data-peer="${escapeHtml(p.handle)}">${label}</button>`).join(' ')}</div>
     </div>`).join(''):'<p>把好友码分享给认识的朋友，双方确认后就能互相提醒。</p>';
-    el('friendFeed').innerHTML=info.feed.length?info.feed.map(e=>`<div class="circle-person"><div>
-      <strong>${escapeHtml(C.message(e))}</strong><small>${new Date(e.sent).toLocaleString('zh-CN',{hour12:false})}</small></div></div>`).join('')
+    el('friendFeed').innerHTML=info.feed.length?info.feed.map(e=>`<div class="circle-person"><div class="circle-face-name">${face(e.avatar)}<div>
+      <strong>${escapeHtml(C.message(e))}</strong><small>${new Date(e.sent).toLocaleString('zh-CN',{hour12:false})}</small></div></div></div>`).join('')
       :'<p>最近还没有动态。好友开启分享后，完成新词目标或每日大考就会出现在这里。</p>';
     if (tab!=='board') return;
     const board=info.board;
     el('myRank').textContent=!info.me.ranked?'尚未参榜':board?.place?'我的排名 · '+board.place:'';
     el('rankInfo').textContent=board?'共 '+count(board.total)+' 人自愿参榜 · 词数相同并列 · 成绩由客户端上报':'正在读取榜单…';
     el('rankRows').innerHTML=!board?'':board.rows.length?board.rows.map(r=>`<div class="circle-rank ${r.handle===info.me.handle?'own':''}">
-      <b>${Number(r.place)}</b><strong>${C.alias(r.handle)}${r.handle===info.me.handle?'（我）':''}</strong>
+      <b>${Number(r.place)}</b><strong class="circle-face-name">${face(r.avatar)}${escapeHtml(C.displayName(r))}${r.handle===info.me.handle?'（我）':''}</strong>
       <span>${count(Number(r.learned))} 词</span></div>`).join(''):'<p>这一页还没有成绩。可在分享设置中参加大榜。</p>';
     el('rankPages').hidden=!board || board.total<=board.pageSize && !page;
     if (board) {
@@ -128,7 +177,7 @@ const StudyCircle=(()=>{
   }
   async function request(action,extra={}) {
     if (!bridge?.circle) return status('请使用 Windows 桌面版连接学习圈。');
-    if (busy || (!prefs.joined && action!=='join')) return;
+    if (busy || (editor.open && action!=='profile') || (!prefs.joined && action!=='join')) return;
     busy=true;
     const showBoard=visible() && tab==='board';
     const today=Study.dateKey(Date.now());
@@ -172,6 +221,7 @@ const StudyCircle=(()=>{
         '更新于 '+new Date().toLocaleTimeString('zh-CN',{hour12:false})+' · '+(prefs.share?'好友动态分享已开启':'未向好友分享动态'));
       display();
       if (prefs.queue.length || (visible() && tab==='board' && !showBoard)) schedule();
+      return true;
     } catch(err) {
       status(String(err.message||'学习圈暂时不可用。').replace(/^Error invoking remote method .*?: Error: /,''));
     } finally {
@@ -200,6 +250,7 @@ const StudyCircle=(()=>{
     if (btn.dataset.tab) return select(btn.dataset.tab);
     const action=btn.dataset.circle;
     if (!action || busy || action==='invite') return;
+    if (action==='profile') return edit();
     if (action==='options') {
       configure();
       el('circleOptions').hidden=!el('circleOptions').hidden;
@@ -215,7 +266,7 @@ const StudyCircle=(()=>{
       return request(action,{ranked,share:el('shareActivity').checked,learned:ranked?learned.size:undefined});
     }
     if (action==='leave' && !confirm('删除本机当前档案的匿名学习号、好友关系、动态和排名？你的词库、星级和里程碑会保留。')) return;
-    if (['remove','block'].includes(action) && !confirm('确认'+btn.textContent+' '+C.alias(btn.dataset.peer)+'？')) return;
+    if (['remove','block'].includes(action) && !confirm('确认'+btn.textContent+' '+C.displayName(info.people.find(p=>p.handle===btn.dataset.peer))+'？')) return;
     if (action==='prev'||action==='next') {
       page=Math.max(0,page+(action==='prev'?-1:1));
       return request('sync');

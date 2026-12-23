@@ -7,7 +7,7 @@ const out = target === 'ios' ? 'mobile/ios/Resources' : 'mobile/android/app/src/
 const dir = path.join(out, 'www');
 fs.mkdirSync(dir, {recursive:true});
 fs.mkdirSync(path.join(dir,'assets'), {recursive:true});
-for (const file of ['starry.css','mascot.css','mascot.js','assets/starry-night.png','assets/xinggu.png','circle.js','circle-core.js','circle.css']) {
+for (const file of ['starry.css','mascot.css','mascot.js','assets/starry-night.png','assets/xinggu.png','circle.js','circle-core.js','circle.css','personal.css','tour.js']) {
   fs.copyFileSync(file, path.join(dir,file));
 }
 for (const file of ['styles.css','study.css','pronunciation.css','account.css','account.js','sync-data.js','sync-ui.js','ai.js','app.js','today.js',

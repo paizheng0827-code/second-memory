@@ -53,7 +53,7 @@ function createWindow() {
 }
 app.whenReady().then(async () => {
   if (process.platform==='win32') app.setAppUserModelId?.('com.secondmemory.desktop');
-  await loadCaptureSettings(); createWindow();
+  await Promise.all([loadCaptureSettings(),accounts.restore()]); createWindow();
   if (process.platform === 'win32') {
     try { updateRegisteredShortcut(captureSettings); } catch { shortcutRegistered = false; }
     if (captureSettings.selectionEnabled) startSelectionMonitor();

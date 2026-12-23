@@ -33,7 +33,7 @@ async function processRequest(request,db) {
   const sql=(query,...args)=>db.prepare(query).bind(...args);
   const now=Date.now();
   const auth=await hash(key);
-  const find=()=>sql('SELECT id,handle,code,ranked,share,learned FROM members WHERE auth=?',auth).first();
+  const find=()=>sql('SELECT id,handle,code,ranked,share,learned,nickname,avatar FROM members WHERE auth=?',auth).first();
   let me=await find();
   const {action,peer,page=0}=body;
   if (!validInt(page,0,1000000)) fail();
@@ -54,7 +54,14 @@ async function processRequest(request,db) {
   }
   if (!me) fail('请先加入学习圈。',401);
   const id=me.id;
-  if (action==='settings') {
+  if (action==='profile') {
+    if (typeof body.nickname!=='string' || !validInt(body.avatar,0,11)) fail();
+    const nickname=body.nickname.normalize('NFKC').trim().replace(/ +/g,' ');
+    if (nickname && (!/^[\p{L}\p{N} _·-]+$/u.test(nickname) || !/[\p{L}\p{N}]/u.test(nickname) || [...nickname].length>16))
+      fail('昵称限 1 到 16 个字，可用文字、数字、空格、间隔号、短横线和下划线。');
+    await sql('UPDATE members SET nickname=?,avatar=? WHERE id=?',nickname,body.avatar,id).run();
+    me=await find();
+  } else if (action==='settings') {
     if (typeof body.share!=='boolean' || typeof body.ranked!=='boolean' ||
         (body.ranked && !validInt(body.learned,0,1000000))) fail();
     const batch=[sql('UPDATE members SET share=?,ranked=?,learned=? WHERE id=?',
@@ -105,22 +112,23 @@ async function processRequest(request,db) {
   } else if (action!=='join') fail();
 
   const queries=[
-    sql(`SELECT m.handle,CASE WHEN l.state='pending' THEN CASE WHEN l.initiator=? THEN 'sent' ELSE 'received' END
+    sql(`SELECT m.handle,m.nickname,m.avatar,CASE WHEN l.state='pending' THEN CASE WHEN l.initiator=? THEN 'sent' ELSE 'received' END
       ELSE l.state END AS state FROM links l JOIN members m ON m.id=CASE WHEN l.a=? THEN l.b ELSE l.a END
       WHERE (l.a=? OR l.b=?) AND (l.state<>'blocked' OR l.initiator=?) ORDER BY l.since DESC`,id,id,id,id,id),
-    sql(`SELECT m.handle,e.day,e.kind,e.value,e.sent FROM links l
+    sql(`SELECT m.handle,m.nickname,m.avatar,e.day,e.kind,e.value,e.sent FROM links l
       JOIN members m ON m.id=CASE WHEN l.a=? THEN l.b ELSE l.a END JOIN achievements e ON e.member=m.id
       WHERE (l.a=? OR l.b=?) AND l.state='friend' AND m.share=1 AND e.sent>l.since AND e.sent>?
       ORDER BY e.sent DESC LIMIT 60`,id,id,id,now-36*hour)
   ];
   if (body.board===true) {
-    queries.push(sql(`SELECT handle,learned,RANK() OVER (ORDER BY learned DESC) AS place
+    queries.push(sql(`SELECT handle,nickname,avatar,learned,RANK() OVER (ORDER BY learned DESC) AS place
       FROM members WHERE ranked=1 ORDER BY learned DESC,id LIMIT ? OFFSET ?`,pageSize,page*pageSize));
     queries.push(sql(`SELECT COUNT(*) AS total,1+COUNT(CASE WHEN learned>(SELECT learned FROM members WHERE id=?) THEN 1 END) AS place
       FROM members WHERE ranked=1`,id));
   }
   const [people,feed,board,counts]=await db.batch(queries);
-  const data={me:{handle:me.handle,code:me.code,share:!!me.share,ranked:!!me.ranked},people:people.results,feed:feed.results};
+  const data={me:{handle:me.handle,code:me.code,share:!!me.share,ranked:!!me.ranked,
+    nickname:me.nickname,avatar:me.avatar},people:people.results,feed:feed.results};
   if (board) data.board={page,pageSize,rows:board.results,total:counts.results[0].total,place:me.ranked?counts.results[0].place:null};
   return json(data);
 }

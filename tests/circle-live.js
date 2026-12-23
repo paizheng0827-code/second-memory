@@ -7,7 +7,7 @@ function temp() {
   return async(action,opts={})=>{
     const reply=await fetch(endpoint,{method:'POST',redirect:'error',signal:AbortSignal.timeout(16000),
       headers:{'Content-Type':'application/json','X-SM-Key':key},body:JSON.stringify({action,...opts})});
-    if (!reply.ok) throw Error(action+' failed with status '+reply.status);
+    if (!reply.ok) throw Error(action+' failed with status '+reply.status+' '+(await reply.json()).error);
     return reply.json();
   };
 }
@@ -16,6 +16,9 @@ function temp() {
   try {
     const [one,two]=await Promise.all([a('join',{board:true}),b('join')]);
     assert(!one.me.ranked && !two.me.share && Array.isArray(one.board.rows));
+    assert('avatar' in one.me,'Profile update not yet active');
+    const profile=(await a('profile',{nickname:'测试同学',avatar:9})).me;
+    assert.equal(profile.code,one.me.code);
     await a('settings',{share:true,ranked:false});
     await a('invite',{code:two.me.code});
     assert((await b('sync')).people.some(p=>p.handle===one.me.handle && p.state==='received'));
@@ -24,7 +27,7 @@ function temp() {
     const events=[{day,kind:'goal',value:12},{day,kind:'exam',value:1000}];
     await a('sync',{events});
     const feed=(await b('sync')).feed;
-    assert(feed.length===2 && feed.every(e=>e.handle===one.me.handle));
+    assert(feed.length===2 && feed.every(e=>e.handle===one.me.handle && e.avatar===9 && e.nickname==='测试同学'));
     await b('remove',{peer:one.me.handle});
     assert.equal((await b('sync')).feed.length,0);
     console.log('LIVE_CIRCLE_OK - join, board read, invite, accept, goal, score, unfriend');

@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('desktop', {
   onNightMode: callback => ipcRenderer.on('night-mode', (_event, enabled) => callback(enabled)),
   currentAccount: () => ipcRenderer.sendSync('account-current'),
   accountSettings: () => ipcRenderer.invoke('account-settings'),
+  rememberAccount: enabled => ipcRenderer.invoke('account-remember',enabled),
   configureAccount: data => ipcRenderer.invoke('account-configure',data),
   openAccountPage: page => ipcRenderer.invoke('account-open',page),
   closeSyncGuide: () => ipcRenderer.invoke('account-close-guide'),

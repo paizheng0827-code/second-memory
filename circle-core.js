@@ -30,8 +30,9 @@ const CircleCore = (() => {
     const pet=['小鹿','水獭','企鹅','海獭','小熊','海豹','小猫','雪貂','小羊','鲸鱼','海豚','小狗','兔子','仓鼠','树懒','松鼠'];
     return mood[parseInt(handle[0],16)]+pet[parseInt(handle[1],16)]+' · '+handle.slice(-4);
   }
-  const message = event => alias(event.handle)+(event.kind==='goal'
+  const displayName = person => typeof person.nickname==='string' && person.nickname.trim() || alias(person.handle);
+  const message = event => displayName(event)+(event.kind==='goal'
     ? ' 完成了今天的 '+event.value+' 个新词目标。' : ' 在每日大考拿到了 '+event.value+' 分。');
-  return {steps,normalize,goal,exam,queue,alias,message};
+  return {steps,normalize,goal,exam,queue,alias,displayName,message};
 })();
 if (typeof module!=='undefined') module.exports=CircleCore;

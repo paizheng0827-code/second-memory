@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="starry.css" />
     <link rel="stylesheet" href="exam.css" />
     <link rel="stylesheet" href="circle.css" />
+    <link rel="stylesheet" href="personal.css" />
     <link rel="icon" href="assets/xinggu.png" />
   </head>
   <body>
@@ -52,7 +53,7 @@
         </section>
 
         <button class="reminder-mini" id="openReminder"><span>◷</span><span><small>STUDY PING</small><b id="reminderState">设置提醒</b></span></button>
-        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.22.0 / <span id="saveMode">本地保存</span></p>
+        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.23.0 / <span id="saveMode">本地保存</span></p>
       </aside>
 
       <section class="content">
@@ -96,13 +97,13 @@
             </section>
             <section class="circle-panel" id="circleIdentity" hidden>
               <div class="circle-line">
-                <h2 id="circleName"></h2>
-                <div><button data-circle="sync">刷新</button> <button data-circle="options">分享设置</button></div>
+                <div class="circle-face-name"><button id="myAvatar" data-circle="profile" aria-label="修改学习号头像"></button><h2 id="circleName"></h2></div>
+                <div><button data-circle="profile">编辑资料</button> <button data-circle="sync">刷新</button> <button data-circle="options">分享设置</button></div>
               </div>
               <div id="circleOptions" hidden>
                 <label><input id="shareActivity" type="checkbox">完成每日新词目标和每日大考后，提醒已互加的好友</label>
                 <label><input id="friendNotifications" type="checkbox">在这台电脑上接收好友桌面提醒</label>
-                <label><input id="joinRanks" type="checkbox">参加全服大榜，公开匿名昵称和累计学会词数</label>
+                <label><input id="joinRanks" type="checkbox">参加全服大榜，公开头像、昵称和累计学会词数</label>
                 <p>运行应用时检查新动态，离线后重新打开可查看近 36 小时的动态。关闭动态分享会清除已分享的动态。</p>
                 <div class="circle-line"><button class="circle-primary" data-circle="settings">保存设置</button>
                   <button data-circle="leave">删除学习号</button></div>
@@ -307,7 +308,7 @@
               </div>
               <button type="button" id="accountReminder">学习提醒</button>
             </div>
-            <p id="accountPrivacy">可直接用访客身份学习。每个账号的词库和进度独立保存在这台电脑上，关闭应用后需重新登录。</p>
+            <p id="accountPrivacy">可直接用访客身份学习。每个账号的词库和进度独立保存在这台电脑上。</p>
             <div class="account-actions">
               <button type="button" id="githubConnect" hidden>登录 GitHub 并开启云同步</button>
               <button type="button" id="githubAccount" hidden>使用 GitHub 登录</button>
@@ -324,6 +325,13 @@
               </div>
             </div>
             <p id="accountNote" role="status" aria-live="polite"></p>
+            <div class="personal-settings">
+              <div id="rememberRow" hidden>
+                <label><input type="checkbox" id="rememberLogin" disabled> 下次自动登录</label>
+                <p id="rememberNote" role="status"></p>
+              </div>
+              <button id="startTour" type="button">重看新手教程</button>
+            </div>
             <section id="guestTransfer" aria-labelledby="guestTransferTitle" hidden>
               <div>
                 <h3 id="guestTransferTitle">导入本机访客数据</h3>
@@ -412,6 +420,21 @@
       </section>
     </main>
 
+    <dialog id="editCircle" aria-labelledby="editCircleTitle">
+      <form id="editCircleForm">
+        <div class="circle-line"><h2 id="editCircleTitle">编辑学习号</h2><button class="circle-cancel" type="button" aria-label="关闭">×</button></div>
+        <div class="circle-preview"><span id="previewFace"></span><strong id="previewName"></strong></div>
+        <div class="circle-line"><label for="circleNickname">昵称</label><span id="nameLength"></span></div>
+        <input id="circleNickname" maxlength="32" autocomplete="off" placeholder="留空恢复默认昵称">
+        <p>好友可以看到你的头像和昵称。参榜后会公开显示，请避免填写真实姓名和联系方式。</p>
+        <strong>选择头像</strong>
+        <div id="faceChoices" role="group" aria-label="选择头像"></div>
+        <p role="status" id="editStatus"></p>
+        <div class="circle-line"><button type="button" id="resetFace">恢复默认</button><div>
+          <button type="button" class="circle-cancel">取消</button> <button id="saveFace" type="submit">保存资料</button>
+        </div></div>
+      </form>
+    </dialog>
     <dialog id="addedTimeDialog" class="study-panel">
       <form id="addedTimeForm">
         <p class="eyebrow">我的词库 · 补填添加时间</p>
@@ -445,9 +468,22 @@
     </dialog>
 
     <div class="toast" id="toast" role="status"></div>
+    <div id="tour" hidden>
+      <div id="tourLight" aria-hidden="true"></div>
+      <div class="tour-shield"></div><div class="tour-shield"></div>
+      <div class="tour-shield"></div><div class="tour-shield"></div>
+      <aside id="tourCard" role="dialog" aria-labelledby="tourTitle" aria-describedby="tourBody">
+        <div class="tour-head"><img src="assets/xinggu.png" alt=""><span>星咕带你入门</span><b id="tourCount"></b>
+          <button id="tourSkip" title="Esc">跳过</button></div>
+        <div id="tourTrack"><i></i></div>
+        <div aria-live="polite"><h2 id="tourTitle"></h2><p id="tourBody"></p></div>
+        <div class="tour-controls"><button id="tourBack">上一步</button><button id="tourNext">下一步</button></div>
+      </aside>
+    </div>
     <script src="sync-data.js"></script>
     <script src="sync-ui.js"></script>
     <script src="account.js"></script>
+    <script src="tour.js"></script>
     <script src="sat-words.js"></script>
     <script src="study.js"></script>
     <script src="pronunciation.js"></script>

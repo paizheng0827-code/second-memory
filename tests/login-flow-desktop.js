@@ -12,7 +12,12 @@ if (packaged) {
   Object.defineProperty(app,'isPackaged',{value:true});
   Object.defineProperty(process,'resourcesPath',{value:path.dirname(source)});
 }
-const dir = fs.mkdtempSync(path.join(os.tmpdir(),'sm-login-flow-'));
+const phase=process.env.SM_TEST_RESTART;
+const dir = phase ? process.env.SM_TEST_PROFILE : fs.mkdtempSync(path.join(os.tmpdir(),'sm-login-flow-'));
+if (phase) {
+  assert.equal(path.dirname(dir),path.resolve(os.tmpdir()));
+  assert.match(path.basename(dir),/^sm-login-restart-\w+$/);
+}
 app.setPath('userData',dir);
 app.disableHardwareAcceleration();
 app.commandLine.appendSwitch('force-device-scale-factor','1');
@@ -72,6 +77,25 @@ require(path.join(source,'main.js'));
   }
   const ready=()=>until(()=>run("!!dayPlan && !$('#googleAccount').disabled"),'startup');
   await ready();
+  await until(()=>run("!$('#rememberLogin').disabled"),'remember option unavailable');
+  if (phase==='restored' || phase==='disabled') {
+    assert.equal(requests,0);
+    assert.equal(opened.length,0);
+    assert.equal(profiles,phase==='restored'?1:0);
+    if (phase==='restored') {
+      assert(await run("desktop.currentAccount()?.id==='42' && $('#rememberLogin').checked && storage.get('sm_activity',{}).fixture===9"));
+      await click('#rememberLogin');
+      await until(()=>run("!$('#rememberLogin').disabled && !$('#rememberLogin').checked"),'could not disable');
+      assert(!fs.existsSync(path.join(dir,'auto-login.bin')));
+      assert(await run("desktop.currentAccount()?.id==='42'"));
+    } else {
+      assert(await run("!desktop.currentAccount() && !$('#rememberLogin').checked && storage.get('sm_activity',{}).fixture===7"));
+    }
+    return app.quit();
+  }
+  assert.equal(await run("$('#rememberLogin').checked"),false);
+  await click('#rememberLogin');
+  await until(()=>run("$('#rememberLogin').checked && !$('#rememberLogin').disabled"),'remember option not saved');
   await run("storage.set('sm_activity',{fixture:7})");
   await click('.profile');
   await click('#githubAccount');
@@ -86,8 +110,16 @@ require(path.join(source,'main.js'));
   await until(()=>loads===1,'login did not switch accounts');
   await ready();
   assert(await run("storageKey('id')==='github:42:id' && $('#accountIdentity').textContent==='@test-learner'"));
+  const sessionFile=path.join(dir,'auto-login.bin');
+  assert(fs.existsSync(sessionFile) && !fs.readFileSync(sessionFile).includes('mock-access'));
+  await until(()=>run("$('#rememberLogin').checked"),'remember option not restored');
+  assert(await run("!JSON.stringify(desktop.currentAccount()).includes('mock-refresh')"));
   assert(await run("$('#toast').textContent.includes('已登录 GitHub') && $('#toast').textContent.includes('@test-learner')"));
   assert(await run("!storage.get('sm_activity',{}).fixture && $('#githubPrompt').hidden && !$('#githubUserCode').textContent"));
+  if (phase==='first') {
+    await run("storage.set('sm_activity',{fixture:9})");
+    return app.quit();
+  }
   await click('.profile');
   await until(()=>run("!$('#cloudRun').disabled && !$('#cloudPanel').hidden"),'sync panel unavailable');
   assert.equal(cloud.writes,0);
@@ -145,6 +177,7 @@ require(path.join(source,'main.js'));
   await click('.profile');
   await click('#googleAccount');
   await until(()=>loads===5,'logout did not switch accounts');
+  assert(!fs.existsSync(sessionFile));
   await ready();
   assert(await run("!desktop.currentAccount() && storage.get('sm_activity',{}).fixture===7"));
   assert.equal(requests,1);

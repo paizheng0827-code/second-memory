@@ -33,6 +33,7 @@ const Account = (() => {
     function progress(pending) {
       busy = pending;
       for (const button of Object.values(buttons)) button.disabled = pending;
+      el('rememberLogin').disabled=pending || el('rememberLogin').dataset.ready!=='yes';
       el('githubConnect').hidden = pending || !desktop || !!profile || !settings?.github;
       el('cancelAccount').hidden = !(desktop && pending && !profile);
       el('guestAccount').hidden = pending || !!profile;
@@ -236,6 +237,29 @@ const Account = (() => {
       }
     }
 
+    if (bridge?.rememberAccount) {
+      const box=el('rememberLogin'),hint=el('rememberNote');
+      el('rememberRow').hidden=false;
+      function showRemember(data) {
+        box.checked=data.enabled;
+        box.dataset.ready=(data.available||data.enabled)?'yes':'no';
+        box.disabled=busy || box.dataset.ready!=='yes';
+        hint.textContent=data.warning || (!data.available?'此电脑暂时无法保护登录信息。':
+          data.enabled ? (data.shortLived?'当前授权到期后需重新登录。':
+            (profile?'下次打开时自动验证此账号。':'登录成功后将记住该账号。')+'主动退出会取消自动登录。')
+            :'仅在自己的电脑上开启。登录凭据由系统加密保存在本机。');
+      }
+      bridge.rememberAccount().then(data=>{
+        showRemember(data);
+        if (data.warning) showToast(data.warning);
+      }).catch(()=>{hint.textContent='暂时无法读取自动登录设置。';});
+      box.onchange=async()=>{
+        const enable=box.checked;
+        box.disabled=true;
+        try {showRemember(await bridge.rememberAccount(enable));}
+        catch(err) {box.checked=!enable;box.disabled=false;hint.textContent=message(err);}
+      };
+    }
     if (profile) {
       const tag = profile.provider === 'github' ? '@'+profile.login : profile.email;
       el('accountSource').textContent = names[profile.provider] + ' / 已登录';
@@ -246,7 +270,7 @@ const Account = (() => {
       el('accountAvatar').textContent = avatar.textContent = Array.from(profile.name || tag)[0].toUpperCase();
       avatar.title = names[profile.provider] + ' · ' + tag;
       avatar.setAttribute('aria-label','账号设置 · ' + avatar.title);
-      el('accountPrivacy').textContent = '此账号的本机词库与访客独立。退出或关闭应用后，再次登录即可继续学习。';
+      el('accountPrivacy').textContent = '此账号的本机词库与访客独立。退出登录后将回到访客模式。';
       if (profile.provider === 'github' && bridge?.syncAccount && typeof CloudSync !== 'undefined') {
         const connect = sessionStorage.getItem(connectAfterLogin) === profile.id;
         sessionStorage.removeItem(connectAfterLogin);

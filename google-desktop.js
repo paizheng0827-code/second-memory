@@ -3,7 +3,7 @@ const crypto = require('node:crypto');
 const endpoint = 'https://accounts.google.com/o/oauth2/v2/auth';
 let active = false;
 
-async function signIn(openBrowser, id, request = fetch, timeout = 180000, signal = new AbortController().signal) {
+async function signIn(openBrowser, id, request = fetch, timeout = 180000, signal = new AbortController().signal, options={}) {
   signal.throwIfAborted();
   if (!id) throw Error('此版本尚未配置 Google 登录。');
   if (active) throw Error('请先完成已打开的 Google 登录。');
@@ -26,6 +26,8 @@ async function signIn(openBrowser, id, request = fetch, timeout = 180000, signal
         const auth = new URL(endpoint);
         auth.search = new URLSearchParams({ client_id:id, redirect_uri:redirect, response_type:'code',
           scope:'openid email profile', state, code_challenge:challenge, code_challenge_method:'S256', prompt:'select_account' });
+        if (options.onVerified) auth.searchParams.set('access_type','offline');
+        if (options.remember) auth.searchParams.set('prompt','select_account consent');
         server.on('request', (req, res) => {
           if (!req.url?.startsWith('/oauth2callback?')) { res.writeHead(404); res.end(); return; }
           const url = new URL(req.url, redirect);
@@ -51,16 +53,12 @@ async function signIn(openBrowser, id, request = fetch, timeout = 180000, signal
       body:new URLSearchParams({client_id:id, code, code_verifier:verifier, redirect_uri:redirect, grant_type:'authorization_code'})
     });
     if (!reply.ok) throw Error('Google 未完成授权，请检查桌面客户端配置并重试。');
-    const token = (await reply.json()).access_token;
+    const tokens = await reply.json();
+    const token = tokens.access_token;
     if (!token || typeof token !== 'string') throw Error('Google 授权结果无效。');
-    const user = await request('https://openidconnect.googleapis.com/v1/userinfo', {
-      signal:AbortSignal.any([signal,AbortSignal.timeout(20000)]), redirect:'error', headers:{ Authorization:'Bearer ' + token }
-    });
-    if (!user.ok) throw Error('无法验证 Google 账号。');
-    const info = await user.json();
-    if (typeof info.sub !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(info.sub)
-      || typeof info.email !== 'string' || !info.email.includes('@') || info.email_verified !== true) throw Error('请使用已验证的 Google 账号。');
-    return { id:info.sub, email:info.email, name:typeof info.name === 'string' && info.name || info.email };
+    const identity=await verify(token,signal,request);
+    options.onVerified?.(identity,token,tokens);
+    return identity;
   } finally {
     clearTimeout(timer);
     signal.removeEventListener('abort',cancel);
@@ -69,4 +67,14 @@ async function signIn(openBrowser, id, request = fetch, timeout = 180000, signal
     active = false;
   }
 }
-module.exports = { signIn };
+async function verify(token,signal,request=fetch) {
+  const user = await request('https://openidconnect.googleapis.com/v1/userinfo', {
+    signal:AbortSignal.any([signal,AbortSignal.timeout(20000)]), redirect:'error', headers:{ Authorization:'Bearer ' + token }
+  });
+  if (!user.ok) throw Object.assign(Error('无法验证 Google 账号。'),{status:user.status});
+  const info = await user.json();
+  if (typeof info.sub !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(info.sub)
+    || typeof info.email !== 'string' || !info.email.includes('@') || info.email_verified !== true) throw Error('请使用已验证的 Google 账号。');
+  return { id:info.sub, email:info.email, name:typeof info.name === 'string' && info.name || info.email };
+}
+module.exports = { signIn,verify };
