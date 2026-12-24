@@ -694,6 +694,7 @@ function makeQuizQuestion(word, candidates, optionCount, random = Math.random) {
 
 function init() {
   if (typeof Account !== "undefined") Account.init();
+  if (typeof Companion !== 'undefined') Companion.init();
   applyTheme(storage.get('sm_theme', 'dream'));
   ensureWordProgress(personalWords(), true);
   initToday(); renderCounts(); renderLibrary(); setReminderLabel(); showView('learn');

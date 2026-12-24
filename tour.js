@@ -24,7 +24,7 @@
       body:'双击或拖选示例词。实际使用时，在浏览器等其他应用中选中英文单词或词组，松手后核对弹窗再加入。没弹窗？检查开启状态，或改用截图取词。'}
   ];
   const steps=[
-    {view:'learn',target:nav('dictionary'),title:'你好，我是星咕！',advance:true,
+    {view:'learn',target:nav('dictionary'),title:'一起收下第一个词吧！',advance:true,
       body:'先挑一个想学的词。点左边亮起的「大词典」，或按下一步跟我走。随时按 Esc 跳过。'},
     {view:'dictionary',target:'#dictionarySearchForm',title:'先查一个单词',
       body:'输入英文或中文，按回车查词。也可以试试 lucid（清晰的），下一步会帮你查好。'},
@@ -39,7 +39,7 @@
     {view:'learn',target:'.quiz-modes',fallback:'[data-jump="dailyQuiz"]',title:'用测试给单词升星',
       body:'选词义测试或同反义词测试，再点「开始测试」。新词到 2 星就达标，复习时再升 1 星。'},
     {view:'learn',target:nav('exam'),title:'每日大考',advance:true,
-      body:'点这里可以挑战今天的新词和复习词。大考结束后会显示分数、评级和错词。'},
+      body:'点这里挑战今天的新词和复习词。使用 3 天或学会 150 词后，怪兽蛋就会孵化，伙伴能和你一起打 Boss！'},
     {view:'exam',target:nav('circle'),title:'看看学习圈',advance:true,
       body:'每学会 20、50、100 个不同的词都会拿到勋章。在「好友」里可创建学习号、换头像、起昵称，或选择参加大榜。'},
     {view:'circle',target:nav('settings'),title:'去设置里学两种取词方法',advance:true,

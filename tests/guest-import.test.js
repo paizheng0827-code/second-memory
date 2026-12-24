@@ -9,6 +9,7 @@ const guest={
   sm_word_progress:{apple:{stars:3,addedAt:null},lucid:{stars:5,addedAt:1700000000000}},
   sm_schedule:{apple:1790000000000}, sm_activity:{'2026-12-20':2},sm_daily_goal:21,
   sm_learned_v1:['b'.repeat(32),'c'.repeat(32)],
+  sm_companion_v1:{seed:'e'.repeat(32),hatched:true,days:['2026-12-20'],rolls:2},
   sm_day_plan:{date:'2026-12-20',entries:[{id:'lucid',status:'done'}]},
   sm_daily_exam_v1:{date:'2026-12-20',ids:['lucid'],rated:['lucid'],best:{}},
   sm_reminder:{enabled:true,time:'20:20'},sm_theme:'starry',sm_xinggu_sleep:true
@@ -37,4 +38,9 @@ assert(!map.has(key('sm_cloud_v1')));
 assert(!map.has(key('sm_circle_local')));
 assert.equal(map.get('github:42:sm_saved_ids'),'["other"]');
 assert.throws(()=>Snapshot.copyGuest(store,key,guest),/变化/);
+const second=k=>'google:73:'+k;
+const existing={...guest.sm_companion_v1,seed:'f'.repeat(32),rolls:3};
+map.set(second('sm_companion_v1'),JSON.stringify(existing));
+Snapshot.copyGuest(store,second,guest);
+assert.deepEqual(Snapshot.read(store,second).sm_companion_v1,existing);
 console.log('Guest import, preferences, isolation, duplicate prevention and rollback OK');

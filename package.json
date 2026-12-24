@@ -1,6 +1,6 @@
 {
   "name": "second-memory",
-  "version": "1.24.2",
+  "version": "1.25.0",
   "description": "A dreamy SAT vocabulary desktop app",
   "main": "main.js",
   "scripts": {
@@ -12,6 +12,7 @@
     "test": "node scripts/run-tests.js",
     "test:capture": "electron tests/capture-desktop.js",
     "test:night": "electron tests/night-desktop.js",
+    "test:buddy": "electron tests/buddy-desktop.js",
     "test:exam": "electron tests/exam-desktop.js",
     "test:circle": "electron tests/circle-desktop.js",
     "test:tour": "electron tests/tour-desktop.js",
@@ -49,6 +50,8 @@
       "assets/santas-sleigh.svg",
       "assets/snowflakes.svg",
       "mascot.js",
+      "buddy-core.js",
+      "buddy-art.js",
       "mascot.css",
       "assets/xinggu.png",
       "assets/starry-night.png",

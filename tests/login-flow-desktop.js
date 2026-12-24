@@ -145,6 +145,9 @@ require(path.join(source,'main.js'));
   await until(()=>cloud.writes===3,'resume failed');
   await until(()=>run("!$('#cloudRun').disabled"),'sync never finished');
   assert.equal(cloud.data().sm_daily_goal,45);
+  const companion=await run("storage.get(BuddyCore.key)");
+  assert(companion?.seed);
+  assert.deepEqual(cloud.data().sm_companion_v1,companion);
   // Simulate signing in on a clean second machine using the temporary test profile.
   await run("for(const k of Object.keys(localStorage)) if(k.startsWith('github:42:')) localStorage.removeItem(k);void 0");
   web.reload();
@@ -152,6 +155,7 @@ require(path.join(source,'main.js'));
   await ready();
   await until(()=>run("!$('#cloudRun').disabled"),'restore not finished');
   assert(await run("personalWords().length===1 && starsFor('lucid')===2 && dailyGoal===45 && storage.get('sm_cloud_v1').enabled"));
+  assert.deepEqual(await run("storage.get(BuddyCore.key)"),companion);
   assert.equal(cloud.writes,3);
   await click('.profile');
   const other = require(path.join(source,'github-sync.js')).createSync({login:'test-learner',id:'42'},'mock-access',dir,cloud.request);

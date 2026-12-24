@@ -1,16 +1,21 @@
 // One slot per personal word. The daily rating ledger survives every replay and mode switch.
 const ExamCore = (() => {
   const modes = ['match', 'repair', 'boss'];
-  function stages(mode, count) {
+  function stages(mode, count, hatched=true) {
+    if (!hatched && mode==='boss') return [];
+    if (!hatched && mode==='mixed') {
+      return [{mode:'match',count:Math.ceil(count/2)},{mode:'repair',count:Math.floor(count/2)}].filter(s=>s.count);
+    }
     if (mode !== 'mixed') return [{ mode, count }];
     const n = Math.floor(count / 3);
     const sizes = [n, n + (count % 3 === 2 ? 1 : 0), Math.ceil(count / 3)];
     return modes.map((mode, i) => ({ mode, count: sizes[i] })).filter(s => s.count);
   }
 
-  function start(mode, ids, practice = false) {
+  function start(mode, ids, practice = false, hatched=true) {
+    if (mode==='boss' && !hatched) return null;
     const items = [];
-    for (const stage of stages(mode, ids.length)) {
+    for (const stage of stages(mode, ids.length,hatched)) {
       for (let j = 0; j < stage.count; j++) {
         items.push({ id: ids[items.length], mode: stage.mode, attempts: 0, done: false });
       }

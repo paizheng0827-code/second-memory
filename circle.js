@@ -9,7 +9,7 @@ const StudyCircle=(()=>{
   let info,tab='awards',page=0,busy=false,timer,lastRefresh=0;
   const save=()=>storage.set('sm_circle_local',prefs);
   const count=n=>n.toLocaleString('en-US');
-  const faces=[['星咕',''],['小狐狸','🦊'],['熊猫','🐼'],['小兔子','🐰'],['青蛙','🐸'],['小猫','🐱'],
+  const faces=[['小怪兽',''],['小狐狸','🦊'],['熊猫','🐼'],['小兔子','🐰'],['青蛙','🐸'],['小猫','🐱'],
     ['考拉','🐨'],['小鲸鱼','🐳'],['企鹅','🐧'],['柴犬','🐶'],['小恐龙','🦕'],['水獭','🦦']];
   const editor=el('editCircle'), nickname=el('circleNickname');
   let picked=0;
@@ -79,6 +79,7 @@ const StudyCircle=(()=>{
     try {storage.set('sm_learned_v1',[...learned]);}
     catch {showToast('本机空间不足，暂时无法保存里程碑。');}
     awards();
+    document.dispatchEvent(new CustomEvent('learned-count',{detail:learned.size}));
     if (celebrate && C.steps(learned.size).includes(learned.size)) {
       showToast('获得新勋章 ✦ 累计学会 '+count(learned.size)+' 词！');
       el('circleBadge').textContent='✦';

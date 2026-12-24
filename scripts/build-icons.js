@@ -3,7 +3,7 @@ const { app, BrowserWindow } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const art = require('../mascot.js');
+const art = () => require('../buddy-art.js').draw({seed:'00000000000000000000000000000013',hatched:true});
 app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(),'second-memory-icon-')));
 app.disableHardwareAcceleration();
 const out = path.resolve(__dirname, '../assets');

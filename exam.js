@@ -19,6 +19,13 @@ const DailyExam = (() => {
   const wordAt = i => words.get(day.run.items[i].id);
   const mean = word => choiceMeaning(word) || word.meaning || '听发音，补全拼写';
   const time = () => day.run.ms + (since ? performance.now() - since : 0);
+  const unlocked=()=>typeof Companion!=='undefined' && Companion.ready();
+  const lockedText='使用 3 天或学会 150 词，伙伴破壳后开启。';
+  function refreshCompanion() {
+    if (visible && !playing && root.querySelector('.ex-banner') && !pendingMode) lobby();
+  }
+  document.addEventListener('companion-hatched',refreshCompanion);
+  document.addEventListener('companion-renamed',refreshCompanion);
 
   function monster(kind) {
     const ears = [
@@ -107,7 +114,9 @@ const DailyExam = (() => {
       return;
     }
     const reviews = dayPlan.entries.filter(e => e.review).length;
-    const route = ExamCore.stages('mixed',count).map(s => names[s.mode] + ' ' + s.count).join('　→　');
+    const hatched=unlocked();
+    const route = ExamCore.stages('mixed',count,hatched).map(s => names[s.mode] + ' ' + s.count).join('　→　');
+    const blocked=!hatched && active() && day.run.mode==='boss';
     root.innerHTML = `
       <div class="ex-banner">
         <div><small>ALL GROUPS　/　全部分组</small>
@@ -117,18 +126,25 @@ const DailyExam = (() => {
           <p>${route}</p>${best('mixed') ? `<b>${best('mixed')}</b>` : ''}</div>
       </div>
       <div id="exResume" class="ex-row" ${day.run ? '' : 'hidden'}>${day.run ? `<b>${day.run.practice ? '错词重练' : names[day.run.mode]}　·　${day.run.solved} / ${day.run.items.length}　 ·　${clock(day.run.ms)}</b>
-        <button class="ex-primary" data-act="resume">${active() ? '继续挑战' : '查看成绩'} →</button>` : ''}</div>
+        <button class="ex-primary" data-act="resume" ${blocked?'disabled':''}>${blocked?'等待伙伴孵化':active() ? '继续挑战' : '查看成绩'} →</button>` : ''}</div>
       <h3>单项挑战 <small>任选一种，考完全部 ${count} 个词</small></h3>
       <div class="ex-cards">${ExamCore.modes.map((mode,i) => `
-        <button class="ex-card" data-mode="${mode}">
+        <button class="ex-card" data-mode="${mode}" ${mode==='boss'&&!hatched?'disabled':''}>
           <span class="ex-art"><small>0${i+1}　/　${intro[mode][0]}</small>${art(mode)}</span>
-          <span class="ex-details"><strong>${names[mode]}<span>↗</span></strong>
-          <span>${intro[mode][1]}</span>${best(mode) ? `<b>${best(mode)}</b>` : ''}</span>
+          <span class="ex-details"><strong>${names[mode]}<span>${mode==='boss'&&!hatched?'未解锁':'↗'}</span></strong>
+          <span>${mode==='boss'?(hatched?esc(Companion.name())+' 和你并肩作战。'+intro.boss[1]:lockedText):intro[mode][1]}</span>${best(mode) ? `<b>${best(mode)}</b>` : ''}</span>
         </button>`).join('')}</div>
+      ${hatched?'':'<p class="ex-note">混合闯关仍会考完今天所有单词。 <button data-act="buddy">查看孵化进度 ›</button></p>'}
       <p class="ex-note">每天每词只按大考首次作答计星，答对加 1 星，答错减 1 星。订正和重玩不重复计星。中途离开自动保存。</p>`;
   }
 
   async function prepare(run, resume = false) {
+    if (!run || (!unlocked() && run.mode==='boss' && run.solved<run.items.length)) return lobby();
+    // Keep every unfinished word when resuming a pre-hatching mixed run.
+    if (!unlocked() && run.mode==='mixed') {
+      for (const item of run.items) if (item.mode==='boss' && !item.done) item.mode='match';
+      if (run.board?.mode==='boss') run.board=null;
+    }
     const token = ++generation;
     root.innerHTML = '<div class="ex-panel ex-center" role="status">正在准备今日词表…</div>';
     const pool = new Map(personalWords().map(word => [word.id, word]));
@@ -140,7 +156,7 @@ const DailyExam = (() => {
       ready.set(item.id, clean || word);
       if (!resume) {
         if (!clean && /[a-z]/i.test(word.word)) item.mode = 'repair';
-        if (item.mode === 'repair' && !/[a-z]/i.test(word.word)) item.mode = 'boss';
+        if (item.mode === 'repair' && !/[a-z]/i.test(word.word)) item.mode = unlocked()?'boss':'match';
       }
     }
     words = ready;
@@ -218,7 +234,7 @@ const DailyExam = (() => {
     const hp = targets.filter(item => !item.done).length;
     const shield = board.blocked.length > 0;
     return `<div class="ex-battle">
-      <img src="assets/xinggu.png" alt="星咕" />
+      <img src="${Companion.portrait()}" alt="${esc(Companion.name())}" />
       <div><small>${shield ? '护盾开启 · 答对即可击破' : '每三连击发动必杀技'}</small>
         <strong>${enemies[run.enemy]}　${hp} / ${targets.length} HP</strong>
         <div class="ex-track"><i style="width:${100*hp/targets.length}%"></i></div>
@@ -344,7 +360,9 @@ const DailyExam = (() => {
 
   function handle(button) {
     const {act,mode,side,key:letter,choice} = button.dataset;
-    if (checkStudyClock() || !root.contains(button)) return;
+    if (button.disabled || checkStudyClock() || !root.contains(button)) return;
+    if (act==='buddy') return Companion.open();
+    if (!unlocked() && (mode==='boss' || (act==='restart' && pendingMode==='boss'))) return;
     if (act === 'learn' || act === 'dictionary') return showView(act);
     if (act === 'pause' || act === 'back' || act === 'cancel') { stop(); lobby(); return; }
     if (act === 'resume') return prepare(day.run, true);
@@ -357,7 +375,8 @@ const DailyExam = (() => {
     if (act === 'retry') {
       if (!day.run.practice) day.previous = day.run;
       const ids = ExamCore.report(day.run).missed.map(item => item.id);
-      return prepare(ExamCore.start(day.run.mode,shuffle(ids),true));
+      const retryMode=!unlocked() && day.run.mode==='boss'?'match':day.run.mode;
+      return prepare(ExamCore.start(retryMode,shuffle(ids),true,unlocked()));
     }
     if (mode || act === 'restart') {
       if (mode && active()) {
@@ -368,7 +387,7 @@ const DailyExam = (() => {
         return;
       }
       delete day.previous;
-      return prepare(ExamCore.start(mode || pendingMode, shuffle(day.ids)));
+      return prepare(ExamCore.start(mode || pendingMode, shuffle(day.ids),false,unlocked()));
     }
     if (!playing || transition || button.disabled) return;
     const board = day.run.board;

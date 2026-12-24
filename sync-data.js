@@ -1,9 +1,10 @@
 // Shared by the renderer (only these keys leave the profile) and main process.
 const StudySnapshot = (() => {
+  const buddy = typeof module!=='undefined' ? require('./buddy-core') : BuddyCore;
   const fields = [
     'sm_custom_words', 'sm_saved_ids', 'sm_schedule', 'sm_review_ids', 'sm_activity',
     'sm_word_progress', 'sm_daily_goal', 'sm_day_plan', 'sm_daily_exam_v1',
-    'sm_theme', 'sm_reminder', 'sm_xinggu_sleep', 'sm_learned_v1'
+    'sm_theme', 'sm_reminder', 'sm_xinggu_sleep', 'sm_learned_v1', buddy.key
   ];
   const record = v => v !== null && typeof v === 'object' && !Array.isArray(v);
   const id = v => typeof v === 'string' && v.length > 0 && v.length <= 1024 &&
@@ -56,6 +57,7 @@ const StudySnapshot = (() => {
     sm_theme: v => ['dream','soda','tech','starry','christmas'].includes(v),
     sm_reminder: v => record(v) && typeof v.enabled === 'boolean' && /^\d\d:\d\d$/.test(v.time),
     sm_xinggu_sleep: v => typeof v === 'boolean',
+    [buddy.key]: buddy.valid,
     sm_learned_v1: a => Array.isArray(a) && a.every(k=>typeof k==='string' && /^[0-9a-f]{32}$/.test(k))
   };
   function check(data) {
@@ -75,6 +77,7 @@ const StudySnapshot = (() => {
   function fresh(data) {
     return Object.entries(data).every(([key,value]) => {
       if (key === 'sm_day_plan') return !value.entries.length;
+      if (key === buddy.key) return !value.hatched;
       if (key === 'sm_daily_exam_v1') return !value.ids.length && !value.rated.length && !value.run;
       if (Array.isArray(value)) return !value.length;
       return record(value) && !Object.keys(value).length;
@@ -84,7 +87,7 @@ const StudySnapshot = (() => {
   const preferences = ['sm_theme','sm_daily_goal','sm_reminder','sm_xinggu_sleep'];
   function hasStudy(data) {
     const exam = data.sm_daily_exam_v1;
-    return !fresh(Object.fromEntries(Object.entries(data).filter(([key]) => !preferences.includes(key)))) ||
+    return !fresh(Object.fromEntries(Object.entries(data).filter(([key]) => key!==buddy.key && !preferences.includes(key)))) ||
       !!exam?.previous || Object.keys(exam?.best || {}).length > 0;
   }
   function read(store,key = name => name) {
@@ -106,6 +109,7 @@ const StudySnapshot = (() => {
     const undo = new Map();
     try {
       for (const field of fields) {
+        if (field===buddy.key && target[field]?.hatched) continue;
         if (!Object.hasOwn(guest,field) || (preferences.includes(field) && Object.hasOwn(target,field))) continue;
         const dest = key(field);
         if (!dest || fields.includes(dest)) throw Error();

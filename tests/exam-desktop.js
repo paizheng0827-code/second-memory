@@ -41,8 +41,10 @@ app.whenReady().then(async()=>{
     storage.set('sm_schedule',{lucid:0,ephemeral:0,candid:0});
     storage.set('sm_word_progress',{lucid:{stars:3},ephemeral:{stars:2},candid:{stars:4}});
     storage.set('sm_daily_goal',21);
+    storage.set('sm_activity',{'2020-03-01':1,'2020-05-01':2});
   }`);
   await load();
+  assert(await run("Companion.ready()"));
   await run("dayPlan.entries[1].status='done'; storage.set('sm_day_plan',dayPlan)");
   assert.equal(await run('studyGroups.length'),3);
   const palettes=new Set();
@@ -99,6 +101,7 @@ app.whenReady().then(async()=>{
       await act('check');
     }
     if (b.mode==='boss') {
+      assert(await run("$('.ex-battle img').src===Companion.portrait()"));
       const k=b.options.findIndex(o=>o.correct===wrongBoss);
       await click('[data-choice="'+k+'"]');
       if (!wrongBoss) {

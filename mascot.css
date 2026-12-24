@@ -1,4 +1,4 @@
-/* 星咕 shares the navigation column, so it never covers text or quiz choices. */
+/* The companion shares the navigation column, so it never covers text or quiz choices. */
 .brand-icon { display:block; flex:none; filter:drop-shadow(0 3px 5px #150d3e45); }
 .brand { gap:11px; font-size:14px; line-height:1.08; }
 .brand:hover .brand-icon { transform:rotate(-6deg); }
@@ -13,7 +13,7 @@
 .buddy-head span { font-size:11px; }
 .buddy-stage { position:relative; display:grid; place-items:center; min-height:0; }
 #patBuddy {
-  z-index:1; display:block; width:clamp(100px,14vh,148px); aspect-ratio:1;
+  z-index:1; display:block; width:clamp(115px,15.5vh,170px); aspect-ratio:1;
   color:inherit; border:0; border-radius:50%; background:none; padding:0; position:relative;
   user-select:none; touch-action:manipulation;
 }
@@ -28,31 +28,31 @@
 }
 .buddy-actions button:enabled:hover,.buddy-actions button[aria-pressed=true] { background:#fff1d12e; border-color:var(--lime); }
 .buddy-actions button:disabled { cursor:default; opacity:.45; }
-#companion button:focus-visible { outline:2px solid var(--lime); outline-offset:2px; }
+:is(#companion,#buddyDialog) button:focus-visible { outline:2px solid var(--lime); outline-offset:2px; }
 .spark,#doze,#treat { pointer-events:none; position:absolute; color:var(--lime); font-style:normal; }
 .left-spark { left:7%; top:38%; font-size:19px; }
 .right-spark { right:9%; top:23%; font-size:23px; }
 #treat { z-index:2; font-size:29px; opacity:0; text-shadow:0 0 10px #ffc260; }
 #doze { opacity:0; top:5%; right:12%; font:italic 700 16px var(--serif); }
-#companion .monster,#companion .fluff,#companion .hug,#companion .open-eye { transform-box:fill-box; transform-origin:center bottom; }
-#companion .open-eye { transform-origin:center; animation:blink 5.8s infinite; }
-#companion .fluff { animation:breathe 4.6s ease-in-out infinite; }
-#companion .pupil { transform:translate(var(--look-x,0), var(--look-y,0)); transition:transform .1s linear; }
-#companion:is([data-mood="cheer"],[data-mood="pat"],[data-mood="sleep"]) .open-eye,
-#companion:is([data-mood="sleep"],[data-mood="think"],[data-mood="snack"]) .smile { opacity:0; }
-#companion:is([data-mood="cheer"],[data-mood="pat"]) .happy-eye,
-#companion:is([data-mood="think"],[data-mood="snack"]) .round-mouth,
-#companion[data-mood="sleep"] :is(.sleep-eye,.sleep-mouth,#doze) { opacity:1; }
-#companion[data-mood="sleep"] .monster { transform:rotate(-8deg) scale(.93,.85); }
-#companion[data-mood="sleep"] :is(.fluff,.open-eye) { animation:none; }
-#companion[data-mood="sleep"] .spark { opacity:.25; }
-#companion[data-mood="cheer"] .monster { animation:bounce .75s ease-out; }
-#companion[data-mood="cheer"] .spark { animation:glint .8s ease-in-out 2; }
-#companion[data-mood="pat"] .monster { animation:wiggle .58s ease-in-out; }
-#companion[data-mood="think"] .monster { transform:rotate(7deg); }
-#companion[data-mood="snack"] #treat { animation:snack .9s ease-in forwards; }
-#companion[data-mood="snack"] .hug { animation:lift .8s ease-in-out; }
-#companion[data-mood="snack"] .monster { animation:wiggle .55s .78s; }
+:is(#companion,#buddyDialog) .monster,:is(#companion,#buddyDialog) .fluff,:is(#companion,#buddyDialog) .hug,:is(#companion,#buddyDialog) .open-eye { transform-box:fill-box; transform-origin:center bottom; }
+:is(#companion,#buddyDialog) .open-eye { transform-origin:center; animation:blink 5.8s infinite; }
+:is(#companion,#buddyDialog) .fluff { animation:breathe 4.6s ease-in-out infinite; }
+:is(#companion,#buddyDialog) .pupil { transform:translate(var(--look-x,0), var(--look-y,0)); transition:transform .1s linear; }
+:is(#companion,#buddyDialog):is([data-mood="cheer"],[data-mood="pat"],[data-mood="sleep"]) .open-eye,
+:is(#companion,#buddyDialog):is([data-mood="sleep"],[data-mood="think"],[data-mood="snack"]) .smile { opacity:0; }
+:is(#companion,#buddyDialog):is([data-mood="cheer"],[data-mood="pat"]) .happy-eye,
+:is(#companion,#buddyDialog):is([data-mood="think"],[data-mood="snack"]) .round-mouth,
+:is(#companion,#buddyDialog)[data-mood="sleep"] :is(.sleep-eye,.sleep-mouth,#doze) { opacity:1; }
+:is(#companion,#buddyDialog)[data-mood="sleep"] .monster { transform:rotate(-8deg) scale(.93,.85); }
+:is(#companion,#buddyDialog)[data-mood="sleep"] :is(.fluff,.open-eye) { animation:none; }
+:is(#companion,#buddyDialog)[data-mood="sleep"] .spark { opacity:.25; }
+:is(#companion,#buddyDialog)[data-mood="cheer"] .monster { animation:bounce .75s ease-out; }
+:is(#companion,#buddyDialog)[data-mood="cheer"] .spark { animation:glint .8s ease-in-out 2; }
+:is(#companion,#buddyDialog)[data-mood="pat"] .monster { animation:wiggle .58s ease-in-out; }
+:is(#companion,#buddyDialog)[data-mood="think"] .monster { transform:rotate(7deg); }
+:is(#companion,#buddyDialog)[data-mood="snack"] #treat { animation:snack .9s ease-in forwards; }
+:is(#companion,#buddyDialog)[data-mood="snack"] .hug { animation:lift .8s ease-in-out; }
+:is(#companion,#buddyDialog)[data-mood="snack"] .monster { animation:wiggle .55s .78s; }
 @keyframes breathe { 50% { transform:scale(1.018,.97); } }
 @keyframes blink { 0%,43%,47%,90%,94%,100% { transform:scaleY(1); } 45%,92% { transform:scaleY(.07); } }
 @keyframes bounce { 15% { transform:scale(1.08,.87); } 40% { transform:translateY(-10%) scale(.94,1.05); } 73% { transform:scale(1.05,.94); } }
@@ -69,19 +69,97 @@
   .sidebar .nav { margin-top:18px; gap:2px; margin-bottom:12px; }
   .sidebar .nav-link { padding:9px 11px; }
   #companion { padding:10px; }
-  #patBuddy { width:102px; }
+  #patBuddy { width:111px; }
   .sidebar .reminder-mini { padding:12px 7px; }
 }
 @media (max-height:730px) and (min-width:851px) {
   .sidebar .brand-icon { width:42px; height:42px; }
   .sidebar .nav { margin-top:12px; }
   .sidebar .nav-link { padding:7px 11px; }
-  #patBuddy { width:81px; }
+  #patBuddy { width:85px; }
   #buddyLine { margin:0 -6px 5px; }
   .sidebar .sidebar-foot { display:none; }
 }
 @media(max-width:850px) { .brand-icon { width:36px; height:36px; } }
 @media(prefers-reduced-motion:reduce) {
-  #companion *, .brand-icon { transition:none !important; animation:none !important; }
+  :is(#companion,#buddyDialog) *, .brand-icon { transition:none !important; animation:none !important; }
   .brand:hover .brand-icon { transform:none; }
+}
+#buddyInfo {
+  margin:0; border:0; border-bottom:1px dashed #ffffff65; color:var(--lime);
+  padding:2px 0; background:transparent; font-size:13px; cursor:pointer;
+}
+#buddyInfo:hover { color:white; }
+#buddyDialog {
+  width:min(404px,94vw);padding:22px 26px 25px;max-height:94vh;overflow-y:auto;
+  border:1px solid var(--line);border-radius:26px;background:var(--paper);color:var(--ink);
+  box-shadow:0 22px 80px #14142d55;font:14px/1.6 var(--sans);text-align:center;
+}
+#buddyDialog::backdrop {background:#14142f85;backdrop-filter:blur(5px);}
+.buddy-dialog-head,.buddy-dialog-actions,#buddyGrowth div {display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.buddy-dialog-head {color:var(--leaf);font-size:12px;font-weight:700;letter-spacing:1px;}
+#buddyDialog button {font:600 14px var(--sans);color:var(--ink);border:1px solid var(--line);
+  border-radius:26px;padding:10px 16px;background:var(--mint);margin:0;}
+#buddyDialog #closeBuddy {height:30px;width:30px;padding:0;font-size:18px;}
+#buddyDialog #buddyGo {background:var(--ink);color:var(--paper);border-color:transparent;}
+#buddyDialog button:disabled {cursor:default;opacity:.55;}
+#buddyDialog button:enabled:hover {box-shadow:0 0 0 2px var(--line);}
+#buddyDialog button:focus-visible {outline:2px solid var(--leaf);outline-offset:3px;}
+.buddy-portrait {position:relative;isolation:isolate;display:grid;place-items:center;margin-top:6px;
+  background:radial-gradient(ellipse closest-side,var(--mint) 55%,transparent 100%);}
+.buddy-portrait::before {position:absolute;content:"";z-index:-1;bottom:1%;height:7%;width:38%;border-radius:50%;background:#201d322e;filter:blur(3px);}
+#buddyDialog #buddyPortrait {width:clamp(148px,25vh,238px);aspect-ratio:1;padding:0;background:none;box-shadow:none;border:none;}
+#buddyPortrait svg {width:100%;height:100%;display:block;overflow:visible;}
+#buddyTitle {font:700 26px/1.35 var(--sans);margin:10px 0 2px;}
+#buddyReply {color:var(--leaf);margin:4px 0 13px;min-height:22px;font-weight:600;}
+#buddyGrowth,#buddyRename {background:color-mix(in srgb,var(--mint) 45%,transparent);padding:14px 17px;border-radius:18px;}
+#buddyGrowth {text-align:left;}
+#buddyGrowth div {font-size:13px;margin:8px 0 3px;}
+#buddyGrowth p,#buddyRename p {margin:0;color:var(--soft-ink);font-size:13px;}
+#buddyGrowth p:last-child {margin-top:8px;}
+#buddyGrowth progress {display:block;height:8px;width:100%;border:none;appearance:none;}
+#buddyGrowth progress::-webkit-progress-bar {border-radius:4px;background:var(--line);}
+#buddyGrowth progress::-webkit-progress-value {border-radius:4px;background:var(--leaf);}
+#buddyDialog #rollName {margin-top:10px;}
+.buddy-dialog-actions {margin-top:18px;}
+.buddy-dialog-actions button {flex:1;}
+#companion[data-stage=egg] .buddy-head b {letter-spacing:0;}
+#patBuddy,#buddyPortrait {position:relative;}
+.buddy-shell {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;}
+@keyframes hatch-out {
+  0%,23% {transform:translateY(4%) scale(.6,.4) rotate(-9deg);opacity:0;}
+  45% {transform:translateY(-8%) scale(1.04,1.08) rotate(5deg);opacity:1;}
+  68% {transform:translateY(1%) scale(1.04,.93);}
+  90% {transform:translateY(-3%) rotate(-2deg);}
+}
+@keyframes split-shell {
+  0%,28% {transform:none;opacity:1;}
+  10% {transform:rotate(-6deg);opacity:1;}
+  19% {transform:rotate(5deg);opacity:1;}
+  68% {opacity:.9;}
+  to {transform:var(--scatter);opacity:0;}
+}
+@keyframes wing-flap {50% {transform:rotate(-13deg) scaleY(.86);}}
+@media(prefers-reduced-motion:no-preference) {
+  :is(#companion,#buddyDialog)[data-mood=greet] .monster {animation:wiggle .58s ease-in-out;}
+  :is(#companion,#buddyDialog)[data-mood=hatch] .monster {animation:hatch-out 1.25s ease-out;}
+  [data-mood=hatch] .buddy-shell {animation:split-shell .95s ease-out;}
+  .buddy-shell.top {
+    clip-path:polygon(0 0,100% 0,100% 46%,72% 49%,67% 42%,58% 49%,50% 42%,44% 49%,38% 44%,31% 51%,0 44%);
+    --scatter:translate(-23%,-25%) rotate(-32deg) scale(.56);
+  }
+  .buddy-shell.bottom {
+    clip-path:polygon(0 100%,100% 100%,100% 46%,72% 49%,67% 42%,58% 49%,50% 42%,44% 49%,38% 44%,31% 51%,0 44%);
+    --scatter:translate(32%,24%) rotate(28deg) scale(.55);
+  }
+  :is(#companion,#buddyDialog)[data-mood=hatch] .spark {animation:glint .7s ease-in-out 3;}
+  :is(#companion,#buddyDialog):not([data-mood=sleep]) .wing {transform-origin:0 0;animation:wing-flap 1.7s ease-in-out infinite;}
+  :is(#companion,#buddyDialog)[data-mood=cheer] .wing {animation-duration:.29s;}
+}
+@media(max-height:730px) {
+  #buddyDialog {padding:15px 21px;}
+  #buddyDialog #buddyPortrait {width:144px;}
+  #buddyTitle {font-size:22px;margin-top:7px;}
+  #buddyGrowth {padding:11px 15px;}
+  .buddy-dialog-actions {margin-top:12px;}
 }

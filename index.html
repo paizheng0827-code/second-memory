@@ -23,7 +23,7 @@
     <main class="app-shell">
       <aside class="sidebar">
         <a class="brand" href="#learn" aria-label="Second Memory 首页">
-          <img class="brand-icon" src="assets/xinggu.png" width="52" height="52" alt="星咕" />
+          <img class="brand-icon" src="assets/xinggu.png" width="52" height="52" alt="学习伙伴" />
           <span>SECOND<br /><em>MEMORY</em></span>
         </a>
 
@@ -39,22 +39,22 @@
           <button class="nav-link" data-view="settings"><span>⚙</span> 设置</button>
         </nav>
 
-        <section id="companion" class="streak-box" aria-label="星咕 · 学习伙伴">
-          <div class="buddy-head"><b>✦ 星咕</b><span>连续学习 <b id="streakCount">00</b> 天</span></div>
+        <section id="companion" class="streak-box" aria-label="我的学习伙伴">
+          <div class="buddy-head"><button id="buddyInfo" aria-haspopup="dialog" title="查看伙伴和孵化进度"><b id="buddyName">怪兽蛋</b> ›</button><span>连续学习 <b id="streakCount">00</b> 天</span></div>
           <div class="buddy-stage">
             <i aria-hidden="true" class="spark left-spark">✦</i><i aria-hidden="true" class="spark right-spark">✧</i>
-            <button id="patBuddy" type="button" aria-label="摸摸星咕的头" title="摸摸头"></button>
+            <button id="patBuddy" type="button" aria-label="轻轻敲蛋" title="敲一敲"></button>
             <i id="treat" aria-hidden="true">★</i><i id="doze" aria-hidden="true">z Z</i>
           </div>
-          <span id="buddyLine" role="status">点点我的小犄角！</span>
+          <span id="buddyLine" role="status">使用 3 天或学会 150 词孵化</span>
           <div class="buddy-actions">
-            <button id="feedBuddy" type="button">喂星星</button>
+            <button id="feedBuddy" type="button">暖暖蛋</button>
             <button id="restBuddy" type="button" aria-pressed="false">睡一会</button>
           </div>
         </section>
 
         <button class="reminder-mini" id="openReminder"><span>◷</span><span><small>STUDY PING</small><b id="reminderState">设置提醒</b></span></button>
-        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.24.2 / <span id="saveMode">本地保存</span></p>
+        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.25.0 / <span id="saveMode">本地保存</span></p>
       </aside>
 
       <section class="content">
@@ -435,6 +435,28 @@
       </section>
     </main>
 
+    <dialog id="buddyDialog" aria-labelledby="buddyTitle">
+      <div class="buddy-dialog-head"><span>MY COMPANION　/　我的伙伴</span><button type="button" id="closeBuddy" aria-label="关闭伙伴档案">×</button></div>
+      <div class="buddy-portrait"><button type="button" id="buddyPortrait" title="点我互动"></button></div>
+      <h2 id="buddyTitle"></h2>
+      <p id="buddyReply" aria-live="polite"></p>
+      <div id="buddyGrowth">
+        <p>累计使用 3 天，或学会 150 个不同的词，满足一项就能孵化。不必连续使用。</p>
+        <div><label for="daysBar">使用天数</label><b id="buddyDays"></b></div>
+        <progress id="daysBar" max="3" value="0"></progress>
+        <div><label for="wordsBar">学会单词</label><b id="buddyWords"></b></div>
+        <progress id="wordsBar" max="150" value="0"></progress>
+        <p>单词首次达到 2 星就算学会。破壳后可重摇名字 3 次，还能组队挑战大考 Boss。</p>
+      </div>
+      <div id="buddyRename" hidden>
+        <p id="renameNote"></p>
+        <button id="rollName" type="button">重摇名字</button>
+      </div>
+      <div class="buddy-dialog-actions">
+        <button type="button" id="buddyPlay"></button>
+        <button type="button" id="buddyGo" class="primary-button"></button>
+      </div>
+    </dialog>
     <dialog id="editCircle" aria-labelledby="editCircleTitle">
       <form id="editCircleForm">
         <div class="circle-line"><h2 id="editCircleTitle">编辑学习号</h2><button class="circle-cancel" type="button" aria-label="关闭">×</button></div>
@@ -488,13 +510,15 @@
       <div class="tour-shield"></div><div class="tour-shield"></div>
       <div class="tour-shield"></div><div class="tour-shield"></div>
       <aside id="tourCard" role="dialog" aria-labelledby="tourTitle" aria-describedby="tourBody">
-        <div class="tour-head"><img src="assets/xinggu.png" alt=""><span>星咕带你入门</span><b id="tourCount"></b>
+        <div class="tour-head"><img src="assets/xinggu.png" alt=""><span>伙伴带你入门</span><b id="tourCount"></b>
           <button id="tourSkip" title="Esc">跳过</button></div>
         <div id="tourTrack"><i></i></div>
         <div aria-live="polite"><h2 id="tourTitle"></h2><p id="tourBody"></p></div>
         <div class="tour-controls"><button id="tourBack">上一步</button><button id="tourNext">下一步</button></div>
       </aside>
     </div>
+    <script src="buddy-core.js"></script>
+    <script src="buddy-art.js"></script>
     <script src="sync-data.js"></script>
     <script src="sync-ui.js"></script>
     <script src="account.js"></script>
@@ -506,9 +530,9 @@
     <script src="today.js"></script>
     <script src="exam-core.js"></script>
     <script src="exam.js"></script>
+    <script src="mascot.js"></script>
     <script src="app.js"></script>
     <script src="circle-core.js"></script>
     <script src="circle.js"></script>
-    <script src="mascot.js"></script>
   </body>
 </html>
