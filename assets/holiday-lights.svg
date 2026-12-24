@@ -1,5 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 62" fill="none">
   <defs>
+    <linearGradient id="satin" x2=".25" y2="1">
+      <stop stop-color="#f05a51"/><stop offset=".55" stop-color="#ca2637"/><stop offset="1" stop-color="#8a1530"/>
+    </linearGradient>
+    <g id="bow" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M179 21Q175 39 147 46L159 48 157 59Q178 53 183 24Z" fill="url(#satin)" stroke="#952036" stroke-width="1.5"/>
+      <path d="M180 23C171 14 149-6 144 7Q134 33 148 35Q159 37 180 25Z" fill="url(#satin)" stroke="#9d1d34" stroke-width="1.5"/>
+      <path d="M176 24Q148 20 145 30Q152 39 176 24" fill="#89132b"/>
+      <path d="M146 16Q146 1 160 10M164 12 169 16M161 52Q168 48 170 45" fill="none" stroke="#ffae8c" stroke-width="2.3"/>
+    </g>
     <g id="lamp">
       <path d="M0 0V7" stroke="#315349" stroke-width="2"/>
       <circle cy="14" r="13" fill="currentColor" opacity=".13"/>
@@ -13,8 +22,9 @@
   <use href="#lamp" transform="translate(52 26) rotate(12)" color="#f5ab2a"/>
   <use href="#lamp" transform="translate(89 30)" color="#378c72"/>
   <use href="#lamp" transform="translate(127 25) rotate(-12)" color="#c5403d"/>
-  <use href="#lamp" transform="translate(161 13) rotate(-24)" color="#f5ab2a"/>
-  <use href="#lamp" transform="translate(199 13) rotate(24)" color="#378c72"/>
+  <use href="#bow"/><use href="#bow" transform="translate(360 0) scale(-1 1)"/>
+  <rect x="172" y="15" width="16" height="18" rx="5" fill="url(#satin)" stroke="#90152a" stroke-width="1.5"/>
+  <path d="M176 19H182" stroke="#ffb88b" stroke-width="2.5" stroke-linecap="round"/>
   <use href="#lamp" transform="translate(233 25) rotate(12)" color="#c5403d"/>
   <use href="#lamp" transform="translate(270 30)" color="#f5ab2a"/>
   <use href="#lamp" transform="translate(307 25) rotate(-12)" color="#378c72"/>

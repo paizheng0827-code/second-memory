@@ -21,6 +21,7 @@ html[data-theme="christmas"] {
   --holly:#125141; --cranberry:#a72e3d; --shadow:5px 7px 0 #46684c14,0 8px 24px #644d2510;
   --globe:url("assets/snow-globe.svg");
   --lights:url("assets/holiday-lights.svg");
+  --ribbon:linear-gradient(115deg,#912036,#b62c40 50%,#9d2136);
   background:var(--cream);
   & ::selection {background:#ffdfaf;color:#381e1a;}
   & body {background:var(--cream);color:var(--ink);}
@@ -46,9 +47,18 @@ html[data-theme="christmas"] {
   & .nav-link b {color:#79242a;background:#ffdf99;}
   & .sidebar-foot,& .reminder-mini small {color:#bddacc;}
   & .reminder-mini {color:#fff6d9;}
-  & #companion {background:linear-gradient(150deg,#285d4f,#103c35);border-color:#ffdd8f52;}
-  & .buddy-actions button {background:#123f35;color:#fffbef;}
-  & .buddy-actions button:hover {border-color:#ffda8d;}
+  & #companion {
+    background:
+      repeating-linear-gradient(90deg,#51071921 0 9px,transparent 9px 24px,#ffcc9617 24px 26px,transparent 26px 42px),
+      repeating-linear-gradient(0deg,#51071921 0 9px,transparent 9px 24px,#ffcc9617 24px 26px,transparent 26px 42px),
+      var(--ribbon);
+    border-color:#f8bc88aa;
+  }
+  & :is(#companion,#recallPanel)::after {
+    content:"";position:absolute;inset:5px;border:1px dashed #ffdeb98c;border-radius:inherit;pointer-events:none;
+  }
+  & .buddy-actions button {background:#78172c;color:#fffbef;border-color:#ffddaa82;}
+  & .buddy-actions button:is(:hover,[aria-pressed=true]) {background:#9c2135;border-color:#ffda8d;}
   & .topbar h1,& .library-heading h2 {color:var(--holly);}
   & .holiday-sleigh {
     display:block;flex:1 1 0;min-width:0;height:clamp(72px,8.6vw,118px);align-self:center;
@@ -89,12 +99,16 @@ html[data-theme="christmas"] {
   & #wordName {color:#153f35;}
   & .phonetic,& .phonetic em,& .memory-hook,& .card-index {color:var(--soft-ink);}
   & #saveWord,& #saveWord span {color:var(--cranberry);}
+  & #saveWord.saved {background:#ffe2dc;color:#942134;border-radius:18px;padding-inline:12px;}
+  & #saveWord.saved span {color:#c31d39;}
   & .pronounce,& .word-difficulty span {color:var(--holly);background:var(--mint);}
   & .reveal-button {background:#e3efe5;color:var(--holly);border-color:#b3cec2;}
   & .reveal-button:hover {background:#d5e8db;}
   & .word-details {background:var(--paper);}
   & .word-details blockquote {background:#f7f1dd;}
-  & .recall-panel {background:linear-gradient(110deg,#104439,#216350);}
+  & #recallPanel {position:relative;background:var(--ribbon);box-shadow:0 5px 0 #84172925;}
+  & #recallPanel .eyebrow {color:#ffdf9c;}
+  & #recallPanel .answer-button:not(.easy):enabled:hover {background:#81152b;}
   & .answer-button.easy {background:#ffe1a7;color:var(--ink);border-color:#ffe1a7;}
   & #studyNotice {position:relative;}
   & #studyNotice::after {

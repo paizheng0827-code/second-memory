@@ -51,6 +51,7 @@ app.whenReady().then(async()=>{
     assert.equal(await run("document.documentElement.dataset.theme"),theme);
     assert.equal(await run("getComputedStyle($('.meaning-orbit')).backgroundImage.includes('snow-globe.svg')"),theme==='christmas');
     assert.equal(await run("getComputedStyle($('.sidebar')).backgroundImage.includes('snowflakes.svg') && !!$('.holiday-sleigh').offsetWidth"),theme==='christmas');
+    assert.equal(await run("getComputedStyle($('#companion')).backgroundImage.includes('repeating-linear-gradient')"),theme==='christmas');
     if (theme==='christmas') {
       await run("$('.theme-grid').scrollIntoView({block:'center'})");
       await shot('christmas-settings');
@@ -89,6 +90,10 @@ app.whenReady().then(async()=>{
   await run("applyTheme('christmas')");
   await shot('christmas-learn');
   await verifySleigh();
+  assert(await run(`['companion','recallPanel'].every(id=>{
+    const trim=getComputedStyle(document.getElementById(id),'::after');
+    return trim.borderTopStyle==='dashed' && trim.pointerEvents==='none';
+  })`));
   assert(await run("$('#wordPronounce').getBoundingClientRect().right<$('.meaning-orbit').getBoundingClientRect().left"));
   assert(await run("parseFloat(getComputedStyle($('#wordCard'),'::before').height)<$('#cardStars').getBoundingClientRect().top-$('#wordCard').getBoundingClientRect().top"));
   await run("applyTheme('starry')");

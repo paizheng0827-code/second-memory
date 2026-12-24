@@ -211,7 +211,7 @@ npm start
 - `npm run test:login-flow -- --packaged` 在正式主窗口中模拟 GitHub 接口，验证首次连接向导、悬浮安装入口、访客导入、账号切换、自动备份、暂停、换机恢复、冲突处理和导航限制。
 - `npm run test:login-restart -- --packaged` 使用同一个临时目录启动三次桌面应用，验证自动登录、关闭自动登录和词库隔离。
 - `npm run test:capture` 使用合成图片和 Windows 英语 OCR 测试原图标记、短语匹配、拼写纠错和 1000 次依次确认。请先运行 `npm test` 准备词典。
-- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.24.1/`。首次安装依赖和下载打包组件需要联网。
+- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.24.2/`。首次安装依赖和下载打包组件需要联网。
 - 打包后可双击 `启动 Second Memory.cmd` 启动本地构建。
 
 
