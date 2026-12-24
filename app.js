@@ -720,7 +720,11 @@ function init() {
         const shortcut = parseCaptureShortcut($('#captureShortcut').value);
         const state = await window.desktop.saveCaptureSettings({ screenshotEnabled: $('#screenshotEnabled').checked, selectionEnabled: $('#selectionEnabled').checked, shortcut });
         renderCaptureSettings(state, true); showToast('取词设置已保存。');
-      } catch (error) { $('#captureShortcutStatus').textContent = error.message || '无法保存取词设置。'; }
+        event.target.dispatchEvent(new CustomEvent('capture-saved',{detail:state}));
+      } catch (error) {
+        $('#captureShortcutStatus').textContent = error.message || '无法保存取词设置。';
+        event.target.dispatchEvent(new CustomEvent('capture-save-error',{detail:$('#captureShortcutStatus').textContent}));
+      }
       finally { button.disabled = false; }
     });
     $('#startCapture').addEventListener('click', async () => { try { const result = await window.desktop.startCapture(); if (!result.ok) showToast(result.message); } catch { showToast('无法启动屏幕取词。'); } });

@@ -56,3 +56,24 @@ body:has(#tour:not([hidden])) .view {animation:none;}
 #tourCard button:hover {box-shadow:0 0 0 2px var(--line);}
 #tourCard button:focus-visible {outline:2px solid var(--leaf);outline-offset:3px;}
 #tourCard button:disabled {visibility:hidden;}
+.lookup-intro,.practice-caption,.practice-meaning {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.lookup-intro #startLookupTour {border-radius:18px;background:var(--mint);color:var(--ink);font-weight:700;}
+#lookupPractice {width:min(410px,100%);min-height:232px;padding:15px 18px;margin-top:20px;
+  scroll-margin-bottom:26px;border:1px solid var(--line);background:var(--paper);border-radius:16px;color:var(--ink);font:14px/1.5 var(--sans);}
+.practice-caption span,#practiceHint {font-size:12px;color:var(--soft-ink);}
+#practiceText {position:relative;margin:10px 0 8px;height:62px;width:100%;display:grid;place-items:center;
+  background:var(--mint);color:var(--ink);border:1px dashed var(--leaf);border-radius:10px;cursor:crosshair;
+  font:700 25px/1.25 var(--sans);user-select:none;touch-action:none;}
+#practiceBox {position:absolute;pointer-events:none;border:2px solid var(--leaf);background:#9284f334;border-radius:4px;}
+#lookupPractice[data-mode=select] :is(#practiceText,#practiceWord) {cursor:text;user-select:text;}
+#practiceWord::selection {background:#365eca;color:white;}
+#practiceResult {margin-top:9px;border-top:1px solid var(--line);padding-top:8px;}
+#practiceResult button {font:600 13px var(--sans);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:18px;padding:6px 12px;}
+#practiceChoices {margin-bottom:8px;}
+#practiceChoices button[aria-pressed=true] {background:var(--mint);border-color:var(--leaf);}
+#practiceResult #practiceSave {background:var(--ink);color:var(--paper);}
+@media(max-height:720px) {
+  #tourCard {padding:14px 18px;}
+  #tourTrack {margin:8px 0 10px;}
+  #tourBody {margin:6px 0 11px;font-size:14px;}
+}

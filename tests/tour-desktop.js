@@ -10,7 +10,7 @@ app.disableHardwareAcceleration();
 app.commandLine.appendSwitch('force-device-scale-factor','1');
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 const errors=[];
-setTimeout(()=>{console.log('Timeout',errors);app.exit(1);},55000);
+setTimeout(()=>{console.log('Timeout',errors);app.exit(1);},85000);
 app.whenReady().then(async()=>{
   const win=new BrowserWindow({width:1120,height:800,useContentSize:true,show:false,
     webPreferences:{preload:path.join(source,'preload.js'),sandbox:true,contextIsolation:true,backgroundThrottling:false}});
@@ -21,22 +21,33 @@ app.whenReady().then(async()=>{
     for(let i=0;i<100;i++){if(await js(s))return;await delay(40);}
     throw Error(s+' '+await js("document.querySelector('#tourCount').textContent"));
   };
-  async function click(selector) {
+  async function click(selector,clickCount=1) {
     const {x,y,ok}=await js(`(()=>{
       const button=document.querySelector(${JSON.stringify(selector)});
       const b=button.getBoundingClientRect(),x=Math.round(b.x+b.width/2),y=Math.round(b.y+b.height/2);
       return {x,y,ok:button.contains(document.elementFromPoint(x,y))};
     })()`);
     assert(ok,'Cannot click '+selector+' at '+x+','+y);
-    for (const type of ['mouseDown','mouseUp']) web.sendInputEvent({type,x,y,button:'left',clickCount:1});
+    for (const type of ['mouseDown','mouseUp']) web.sendInputEvent({type,x,y,button:'left',clickCount});
     await delay(270);
+  }
+  async function dragWord() {
+    const {x,y,w,h}=await js(`(()=>{
+      const r=$('#practiceWord').getBoundingClientRect();
+      const select=$('#lookupPractice').dataset.mode==='select';
+      return {x:Math.floor(r.x)-8,y:Math.floor(select?r.y+r.height/2:r.y-4),w:Math.ceil(r.width)+16,h:select?0:Math.ceil(r.height)+8};
+    })()`);
+    web.sendInputEvent({type:'mouseDown',x,y,button:'left',clickCount:1});
+    for (let i=1;i<=8;i++) web.sendInputEvent({type:'mouseMove',x:x+Math.round(i*w/8),y:y+Math.round(i*h/8),button:'left',modifiers:['leftButtonDown']});
+    web.sendInputEvent({type:'mouseUp',x:x+w,y:y+h,button:'left',clickCount:1});
+    await delay(250);
   }
   async function shot(name){
     await delay(350);web.invalidate();await web.capturePage();await delay(260);
     fs.writeFileSync(path.join(__dirname,'tour-'+name+'.png'),(await web.capturePage()).toPNG());
   }
-  const step=async n=>{
-    await until(`!$('#tour').hidden && $('#tourCount').textContent==='${n} / 11'`);
+  const step=async (n,total=17)=>{
+    await until(`!$('#tour').hidden && $('#tourCount').textContent==='${n} / ${total}'`);
     await delay(220);
     const result=await js(`(()=>{
       const a=$('#tourLight').getBoundingClientRect(),b=$('#tourCard').getBoundingClientRect();
@@ -50,7 +61,13 @@ app.whenReady().then(async()=>{
   ipcMain.on('account-current',e=>{e.returnValue=profile;});
   ipcMain.handle('account-settings',()=>({google:'',github:'',locked:{}}));
   ipcMain.handle('account-remember',()=>({enabled:false,available:true}));
-  ipcMain.handle('capture-settings-get',()=>({supported:true,shortcut:'Control+Shift+X'}));
+  let saves=0,settings={supported:true,shortcut:'Alt+Shift+W',screenshotEnabled:true,selectionEnabled:false,shortcutRegistered:true};
+  ipcMain.handle('capture-settings-get',()=>settings);
+  ipcMain.handle('capture-settings-save',(_,changes)=>{
+    saves++;
+    settings={...settings,...changes,selectionState:'running'};
+    return settings;
+  });
   ipcMain.handle('dictionary-search',()=>({rows:[{id:123,word:'lucid',translation:'清晰的',definition:'clear',pos:'adj'}],
     meta:{total:1,sat:1},hasMore:false}));
   ipcMain.handle('dictionary-exact',()=>null);
@@ -70,6 +87,33 @@ app.whenReady().then(async()=>{
   await delay(250);
   await step(5);await shot('compact');
   for(let n=6;n<=11;n++) {await click('#tourNext');await step(n);}
+  await click('#tourNext');await step(12);
+  await click('#tourNext');await step(13);
+  await click('#selectionEnabled');
+  assert(await js("$('#selectionEnabled').checked"));
+  await click('#tourNext');await step(14);
+  await click('#tourNext');await step(15);
+  assert.equal(saves,0);
+  assert(await js("!$('#selectionEnabled').checked && $('#practiceTitle').textContent.includes('Alt+Shift+W')"));
+  await dragWord();
+  await until("!$('#practiceResult').hidden && $('#practiceMeaning').textContent.includes('查阅')");
+  await shot('screen');
+  await click('[data-term=look]');
+  assert(await js("$('#practiceMeaning').textContent.includes('看，瞧')"));
+  web.sendInputEvent({type:'keyDown',keyCode:'Enter',modifiers:['control']});
+  web.sendInputEvent({type:'keyUp',keyCode:'Enter',modifiers:['control']});
+  await until("$('#practiceHint').textContent.includes('成功')");
+  await click('#tourNext');await step(16);
+  await dragWord();
+  assert(await js("!$('#practiceResult').hidden && $('#practiceMeaning').textContent.includes('证据')"),
+    await js("JSON.stringify([getSelection().toString(),$('#practiceHint').textContent])"));
+  await click('#practiceSave');
+  await click('#practiceWord',2);
+  await until("!$('#practiceResult').hidden && $('#practiceMeaning').textContent.includes('证据')");
+  await shot('select');
+  await click('#practiceSave');
+  assert(await js("personalWords().length===1 && $('#practiceHint').textContent.includes('成功')"));
+  await click('#tourNext');await step(17);
   await shot('settings');
   await click('#tourNext');
   assert(await js("$('#tour').hidden && $('#learnView').classList.contains('active')"));
@@ -77,6 +121,23 @@ app.whenReady().then(async()=>{
   await js("showView('settings');$('#startTour').click()");
   await step(1);await click('#tourSkip');
   assert(await js("$('#tour').hidden && $('#settingsView').classList.contains('active')"));
+  await js("$('#startLookupTour').click()");await step(1,6);
+  await click('#screenshotEnabled');await click('#tourSkip');
+  assert(await js("$('#screenshotEnabled').checked && $('#lookupPractice').hidden"));
+  assert.equal(saves,0);
+  await click('#startLookupTour');await step(1,6);
+  await click('#tourNext');await step(2,6);
+  await click('#tourNext');await step(3,6);
+  await click('#selectionEnabled');
+  await click('#tourNext');await step(4,6);
+  await click('#saveCaptureSettings');
+  await until("$('#tourTitle').textContent.includes('已保存')");
+  assert.equal(saves,1);
+  assert(settings.selectionEnabled);
+  await click('#tourNext');await step(5,6);
+  await click('#tourNext');await step(6,6);
+  await click('#tourNext');
+  assert(await js("$('#selectionEnabled').checked && $('#settingsView').classList.contains('active') && $('#tour').hidden"));
   profile={provider:'google',name:'Learner',id:'901',email:'learner@example.org'};
   await open();await step(1);
   await js("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))");
