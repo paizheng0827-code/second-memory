@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict');
 const Snapshot=require('../sync-data');
+assert.equal(Snapshot.check({sm_theme:'christmas'}).sm_theme,'christmas');
 const map=new Map();
 const store={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
 const key=k=>'google:42:'+k;

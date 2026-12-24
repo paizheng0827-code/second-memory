@@ -133,6 +133,9 @@ app.whenReady().then(async()=>{
   assert.equal(one.length,1);
   await view("document.documentElement.dataset.theme==='starry'");
   await shot('single');
+  await windows[0].webContents.executeJavaScript("applyTheme('christmas',true)");
+  await view("document.documentElement.dataset.theme==='christmas'");
+  await shot('christmas');
   await windows[0].webContents.executeJavaScript("applyTheme('dream',true)");
   await view("document.documentElement.dataset.theme==='dream'");
   await click('#save');await view('complete');

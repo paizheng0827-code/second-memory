@@ -53,7 +53,7 @@ const StudySnapshot = (() => {
       p.entries.every(e => id(e?.id) && ['pending','seen','again','done'].includes(e.status) &&
         (e.targetStars == null || stars(e.targetStars)) && (e.startStars == null || stars(e.startStars))),
     sm_daily_exam_v1: exam,
-    sm_theme: v => ['dream','soda','tech','starry'].includes(v),
+    sm_theme: v => ['dream','soda','tech','starry','christmas'].includes(v),
     sm_reminder: v => record(v) && typeof v.enabled === 'boolean' && /^\d\d:\d\d$/.test(v.time),
     sm_xinggu_sleep: v => typeof v === 'boolean',
     sm_learned_v1: a => Array.isArray(a) && a.every(k=>typeof k==='string' && /^[0-9a-f]{32}$/.test(k))

@@ -46,7 +46,8 @@ app.whenReady().then(async()=>{
   await run("dayPlan.entries[1].status='done'; storage.set('sm_day_plan',dayPlan)");
   assert.equal(await run('studyGroups.length'),3);
   const palettes=new Set();
-  for(const theme of ['dream','starry','soda','tech']) {
+  const themes=['dream','starry','christmas','soda','tech'];
+  for(const theme of themes) {
     await nav('settings');
     await click('[data-theme-choice='+theme+']');
     await nav('exam');
@@ -56,7 +57,7 @@ app.whenReady().then(async()=>{
     assert(await run("$('#examView').textContent.includes('到期复习 3')"));
     await shot(theme);
   }
-  assert.equal(palettes.size,4);
+  assert.equal(palettes.size,themes.length);
   await click('[data-mode=mixed]');
   await delay(180);
   let r=await game();

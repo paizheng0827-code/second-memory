@@ -309,6 +309,6 @@ document.addEventListener('keydown',event=>{
   if (event.key==='ArrowRight') visit(index+1);
   if (event.key==='ArrowLeft') visit(index-1);
 });
-window.desktop.onNightMode?.(enabled => { document.documentElement.dataset.theme = enabled ? 'starry' : 'dream'; });
+window.desktop.onAppTheme?.(theme => { document.documentElement.dataset.theme = theme; });
 window.desktop.onOcrResult(useOcr);
 window.desktop.lookupInitial().then(useOcr).catch(()=>{if (!received) $('#status').textContent='取词窗口未能连接，请重新框选。';});

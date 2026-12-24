@@ -602,9 +602,9 @@ function saveLookupEntry(payload) {
 }
 
 function applyTheme(theme, save = false) {
-  const selected = ['dream', 'soda', 'tech', 'starry'].includes(theme) ? theme : 'dream';
+  const selected = ['dream', 'soda', 'tech', 'starry', 'christmas'].includes(theme) ? theme : 'dream';
   document.documentElement.dataset.theme = selected;
-  window.desktop?.setNightMode?.(selected === 'starry');
+  window.desktop?.setAppTheme?.(selected);
   document.querySelectorAll('[data-theme-choice]').forEach(button => {
     const active = button.dataset.themeChoice === selected;
     button.classList.toggle('selected', active); button.setAttribute('aria-pressed', String(active));

@@ -1,8 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('desktop', {
   platform: process.platform,
-  setNightMode: enabled => ipcRenderer.send('night-mode', enabled),
-  onNightMode: callback => ipcRenderer.on('night-mode', (_event, enabled) => callback(enabled)),
+  setAppTheme: theme => ipcRenderer.send('app-theme', theme),
+  onAppTheme: callback => ipcRenderer.on('app-theme', (_event, theme) => callback(theme)),
   currentAccount: () => ipcRenderer.sendSync('account-current'),
   accountSettings: () => ipcRenderer.invoke('account-settings'),
   rememberAccount: enabled => ipcRenderer.invoke('account-remember',enabled),

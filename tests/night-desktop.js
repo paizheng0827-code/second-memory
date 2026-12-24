@@ -23,6 +23,11 @@ app.whenReady().then(async()=>{
     assert.deepEqual(errors,[]);
   }
   const shot = async name=>{
+    if (name.startsWith('christmas')) {
+      assert(await run("document.documentElement.dataset.theme==='christmas'"));
+      // The off-screen compositor can retain the previous palette for a frame.
+      for (let i=0;i<4;i++) {web.invalidate();await web.capturePage();await delay(230);}
+    }
     await delay(390);
     web.invalidate(); await web.capturePage(); await delay(210);
     const pic = await web.capturePage();
@@ -31,10 +36,21 @@ app.whenReady().then(async()=>{
   await load();
   assert.equal(await run("$('.brand-icon').naturalWidth"),512);
   await run("const skyTest = new Image(); skyTest.src='assets/starry-night.png'; skyTest.decode()");
+  await run("Promise.all(['snow-globe','holiday-lights'].map(name=>{const img=new Image();img.src='assets/'+name+'.svg';return img.decode();})).then(()=>true)");
   await click('[data-view=settings]');
-  for(const theme of ['soda','tech','dream','starry']){
+  for(const theme of ['christmas','soda','tech','dream','starry']){
     await click('[data-theme-choice='+theme+']');
     assert.equal(await run("document.documentElement.dataset.theme"),theme);
+    assert.equal(await run("getComputedStyle($('.meaning-orbit')).backgroundImage.includes('snow-globe.svg')"),theme==='christmas');
+    if (theme==='christmas') {
+      await run("$('.theme-grid').scrollIntoView({block:'center'})");
+      await shot('christmas-settings');
+      assert(await run("document.querySelectorAll('.theme-choice[aria-pressed=true]').length===1 && document.documentElement.scrollWidth<=innerWidth"));
+      await load();
+      assert.equal(await run("document.documentElement.dataset.theme"),theme);
+      await shot('christmas-empty');
+      await click('[data-view=settings]');
+    }
   }
   assert(await run("matchMedia('(prefers-reduced-motion: reduce)').matches || getComputedStyle($('.open-eye')).animationName==='blink'"));
   await delay(400);
@@ -61,6 +77,11 @@ app.whenReady().then(async()=>{
   await run("$('#companion').dispatchEvent(new PointerEvent('pointerleave'))");
   await delay(3100);
   await shot('learn');
+  await run("applyTheme('christmas')");
+  await shot('christmas-learn');
+  assert(await run("$('#wordPronounce').getBoundingClientRect().right<$('.meaning-orbit').getBoundingClientRect().left"));
+  assert(await run("parseFloat(getComputedStyle($('#wordCard'),'::before').height)<$('#cardStars').getBoundingClientRect().top-$('#wordCard').getBoundingClientRect().top"));
+  await run("applyTheme('starry')");
   await click('#revealButton');
   await run("jumpTo('wordCard')");
   await shot('details');
@@ -86,6 +107,8 @@ app.whenReady().then(async()=>{
   win.setContentSize(900,650);
   await delay(280);
   await shot('compact');
+  await run("applyTheme('christmas')");
+  await shot('christmas-compact');
   assert(await run("document.documentElement.scrollWidth<=innerWidth && $('#companion').getBoundingClientRect().bottom<=innerHeight"));
   assert.deepEqual(errors,[]);
   console.log('NIGHT_DESKTOP_OK',packaged?'packaged':'development');

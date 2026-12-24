@@ -1,0 +1,122 @@
+/* Five previews, with a wider feature tile on compact screens. */
+@media (min-width:1220px) {
+  .theme-grid {grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;}
+  .theme-choice .preview-card {left:12%;width:76%;padding:10px;}
+  .theme-choice .theme-copy {padding-inline:2px;}
+}
+@media (min-width:521px) and (max-width:1219px) {
+  .theme-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .theme-choice[data-theme-choice=christmas] {grid-column:1/-1;max-width:none;}
+}
+.christmas-preview {
+  background:url("assets/snow-globe.svg") center / auto 90% no-repeat,
+    radial-gradient(circle,#fffae9 1px,transparent 1.6px) 7px 6px/28px 33px,
+    radial-gradient(circle,#fff9df88 .8px,transparent 1.3px) 0 0/23px 31px,
+    linear-gradient(140deg,#133e37,#397463);
+}
+html[data-theme="christmas"] {
+  --ink:#183f37; --soft-ink:#536961; --cream:#f9f3e4; --paper:#fffdf6; --line:#cfdbcd;
+  --leaf:#a72e3d; --mint:#e3efe6; --lime:#ffdb8b; --coral:#bd4451;
+  --holly:#125141; --cranberry:#a72e3d; --shadow:5px 7px 0 #46684c14,0 8px 24px #644d2510;
+  --globe:url("assets/snow-globe.svg");
+  --lights:url("assets/holiday-lights.svg");
+  background:var(--cream);
+  & ::selection {background:#ffdfaf;color:#381e1a;}
+  & body {background:var(--cream);color:var(--ink);}
+  & .app-shell {
+    background:radial-gradient(circle,#fff 1.4px,transparent 2px) 10px 9px/58px 62px,
+      radial-gradient(circle,#fff9 .9px,transparent 1.6px) 0 0/42px 33px,
+      radial-gradient(ellipse at 74% 0,#fff5d7 0,transparent 52%),
+      linear-gradient(145deg,#d3e7dc,#fbf4e8 59%,#dcebe1);
+    background-attachment:fixed;
+  }
+  & .grain {opacity:.11;}
+  & .sidebar {
+    background:radial-gradient(circle,#fff5 1.1px,transparent 1.7px) 11px 9px/67px 85px,
+      radial-gradient(circle,#fff3 .9px,transparent 1.5px) 0 0/41px 31px,
+      linear-gradient(160deg,#0d4036,#165141 58%,#113e39);
+    color:#fffbee;box-shadow:4px 0 28px #24463420;
+  }
+  & .nav-link {color:#e2f2ea;}
+  & .nav-link:is(:hover,.active) {color:#fff9e9;background:#ffffff18;}
+  & .nav-link.active {background:linear-gradient(110deg,#ae2d3d,#922d39);box-shadow:inset 0 0 0 1px #ffdb8b55;}
+  & .brand em,& .nav-link span,& .nav-link.active span {color:#ffda8d;}
+  & .nav-link b {color:#79242a;background:#ffdf99;}
+  & .sidebar-foot,& .reminder-mini small {color:#bddacc;}
+  & .reminder-mini {color:#fff6d9;}
+  & #companion {background:linear-gradient(150deg,#ffffff14,#091e1b55);border-color:#ffdd8f52;}
+  & .buddy-actions button {background:#123f35;color:#fffbef;}
+  & .buddy-actions button:hover {border-color:#ffda8d;}
+  & .topbar h1,& .library-heading h2 {color:var(--holly);}
+  & .topbar h1 span,& .topbar .eyebrow,& .progress-row b {color:var(--cranberry);}
+  & .progress-track {background:#d5e4d9;}
+  & .progress-track i {background:repeating-linear-gradient(-55deg,#b82f39 0 11px,#ffedd4 11px 15px);}
+  & :is(.word-form,.word-table,.chat-card,.quiz-panel,.study-panel,.capture-settings,
+    .dictionary-list-panel,.dictionary-detail,.theme-choice,.reminder-dialog,.review-item) {
+    background:var(--paper);border-color:var(--line);color:var(--ink);box-shadow:var(--shadow);
+  }
+  & .theme-choice.selected {border-color:var(--leaf);}
+  & .theme-choice .theme-check,& .profile {background:var(--cranberry);color:#fff;}
+  & :is(.word-form,.chat-card,.reminder-dialog) :is(label,input,textarea,select) {color:var(--ink);}
+  & :is(.add-modes button.active,.primary-button,.circle-primary) {background:var(--holly);color:#fffbf2;border-color:var(--holly);}
+  & .user-message,& .sense-row,& .tag,& .table-row:hover {background:var(--mint);}
+  & .capture-toggle,& .chat-log {background:#f4f8f1;}
+  & #wordCard {
+    background:linear-gradient(115deg,#fffdf6 42%,#f4f7ec 85%,#ffefcf);
+    border:1px solid #d6d9bd;box-shadow:var(--shadow);border-radius:22px;
+  }
+  & #wordCard::before,& #studyNotice::before {
+    content:"";position:absolute;inset:0 auto auto 50%;width:min(34%,310px);aspect-ratio:360/62;
+    transform:translateX(-50%);background:var(--lights) top center/contain no-repeat;pointer-events:none;
+  }
+  & #wordCard::after {display:none;}
+  & #wordCard::before {width:min(34%,260px);}
+  & #wordCard .card-topline {padding-top:20px;}
+  & #wordCard .word-hero {padding-top:38px;}
+  & #wordCard .meaning-orbit {
+    background:var(--globe) center/contain no-repeat;border:none;flex-basis:clamp(145px,16vw,229px);
+    height:clamp(166px,17vw,250px);margin:0 10px 0 0;border-radius:0;
+  }
+  & #wordCard .meaning-orbit > *,& #wordCard .meaning-orbit::before,& #wordCard .meaning-orbit::after {display:none;}
+  & #wordName {color:#153f35;}
+  & .phonetic,& .phonetic em,& .memory-hook,& .card-index {color:var(--soft-ink);}
+  & #saveWord,& #saveWord span {color:var(--cranberry);}
+  & .pronounce,& .word-difficulty span {color:var(--holly);background:var(--mint);}
+  & .reveal-button {background:#e3efe5;color:var(--holly);border-color:#b3cec2;}
+  & .reveal-button:hover {background:#d5e8db;}
+  & .word-details {background:var(--paper);}
+  & .word-details blockquote {background:#f7f1dd;}
+  & .recall-panel {background:linear-gradient(110deg,#104439,#216350);}
+  & .answer-button.easy {background:#ffe1a7;color:var(--ink);border-color:#ffe1a7;}
+  & #studyNotice {position:relative;}
+  & #studyNotice::after {
+    content:"";position:absolute;right:4%;top:7%;height:86%;width:23%;
+    background:var(--globe) center/contain no-repeat;pointer-events:none;
+  }
+  & #studyNotice :is(#noticeText,#noticeTitle,.plan-actions) {max-width:72%;}
+  & .review-hero {background:linear-gradient(135deg,#e1ede4,#fff2d6);}
+  & .review-hero::after {color:#c7e2ce;}
+  & #examView {--ex-good:#11604a;--ex-bad:#a72e3d;}
+  & .study-panel .eyebrow,& .theme-note span {color:var(--cranberry);}
+}
+@media (max-width:1050px) {
+  html[data-theme=christmas] #wordCard::before {width:26%;}
+}
+@media (max-width:760px) {
+  html[data-theme=christmas] :is(#wordCard,#studyNotice)::before {display:none;}
+  html[data-theme=christmas] #wordCard .card-topline {padding-top:0;}
+  html[data-theme=christmas] #studyNotice::after {display:none;}
+  html[data-theme=christmas] #studyNotice :is(#noticeText,#noticeTitle,.plan-actions) {max-width:none;}
+}
+html[data-theme=christmas]:has(#term) {
+  & body,& body.batch {background:linear-gradient(150deg,#fff9ea,#e4efe7);}
+  & :is(header,main,footer,label,h1,h2,.hint,.intro,.result-head strong,.result-head span,
+    #status,#progress,#step,#report,#summaryLine,#choicePanel p,#legend,#batchWarning) {color:var(--ink);}
+  & header small,& #progressText,& #similar {color:var(--leaf);}
+  & .batch main > section,& #result,& #choicePanel,& #suggestions,& #finished {background:var(--paper);border-color:var(--line);}
+  & #term,& #meaning,& #viewport {color:var(--ink);border-color:#adcaba;background:#fffef9;}
+  & button:not(#marks button),& #wordStrip button {background:var(--mint);border-color:var(--line);color:var(--ink);}
+  & :is(#wordStrip button.active,#choices button[aria-pressed=true],#save,#resume,#done,#searchButton) {color:#fff;background:var(--holly);}
+  & #wordStrip button small {color:inherit;}
+  & #pin {background:var(--cranberry);color:#fff;}
+}
