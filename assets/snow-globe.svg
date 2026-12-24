@@ -9,7 +9,7 @@
     <g id="fir"><path d="M0 0-13 27-8 26-18 45-11 43-23 62H23L11 43 18 45 8 26 13 27Z" fill="#185a53"/><path d="M0 0-10 20-4 17 0 20 5 16 10 20ZM-7 27-14 39-4 35-1 38 9 35Q-4 34-7 27" fill="#f4fffa"/></g>
     <g id="window"><rect width="13" height="14" rx="2" fill="#ffe49a"/><path d="M6.5 0V14M0 7H13" stroke="#9d4937" stroke-width="1.7"/></g>
   </defs>
-  <ellipse cx="120" cy="237" rx="97" ry="10" fill="#244f43" opacity=".16"/>
+  <ellipse cx="120" cy="237" rx="115" ry="10" fill="#244f43" opacity=".16"/>
   <circle cx="120" cy="109" r="104" fill="#fcf4d6" stroke="#b2cdc0" stroke-width="2"/>
   <g clip-path="url(#ball)">
     <path fill="url(#sky)" d="M0 0H240V215H0Z"/>
@@ -46,4 +46,20 @@
   <path d="M42 227H198" stroke="#ffcf86" stroke-width="3"/>
   <use href="#star" transform="translate(120 212) scale(.73)"/>
   <path d="M66 212H99M141 212H174" stroke="#fab872" stroke-width="2.5" stroke-linecap="round"/>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <g transform="rotate(-8 34 218)">
+      <rect x="9" y="191" width="48" height="46" rx="3" fill="#19735b" stroke="#0a5347" stroke-width="2"/>
+      <path d="M13 226 28 211M40 232 52 220M14 213 21 206M46 213 53 206" stroke="#47a58b" stroke-width="3"/>
+      <rect x="6" y="190" width="54" height="12" rx="2" fill="#2f9272" stroke="#0a5347" stroke-width="2"/>
+      <path d="M33 190V237" stroke="#ffd16a" stroke-width="9"/>
+      <path d="M32 190Q3 167 14 185Q20 192 32 190Q60 167 52 184Q50 190 32 190" fill="#fff1bc" stroke="#e5a536" stroke-width="4"/>
+    </g>
+    <rect x="43" y="214" width="33" height="29" rx="3" fill="#e6564f" stroke="#8e2f2a" stroke-width="2"/>
+    <path d="M43 222H76M59 214V243" stroke="#fff2d6" stroke-width="5"/>
+    <g transform="rotate(7 211 222)">
+      <rect x="188" y="201" width="42" height="37" rx="3" fill="#f4b950" stroke="#c38036" stroke-width="2"/>
+      <path d="M188 212H231M210 202V238" stroke="#b82d36" stroke-width="8"/>
+      <path d="M210 202C194 170 181 203 210 202C240 203 223 171 210 202" stroke="#bf343f" stroke-width="5"/>
+    </g>
+  </g>
 </svg>

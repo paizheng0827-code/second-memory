@@ -1,6 +1,6 @@
 {
   "name": "second-memory",
-  "version": "1.24.0",
+  "version": "1.24.1",
   "description": "A dreamy SAT vocabulary desktop app",
   "main": "main.js",
   "scripts": {
@@ -46,6 +46,8 @@
       "christmas.css",
       "assets/snow-globe.svg",
       "assets/holiday-lights.svg",
+      "assets/santas-sleigh.svg",
+      "assets/snowflakes.svg",
       "mascot.js",
       "mascot.css",
       "assets/xinggu.png",

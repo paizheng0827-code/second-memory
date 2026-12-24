@@ -36,12 +36,21 @@ app.whenReady().then(async()=>{
   await load();
   assert.equal(await run("$('.brand-icon').naturalWidth"),512);
   await run("const skyTest = new Image(); skyTest.src='assets/starry-night.png'; skyTest.decode()");
-  await run("Promise.all(['snow-globe','holiday-lights'].map(name=>{const img=new Image();img.src='assets/'+name+'.svg';return img.decode();})).then(()=>true)");
+  await run("Promise.all(['snow-globe','holiday-lights','santas-sleigh','snowflakes'].map(name=>{const img=new Image();img.src='assets/'+name+'.svg';return img.decode();})).then(()=>true)");
+  async function verifySleigh() {
+    assert(await run(`(()=>{
+      const s=$('.holiday-sleigh').getBoundingClientRect();
+      return s.width>90 && s.top>=0 && s.left>=$('#pageTitle').getBoundingClientRect().right &&
+        s.right<=$('.top-actions').getBoundingClientRect().left &&
+        s.bottom<=$('.progress-row').getBoundingClientRect().top;
+    })()`),'Holiday art must fit between the title and actions');
+  }
   await click('[data-view=settings]');
   for(const theme of ['christmas','soda','tech','dream','starry']){
     await click('[data-theme-choice='+theme+']');
     assert.equal(await run("document.documentElement.dataset.theme"),theme);
     assert.equal(await run("getComputedStyle($('.meaning-orbit')).backgroundImage.includes('snow-globe.svg')"),theme==='christmas');
+    assert.equal(await run("getComputedStyle($('.sidebar')).backgroundImage.includes('snowflakes.svg') && !!$('.holiday-sleigh').offsetWidth"),theme==='christmas');
     if (theme==='christmas') {
       await run("$('.theme-grid').scrollIntoView({block:'center'})");
       await shot('christmas-settings');
@@ -79,6 +88,7 @@ app.whenReady().then(async()=>{
   await shot('learn');
   await run("applyTheme('christmas')");
   await shot('christmas-learn');
+  await verifySleigh();
   assert(await run("$('#wordPronounce').getBoundingClientRect().right<$('.meaning-orbit').getBoundingClientRect().left"));
   assert(await run("parseFloat(getComputedStyle($('#wordCard'),'::before').height)<$('#cardStars').getBoundingClientRect().top-$('#wordCard').getBoundingClientRect().top"));
   await run("applyTheme('starry')");
@@ -109,6 +119,7 @@ app.whenReady().then(async()=>{
   await shot('compact');
   await run("applyTheme('christmas')");
   await shot('christmas-compact');
+  await verifySleigh();
   assert(await run("document.documentElement.scrollWidth<=innerWidth && $('#companion').getBoundingClientRect().bottom<=innerHeight"));
   assert.deepEqual(errors,[]);
   console.log('NIGHT_DESKTOP_OK',packaged?'packaged':'development');
