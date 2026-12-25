@@ -1,6 +1,6 @@
 {
   "name": "second-memory",
-  "version": "1.26.0",
+  "version": "1.27.2",
   "description": "A dreamy SAT vocabulary desktop app",
   "main": "main.js",
   "scripts": {
@@ -25,7 +25,7 @@
     "test:mobile": "npm run mobile -- android && electron tests/mobile-desktop.js",
     "prebuild": "npm run dictionary",
     "build": "electron-builder --win --x64 --publish never",
-    "build:mac": "npm run dictionary && electron-builder --mac zip --publish never",
+    "build:mac": "npm run dictionary && electron-builder --mac dmg zip --publish never",
     "mobile": "npm run dictionary && node scripts/mobile.js"
   },
   "devDependencies": {

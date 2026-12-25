@@ -1,0 +1,45 @@
+
+name: Build Second Memory macOS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-mac:
+    runs-on: macos-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x64]
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build macOS
+        run: npm run build:mac -- --${{ matrix.arch }} --config.directories.output=release-mac-${{ matrix.arch }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: Second-Memory-macOS-${{ matrix.arch }}
+          if-no-files-found: error
+          path: |
+            release-mac-${{ matrix.arch }}/*.dmg
+            release-mac-${{ matrix.arch }}/*.zip
+            release-mac-${{ matrix.arch }}/*.yml
+            release-mac-${{ matrix.arch }}/*.blockmap
