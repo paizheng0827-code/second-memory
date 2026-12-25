@@ -54,7 +54,7 @@
         </section>
 
         <button class="reminder-mini" id="openReminder"><span>◷</span><span><small>STUDY PING</small><b id="reminderState">设置提醒</b></span></button>
-        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.25.0 / <span id="saveMode">本地保存</span></p>
+        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.25.1 / <span id="saveMode">本地保存</span></p>
       </aside>
 
       <section class="content">
@@ -176,7 +176,10 @@
                 <div class="word-title-line"><h2 id="wordName">lucid</h2><button type="button" class="pronounce" id="wordPronounce" data-speak-target="wordName" aria-label="播放美式发音"></button></div>
                 <p class="phonetic" id="wordPhonetic">/ˈluːsɪd/ <span>·</span> <em>adjective</em></p>
                 <div id="wordDifficulty" class="word-difficulty" aria-label="单词难度"></div>
-                <p class="memory-hook" id="memoryHook">像一束光穿过晨雾：清楚、明亮、毫不含糊。</p>
+                <div class="card-hook">
+                  <p class="memory-hook" id="memoryHook"></p>
+                  <button type="button" class="hook-edit" id="editMemoryHook" aria-haspopup="dialog">编辑记忆钩子</button>
+                </div>
               </div>
               <div class="meaning-orbit" aria-hidden="true"><span>✦</span><i></i><i></i><i></i></div>
             </div>
@@ -470,6 +473,24 @@
         <div class="circle-line"><button type="button" id="resetFace">恢复默认</button><div>
           <button type="button" class="circle-cancel">取消</button> <button id="saveFace" type="submit">保存资料</button>
         </div></div>
+      </form>
+    </dialog>
+    <dialog id="hookDialog" class="study-panel" aria-labelledby="hookLabel hookWord">
+      <form id="hookForm">
+        <p id="hookLabel" class="eyebrow">我的记忆钩子</p>
+        <h2 id="hookWord"></h2>
+        <p id="hookMeaning"></p>
+        <label for="hookInput">看到这个词，你会想到什么？</label>
+        <textarea id="hookInput" rows="4" autofocus placeholder="写一句联想、谐音或自己的小故事…" aria-describedby="hookHint"></textarea>
+        <div class="hook-tools">
+          <button type="button" id="resetHook">恢复默认</button>
+          <span id="hookHint">留空保存可恢复原提示</span>
+        </div>
+        <p id="hookError" role="alert" hidden></p>
+        <div class="plan-actions">
+          <button class="quiz-secondary" type="button" id="cancelHook">取消</button>
+          <button class="primary-button" type="submit" id="saveHook" title="Ctrl + Enter">保存</button>
+        </div>
       </form>
     </dialog>
     <dialog id="addedTimeDialog" class="study-panel">

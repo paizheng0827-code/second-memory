@@ -6,7 +6,7 @@ const store={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:
 const key=k=>'google:42:'+k;
 const guest={
   sm_saved_ids:['lucid','apple'], sm_custom_words:[{id:'apple',word:'apple',meaning:'苹果'}],
-  sm_word_progress:{apple:{stars:3,addedAt:null},lucid:{stars:5,addedAt:1700000000000}},
+  sm_word_progress:{apple:{stars:3,addedAt:null,memoryHook:'红苹果'},lucid:{stars:5,addedAt:1700000000000}},
   sm_schedule:{apple:1790000000000}, sm_activity:{'2026-12-20':2},sm_daily_goal:21,
   sm_learned_v1:['b'.repeat(32),'c'.repeat(32)],
   sm_companion_v1:{seed:'e'.repeat(32),hatched:true,days:['2026-12-20'],rolls:2},

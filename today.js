@@ -224,12 +224,12 @@ function detailMarkup(word, row) {
     ['词根 · 前后缀', providedText(word.root) || providedText(extra.root) || rootsText(row?.roots)],
     ['同义词', terms('synonyms')], ['反义词', terms('antonyms')],
     ['词形变化', providedText(word.forms) || providedText(formatDictionaryForms(row?.exchange)) || providedText(extra.forms)],
-    ['常用短语', word.phrases || extra.phrases], ['记忆线索', word.hook || extra.hook],
+    ['常用短语', word.phrases || extra.phrases],
     ['例句', example && [example, translation].filter(Boolean).join('\n')],
     ['英文释义', word.englishDefinition || row?.definition]
   ];
-  return fields.filter(([, value]) => providedText(value)).map(([label, value]) =>
-    `<div><strong>${label}</strong><p>${escapeHtml(value)}</p></div>`).join('') || '<p>暂时没有更多资料。</p>';
+  return hookDetails(word, row) + fields.filter(([, value]) => providedText(value)).map(([label, value]) =>
+    `<div><strong>${label}</strong><p>${escapeHtml(value)}</p></div>`).join('');
 }
 
 function fillDetails(target, word) {

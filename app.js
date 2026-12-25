@@ -51,7 +51,7 @@ function renderCurrentWord() {
   $('#cardStars').innerHTML = starMeter(word.id);
   $('#wordName').classList.toggle('long-word', word.word.length > 11);
   $('#wordPhonetic').innerHTML = `${escapeHtml(word.phonetic || '音标待补充')} <span>·</span> <em>${escapeHtml(senseParts(word))}</em>`;
-  $('#memoryHook').textContent = word.hook || '为它写下一句属于你的记忆钩子。';
+  $('#editMemoryHook').dataset.editHook = word.id;
   $('#wordMeaning').textContent = hasWordMeaning(word) ? senseMeanings(word) : '暂无中文释义';
   $('#wordRoot').textContent = word.root || '待补充';
   $('#wordSynonyms').innerHTML = tagHtml(word.synonyms);
@@ -81,7 +81,7 @@ function renderWordDifficulty(word) {
     if (row?.exchange && !providedText(word.forms)) $('#wordForms').textContent = formatDictionaryForms(row.exchange);
     if (row?.phonetic && !word.phonetic) $('#wordPhonetic').innerHTML = `${escapeHtml('/' + row.phonetic + '/')} <span>·</span> <em>${escapeHtml(senseParts(word))}</em>`;
     if (row?.translation && !hasWordMeaning(word)) $('#wordMeaning').textContent = row.translation;
-    if (row?.satExtra?.hook && !word.hook) $('#memoryHook').textContent = row.satExtra.hook;
+    $('#memoryHook').textContent = memoryHookFor(word, row) || hookPrompt;
     if (!word.root && row?.roots?.length) $('#wordRoot').textContent = rootsText(row.roots);
     if (!word.synonyms?.length && row?.wordnetSenses?.length) $('#wordSynonyms').innerHTML = tagHtml(wordnetWords(row.wordnetSenses, 'synonyms').slice(0, 12));
     if (!word.antonyms?.length && row?.wordnetSenses?.length) $('#wordAntonyms').innerHTML = tagHtml(wordnetWords(row.wordnetSenses, 'antonyms').slice(0, 12));
@@ -115,6 +115,105 @@ function renderProgress() {
 // Study metadata is keyed by the personal entry ID. This also covers saved SAT
 // words without changing the shared dictionary or duplicating its entries.
 const wordProgress = new Map(Object.entries(storage.get('sm_word_progress', {})));
+const hookPrompt = '为它写下一句属于你的记忆钩子。';
+function defaultHook(word, row = difficultyCache.get(Study.key(word.word))) {
+  return providedText(word.hook) || providedText(row?.satExtra?.hook);
+}
+
+function memoryHookFor(word, row) {
+  return wordProgress.get(word.id)?.memoryHook || defaultHook(word, row);
+}
+
+function hookButton(word) {
+  return `<button type="button" class="hook-edit" data-edit-hook="${escapeHtml(word.id)}" aria-haspopup="dialog" aria-label="编辑 ${escapeHtml(word.word)} 的记忆钩子">编辑记忆钩子</button>`;
+}
+
+function hookDetails(word, row) {
+  return `<div class="hook-details"><strong>记忆钩子</strong>${hookButton(word)}
+    <p data-hook-text="${escapeHtml(word.id)}">${escapeHtml(memoryHookFor(word, row) || hookPrompt)}</p></div>`;
+}
+
+// Keep a personal override alongside the word's progress. Preserve the original
+// hint for reset, including hints loaded later from the offline dictionary.
+function saveMemoryHook(word, value) {
+  const previous = wordProgress.get(word.id);
+  if (!previous) throw new Error('这个词已不在我的词库中。');
+  const progress = { ...previous };
+  const text = value.trim();
+  if (text && text !== defaultHook(word)) progress.memoryHook = text;
+  else delete progress.memoryHook;
+  storage.set('sm_word_progress', { ...Object.fromEntries(wordProgress), [word.id]: progress });
+  wordProgress.set(word.id, progress);
+}
+
+function initHookEditor() {
+  const dialog = $('#hookDialog'), input = $('#hookInput'), error = $('#hookError');
+  let word, edited;
+  input.addEventListener('input', () => { edited = true; });
+  document.addEventListener('click', event => {
+    const button = event.target.closest('[data-edit-hook]');
+    if (!button || dialog.open) return;
+    word = personalWords().find(item => item.id === button.dataset.editHook);
+    if (!word) return;
+    $('#hookWord').textContent = word.word;
+    $('#hookMeaning').textContent = senseMeanings(word);
+    error.hidden = true;
+    edited = false;
+    input.value = memoryHookFor(word);
+    dialog.showModal();
+    input.focus();
+    input.select();
+    const editing = word;
+    if (!defaultHook(word)) studyReference(word.word).then(row => {
+      if (dialog.open && word === editing && !edited && !input.value && row) {
+        input.value = defaultHook(word, row);
+        input.select();
+      }
+    });
+  });
+  $('#cancelHook').onclick = () => dialog.close();
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    word = null;
+    input.value = '';
+  });
+  $('#resetHook').onclick = () => {
+    edited = false;
+    input.value = defaultHook(word);
+    input.focus();
+    input.select();
+  };
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing) {
+      event.preventDefault();
+      $('#hookForm').requestSubmit();
+    }
+  });
+  $('#hookForm').addEventListener('submit', event => {
+    event.preventDefault();
+    if (!word) return;
+    if (!wordProgress.has(word.id)) {
+      error.textContent = '这个词已不在我的词库中。';
+      error.hidden = false;
+      return;
+    }
+    try {
+      saveMemoryHook(word, input.value);
+    } catch {
+      error.textContent = '保存失败。请检查本机空间后重试，输入的内容仍在这里。';
+      error.hidden = false;
+      return;
+    }
+    const text = memoryHookFor(word) || hookPrompt;
+    if (currentWord()?.id === word.id) $('#memoryHook').textContent = text;
+    for (const node of document.querySelectorAll('[data-hook-text]')) {
+      if (node.dataset.hookText === word.id) node.textContent = text;
+    }
+    const changed = wordProgress.get(word.id).memoryHook;
+    dialog.close();
+    showToast(changed ? '记忆钩子已保存。' : '已恢复原来的提示。');
+  });
+}
 const clampStars = value => Math.max(0, Math.min(5, Math.trunc(Number(value) || 0)));
 const starsFor = id => clampStars(wordProgress.get(id)?.stars);
 const memoryGroup = stars => stars === 5 ? 'mastered' : stars >= 3 ? 'learning' : 'weak';
@@ -233,7 +332,7 @@ function renderLibrary() {
       <div class="entry-head"><div class="spoken-line"><button class="word" title="打开词条">${escapeHtml(word.word)}</button>${Pronunciation.button(word.word)}</div>
         <span class="pos">${escapeHtml([word.phonetic, senseParts(word)].filter(Boolean).join(' · '))}</span>
       </div>
-      <div class="entry-gloss"><p class="definition">${escapeHtml(senseMeanings(word) || '暂无中文释义')}</p><span class="due">${libraryStatus(word.id)}</span></div>
+      <div class="entry-gloss"><p class="definition">${escapeHtml(senseMeanings(word) || '暂无中文释义')}</p><div class="entry-notes"><span class="due">${libraryStatus(word.id)}</span>${hookButton(word)}</div></div>
       <div class="entry-progress">${starMeter(word.id)}${addedTimeMarkup(word.id)}</div>
       <div class="entry-actions">
         <button class="star ${savedIds.has(word.id) ? 'saved' : ''}" data-save-id="${escapeHtml(word.id)}" aria-label="${savedIds.has(word.id) ? '取消收藏' : '收藏'} ${escapeHtml(word.word)}">${savedIds.has(word.id) ? '♥' : '♡'}</button>
@@ -558,7 +657,13 @@ function mergePersonalDictionaryRow(personal, base) {
 function updateDictionarySaveButton() {
   const button = $('#dictionarySave');
   if (!button || !selectedDictionaryRow) return;
-  const entry = personalWords().find(word => Study.key(word.word) === Study.key(selectedDictionaryRow.word));
+  const entry = personalWords().find(word => selectedDictionaryRow.personalId
+    ? word.id === selectedDictionaryRow.personalId : Study.key(word.word) === Study.key(selectedDictionaryRow.word));
+  const block = $('#dictionaryHook');
+  if (block) {
+    if (entry) block.innerHTML = hookDetails(entry, selectedDictionaryRow);
+    else block.innerHTML = `<label>记忆钩子</label><p>${escapeHtml(block.dataset.original || '加入我的词库后，可以写下自己的记忆钩子。')}</p>`;
+  }
   button.textContent = !entry ? '＋ 加入我的词库' : savedIds.has(entry.id) ? '✓ 已在我的词库' : '已在我的词库 · 加入收藏';
 }
 
@@ -579,7 +684,7 @@ function renderDictionaryDetail(row) {
 
   $('#dictionaryDetail').innerHTML = `<div class="dictionary-detail-head"><div><p class="eyebrow">WORD DETAILS ✦</p><div class="spoken-line"><h3>${escapeHtml(row.word)}</h3>${Pronunciation.button(row.word)}</div><p>${escapeHtml(row.phonetic ? '/' + row.phonetic + '/' : '音标未提供')} · ${escapeHtml(dictionaryPartOfSpeech(row))}</p></div><div class="dictionary-result-tags">${difficultyTags(row, row.word).map(tag => `<i>${escapeHtml(tag)}</i>`).join('')}</div></div>
     <button type="button" class="primary-button dictionary-save" id="dictionarySave">＋ 加入我的词库</button>
-    ${section('中文释义', row.translation)}${row.referenceTranslation && row.referenceTranslation !== row.translation ? section('参考词典中文释义', row.referenceTranslation) : ''}${row.satExtra?.meaning && row.satExtra.meaning !== row.translation && row.satExtra.meaning !== row.referenceTranslation ? section('SAT 学习词义', row.satExtra.meaning) : ''}${section('英文释义', row.definition)}${row.referenceDefinition && row.referenceDefinition !== row.definition ? section('参考词典英文释义', row.referenceDefinition) : ''}${row.referencePhonetic && row.referencePhonetic !== row.phonetic ? section('参考词典音标', '/' + row.referencePhonetic + '/') : ''}${section('词形与时态', forms)}${personal?.forms && row.exchange && personal.forms !== formatDictionaryForms(row.exchange) ? section('参考词典词形', formatDictionaryForms(row.exchange)) : ''}${section('词根与前后缀（含例词关联）', root)}${section('记忆线索', providedText(personal?.hook) || providedText(extra?.hook))}${section('同义词（按不同义项汇总）', syn)}${section('反义词（按不同义项汇总）', ant)}${section('短语', phrases)}${section('例句', example)}${wordnet}${row.detail ? section('词典扩展信息', row.detail) : ''}${row.audio ? section('音频来源', row.audio) : ''}
+    ${section('中文释义', row.translation)}${row.referenceTranslation && row.referenceTranslation !== row.translation ? section('参考词典中文释义', row.referenceTranslation) : ''}${row.satExtra?.meaning && row.satExtra.meaning !== row.translation && row.satExtra.meaning !== row.referenceTranslation ? section('SAT 学习词义', row.satExtra.meaning) : ''}${section('英文释义', row.definition)}${row.referenceDefinition && row.referenceDefinition !== row.definition ? section('参考词典英文释义', row.referenceDefinition) : ''}${row.referencePhonetic && row.referencePhonetic !== row.phonetic ? section('参考词典音标', '/' + row.referencePhonetic + '/') : ''}${section('词形与时态', forms)}${personal?.forms && row.exchange && personal.forms !== formatDictionaryForms(row.exchange) ? section('参考词典词形', formatDictionaryForms(row.exchange)) : ''}${section('词根与前后缀（含例词关联）', root)}<div id="dictionaryHook" class="dictionary-detail-block" data-original="${escapeHtml(providedText(extra?.hook))}"></div>${section('同义词（按不同义项汇总）', syn)}${section('反义词（按不同义项汇总）', ant)}${section('短语', phrases)}${section('例句', example)}${wordnet}${row.detail ? section('词典扩展信息', row.detail) : ''}${row.audio ? section('音频来源', row.audio) : ''}
     <p class="dictionary-data-note">词频排名：BNC ${row.bnc || '未收录'} · FRQ ${row.frq || '未收录'}。柯林斯星级：${row.collins || '未标记'} · 牛津核心词：${row.oxford ? '有标记' : '无标记'} · 考试标签：${escapeHtml(row.tag || '未标记')}。来源：ECDICT、WordNet${row.sat ? '及 SAT 学习词表' : ''}${personal ? '及你的词条' : ''}；词根例词关联不保证完整拆分，缺失信息不作猜测。</p>`;
   updateDictionarySaveButton();
 }
@@ -694,6 +799,7 @@ function makeQuizQuestion(word, candidates, optionCount, random = Math.random) {
 
 function init() {
   if (typeof Account !== "undefined") Account.init();
+  initHookEditor();
   if (typeof Companion !== 'undefined') Companion.init();
   applyTheme(storage.get('sm_theme', 'dream'));
   ensureWordProgress(personalWords(), true);
@@ -759,7 +865,7 @@ function init() {
         if (!allWords().some(word => word.id === selectedDictionaryRow.personalId)) throw new Error('个人词条不存在，请重新查询。');
         savePersonalId(selectedDictionaryRow.personalId);
       } else saveDictionaryEntry(selectedDictionaryRow);
-      event.target.textContent = '✓ 已在我的词库'; showToast('已加入「我的词库」。');
+      updateDictionarySaveButton(); showToast('已加入「我的词库」。');
     } catch (error) { showToast(error.message || '保存失败，请重试。'); }
   });
   $('#searchWords').addEventListener('input', () => { libraryPage = 0; renderLibrary(); });
@@ -782,6 +888,7 @@ function init() {
   $('#cancelRemoveWord').addEventListener('click', () => $('#removeWordDialog').close());
   $('#confirmRemoveWord').addEventListener('click', removePersonalWord);
   $('#wordTable').addEventListener('click', event => {
+    if (event.target.closest('[data-edit-hook]')) return;
     if (event.target.dataset.removeId) return requestWordRemoval(event.target.dataset.removeId);
     if (event.target.dataset.timeId) return editAddedTime(event.target.dataset.timeId);
     const id = event.target.dataset.saveId;

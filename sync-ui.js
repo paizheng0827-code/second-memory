@@ -24,7 +24,7 @@ const CloudSync = (() => {
     const stats = v => v.words + ' 个词 · 熟记 ' + v.mastered + ' 个 · 每日 ' + v.goal + ' 新词' +
       (v.date ? '\n' + v.date + ' 已达标 ' + v.done + ' / ' + v.total : '');
     const labels = {sm_custom_words:'自建词条',sm_saved_ids:'收藏',sm_schedule:'复习安排',sm_review_ids:'旧版复习记录',
-      sm_activity:'学习记录',sm_word_progress:'星级与时间',sm_daily_goal:'每日目标',sm_day_plan:'今日学习',
+      sm_activity:'学习记录',sm_word_progress:'星级、时间与记忆钩子',sm_daily_goal:'每日目标',sm_day_plan:'今日学习',
       sm_daily_exam_v1:'每日大考',sm_theme:'风格',sm_reminder:'提醒',sm_xinggu_sleep:'伙伴休息',sm_learned_v1:'里程碑',sm_companion_v1:'怪兽伙伴'};
     const message = error => String(error?.message || '请稍后再试。').replace(/^Error invoking remote method .*?: Error: /,'');
     const off = '学习数据保存在本机。开启后将自动创建或连接上方私有仓库，备份此账号的学习记录。';

@@ -184,6 +184,7 @@ async function test() {
   state.uninitialized=false;
   await assert.rejects(sync({...data,apiKey:'must-not-leave'}),/格式/);
   await assert.rejects(sync({sm_word_progress:{x:{stars:9}}}),/格式/);
+  await assert.rejects(sync({sm_word_progress:{x:{stars:2,memoryHook:{}}}}),/格式/);
   await assert.rejects(device.sync({owner:'999',data}),/登录/);
   for (const patch of [{private:false},{visibility:'public'},{owner:{id:9,type:'User'}},
     {owner:{id:42,type:'Organization'}},{fork:true},{name:'second-memory'}]) {

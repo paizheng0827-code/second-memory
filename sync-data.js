@@ -48,7 +48,8 @@ const StudySnapshot = (() => {
       ['phonetic','meaning','partOfSpeech','forms','root','phrases','example','translation','hook'].every(k =>
         w[k] == null || typeof w[k] === 'string')),
     sm_saved_ids: ids, sm_review_ids: ids, sm_schedule: mapOf(number), sm_activity: mapOf(number),
-    sm_word_progress: mapOf(p => record(p) && stars(p.stars) && (p.addedAt == null || number(p.addedAt))),
+    sm_word_progress: mapOf(p => record(p) && stars(p.stars) && (p.addedAt == null || number(p.addedAt)) &&
+      (p.memoryHook == null || typeof p.memoryHook === 'string')),
     sm_daily_goal: n => Number.isInteger(n) && n > 0 && n <= 100,
     sm_day_plan: p => record(p) && typeof p.date === 'string' && Array.isArray(p.entries) &&
       p.entries.every(e => id(e?.id) && ['pending','seen','again','done'].includes(e.status) &&
