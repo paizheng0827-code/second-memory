@@ -1,3 +1,4 @@
+import {playPK} from './pk.mjs';
 // Anonymous study profiles. Public aliases are distinct from private invitation codes.
 const hour = 3600000;
 const pageSize = 25;
@@ -20,13 +21,15 @@ function validEvent(event,now) {
 async function processRequest(request,db) {
   const url=new URL(request.url);
   if (url.pathname==='/' && request.method==='GET') return json({service:'Second Memory · 学习圈',version:1});
-  if (url.pathname!=='/v1/circle' || request.method!=='POST') return json({},404);
+  const pk=url.pathname==='/v1/pk';
+  if ((!pk && url.pathname!=='/v1/circle') || request.method!=='POST') return json({},404);
+  const size=pk?360000:2048;
   const key=request.headers.get('x-sm-key');
   if (!key || !/^[a-f0-9]{64}$/.test(key)) fail('学习圈凭据无效。',401);
   if (!request.headers.get('content-type')?.startsWith('application/json') ||
-      Number(request.headers.get('content-length'))>2048) fail();
+      Number(request.headers.get('content-length'))>size) fail();
   const raw=await request.text();
-  if (raw.length>2048) fail();
+  if (raw.length>size) fail();
   let body;
   try {body=JSON.parse(raw);} catch { fail(); }
   if (!body || typeof body.action!=='string') fail();
@@ -35,6 +38,10 @@ async function processRequest(request,db) {
   const auth=await hash(key);
   const find=()=>sql('SELECT id,handle,code,ranked,share,learned,nickname,avatar FROM members WHERE auth=?',auth).first();
   let me=await find();
+  if(pk) {
+    if(!me) fail('请先加入学习圈。',401);
+    return json(await playPK(db,me,body,now));
+  }
   const {action,peer,page=0}=body;
   if (!validInt(page,0,1000000)) fail();
   if (!me && action==='join') {
@@ -49,7 +56,9 @@ async function processRequest(request,db) {
     me=await find();
   }
   if (action==='leave') {
-    if (me) await sql('DELETE FROM members WHERE id=?',me.id).run();
+    if (me) await db.batch([
+      sql('DELETE FROM pk_rooms WHERE code IN (SELECT room FROM pk_slots WHERE member=? AND invited=0)',me.id),
+      sql('DELETE FROM members WHERE id=?',me.id)]);
     return json({removed:true});
   }
   if (!me) fail('请先加入学习圈。',401);
@@ -109,6 +118,9 @@ async function processRequest(request,db) {
       unblock:()=>sql("DELETE FROM links WHERE a=? AND b=? AND state='blocked' AND initiator=?",a,b,id)
     };
     if (!(await op[action]().run()).meta.changes) fail('好友关系已变更，请刷新。');
+    if(action==='block'||action==='remove') await sql(`DELETE FROM pk_rooms WHERE code IN
+      (SELECT x.room FROM pk_slots x JOIN pk_slots y ON x.room=y.room WHERE
+      x.member=? AND y.member=? AND x.invited=0 AND y.invited=0)`,id,other.id).run();
   } else if (action!=='join') fail();
 
   const queries=[
@@ -127,7 +139,15 @@ async function processRequest(request,db) {
       FROM members WHERE ranked=1`,id));
   }
   const [people,feed,board,counts]=await db.batch(queries);
-  const data={me:{handle:me.handle,code:me.code,share:!!me.share,ranked:!!me.ranked,
+  const pendingPk=await sql(`SELECT COUNT(*) AS n FROM pk_slots s JOIN pk_rooms r ON r.code=s.room
+    JOIN links l ON l.a=min(r.host,s.member) AND l.b=max(r.host,s.member)
+    WHERE s.member=? AND r.expires>? AND s.invited=1 AND l.state='friend'`,id,now).first();
+  const weeks=await sql(`SELECT r.code FROM pk_slots s JOIN pk_rooms r ON r.code=s.room
+    WHERE s.member=? AND s.invited=0 AND json_extract(r.body,'$.mode')='week'
+    AND EXISTS(SELECT 1 FROM json_each(r.body,'$.players') p WHERE json_extract(p.value,'$.id')=s.member
+      AND coalesce(json_extract(p.value,'$.out'),0)=0)
+    AND json_extract(r.body,'$.status')='play' AND r.expires>? LIMIT 40`,id,now).all();
+  const data={pkWeeks:weeks.results.map(x=>x.code),pkInvites:pendingPk.n,me:{handle:me.handle,code:me.code,share:!!me.share,ranked:!!me.ranked,
     nickname:me.nickname,avatar:me.avatar},people:people.results,feed:feed.results};
   if (board) data.board={page,pageSize,rows:board.results,total:counts.results[0].total,place:me.ranked?counts.results[0].place:null};
   return json(data);

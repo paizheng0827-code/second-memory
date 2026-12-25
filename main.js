@@ -84,6 +84,10 @@ function requestLargeDictionary(operation, payload = {}) {
 }
 ipcMain.handle('dictionary-search', (event, payload) => { if (event.sender !== mainWindow?.webContents) throw new Error('无效请求。'); return requestLargeDictionary('search', payload); });
 ipcMain.handle('dictionary-exact', (event, query) => { if (event.sender !== mainWindow?.webContents) throw new Error('无效请求。'); return requestLargeDictionary('exact', { query }); });
+ipcMain.handle('pk-words', (event, payload) => {
+  if (event.sender !== mainWindow?.webContents) throw new Error('无效请求。');
+  return requestLargeDictionary('pkWords', payload);
+});
 ipcMain.handle('dictionary-translations', (event, terms) => {
   if (event.sender !== mainWindow?.webContents) throw new Error('无效请求。');
   return requestLargeDictionary('translations', terms);

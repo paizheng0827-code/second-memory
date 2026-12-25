@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('desktop', {
   signOut: () => ipcRenderer.invoke('account-logout'),
   syncAccount: input => ipcRenderer.invoke('account-sync',input),
   circle: (who,input) => ipcRenderer.invoke('circle-request',who,input),
+  pk: (who,input) => ipcRenderer.invoke('pk-request',who,input),
+  pkWords: payload => ipcRenderer.invoke('pk-words',payload),
   circleNotify: (who,entry,more) => ipcRenderer.invoke('circle-notify',who,entry,more),
   onCircleOpen: callback => ipcRenderer.on('circle-open',()=>callback()),
   askAI: request => ipcRenderer.invoke('ask-ai', request),

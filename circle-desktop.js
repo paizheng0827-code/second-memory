@@ -8,6 +8,27 @@ function registerCircle({app,safeStorage,Notification},handle,profile,getWindow)
   const owner=()=>{const p=profile();return p?p.provider+':'+p.id:'guest';};
   const fileFor = who => path.join(app.getPath('userData'),'circle',createHash('sha256').update(who).digest('hex')+'.bin');
   const alerts=new Set();
+  handle('pk-request',async (_,who,input)=>{
+    if(who!==owner() || !input)throw Error('请先加入学习圈。');
+    const fields={list:[],create:['mode'],get:[],join:[],decline:[],invite:['peer'],team:[],exit:[],
+      ready:['ready','zone','pet','ids'],config:['config'],start:['confirm'],answer:['index','choice','target'],week:['summary']};
+    if(!Object.hasOwn(fields,input.action))throw Error('未知对战操作。');
+    const body={action:input.action,code:input.code,epoch:input.epoch};
+    for(const k of fields[input.action])body[k]=input[k];
+    if(body.ids && (!Array.isArray(body.ids)||body.ids.length>50000||!body.ids.every(Number.isSafeInteger)))
+      throw Error('请检查词库大小。');
+    const key=await getKey(fileFor(who),false);
+    if(who!==owner())throw Error('账号已切换。');
+    let res,data;
+    try {
+      res=await fetch(endpoint.replace('/circle','/pk'),{method:'POST',cache:'no-store',redirect:'error',
+        headers:{'Content-Type':'application/json','X-SM-Key':key},signal:AbortSignal.timeout(9500),body:JSON.stringify(body)});
+      data=await res.json();
+    }catch{throw Error('对战连接中断，正在尝试恢复。');}
+    if(who!==owner())throw Error('账号已切换。');
+    if(!res.ok)throw Error(data?.error||'无法连接对战房间。');
+    return data;
+  });
   let flight=false;
   async function getKey(file,join) {
     if (!safeStorage?.isEncryptionAvailable()) throw Error('系统暂时无法保护学习圈凭据。');

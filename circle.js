@@ -131,6 +131,8 @@ const StudyCircle=(()=>{
     el('circleWelcome').hidden=!!prefs.joined;
     el('circleIdentity').hidden=!prefs.joined;
     el('friendPanel').hidden=!info || tab!=='friends';
+    el('pkPanel').hidden=!info || tab!=='pk';
+    Arena.connect(info,tab==='pk',who);
     el('boardPanel').hidden=!info || tab!=='board';
     if (!info) return;
     el('circleName').textContent=C.displayName(info.me);
@@ -191,7 +193,7 @@ const StudyCircle=(()=>{
     }
     if (action!=='sync'|| !info) status('正在连接学习圈…');
     el('circleOnline').setAttribute('aria-busy','true');
-    const buttons=[...el('circleOnline').querySelectorAll('button:enabled')];
+    const buttons=[...el('circleOnline').querySelectorAll('button:enabled')].filter(btn=>!btn.closest('#pkPanel'));
     for (const button of buttons) button.disabled=true;
     try {
       const result=await bridge.circle(who,payload);
@@ -243,7 +245,7 @@ const StudyCircle=(()=>{
     }
     display();
     if (tab==='board') request('sync');
-    if (tab==='friends') refresh();
+    if (tab==='friends'||tab==='pk') refresh();
   }
   el('circleView').addEventListener('click',async event=>{
     const btn=event.target.closest('button');
@@ -266,8 +268,8 @@ const StudyCircle=(()=>{
       const ranked=el('joinRanks').checked;
       return request(action,{ranked,share:el('shareActivity').checked,learned:ranked?learned.size:undefined});
     }
-    if (action==='leave' && !confirm('删除本机当前档案的匿名学习号、好友关系、动态和排名？你的词库、星级和里程碑会保留。')) return;
-    if (['remove','block'].includes(action) && !confirm('确认'+btn.textContent+' '+C.displayName(info.people.find(p=>p.handle===btn.dataset.peer))+'？')) return;
+    if (action==='leave' && !confirm('删除当前学习号、好友关系、动态和排名？你参加的 PK 房间和战报会一并清除。词库、星级和里程碑会保留。')) return;
+    if (['remove','block'].includes(action) && !confirm('确认'+btn.textContent+' '+C.displayName(info.people.find(p=>p.handle===btn.dataset.peer))+'？双方共同参加的 PK 房间和战报也会清除。')) return;
     if (action==='prev'||action==='next') {
       page=Math.max(0,page+(action==='prev'?-1:1));
       return request('sync');

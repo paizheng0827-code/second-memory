@@ -82,7 +82,21 @@ async function phrases(keys) {
   }
   return hits;
 }
-return { search, exact, translations, phrases, similar: query => suggestionsFor(query, 'all'), meta: async () => {
+// Only public dictionary ids and glosses participate in multiplayer questions.
+async function pkWords({ids,terms}) {
+  const byId=Array.isArray(ids), values=byId?ids:terms;
+  if(!Array.isArray(values)||values.length>50000||!values.every(v=>byId?Number.isSafeInteger(v):typeof v==='string'&&v.length<=120)) throw Error('对战词表无效。');
+  const result=[];
+  for(let i=0;i<values.length;i+=400) {
+    const part=values.slice(i,i+400);
+    const rows=await queryRows(`SELECT entries.id,entries.word,entries.translation,lexical_extra.sat_json${from}
+      WHERE entries.${byId?'id':'word_key'} IN (${part.map(()=>'?').join(',')})`,part);
+    for (const row of rows) result.push({id:row.id,word:row.word,
+      meaning:JSON.parse(row.sat_json||'null')?.meaning||row.translation||''});
+  }
+  return result;
+}
+return { search, exact, translations, pkWords, phrases, similar: query => suggestionsFor(query, 'all'), meta: async () => {
   if (!meta) await search({limit: 1});
   return meta;
 } };
