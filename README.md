@@ -241,7 +241,7 @@ npm start
 - `npm run test:capture` 使用合成图片和 Windows 英语 OCR 测试原图标记、短语匹配、拼写纠错和 1000 次依次确认。请先运行 `npm test` 准备词典。
 - `npm run test:hook` 检查记忆钩子的编辑入口、重启保存、恢复默认、账号隔离和五种主题下的布局。
 - `npm run test:pk` 用临时学习号和本地数据库检查八人对战、混合出题和七日赛。服务端规则和数据库迁移在 `community/`，使用同一份 `pk-core.js`。运行 `npm test` 包含多人服务测试。
-- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.27.0/`。首次安装依赖和下载打包组件需要联网。
+- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.27.1/`。首次安装依赖和下载打包组件需要联网。
 - 打包后可双击 `启动 Second Memory.cmd` 启动本地构建。
 
 
