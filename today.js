@@ -122,7 +122,7 @@ function renderPlan(size) {
   $('#dailyGoal').value = dailyGoal;
   $('#dailyGoal').setAttribute('aria-valuetext', `每天 ${dailyGoal} 个新词`);
   $('#goalValue').textContent = dailyGoal;
-  $('#dailyGoal').style.setProperty('--goal-fill', `${(dailyGoal - 1) / 99 * 100}%`);
+  $('#dailyGoal').style.setProperty('--goal-fill', `${(dailyGoal - 1) / 999 * 100}%`);
   $('#planReview').textContent = reviews;
   $('#planNew').textContent = fresh;
   $('#planDone').textContent = doneCount(dayPlan.entries);

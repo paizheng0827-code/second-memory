@@ -1,20 +1,13 @@
-## Second Memory 1.26.0 · 好友 PK
+## Second Memory 1.27.0 · 每日计划上限提高到 1000 词
 
-打开 **学习圈 → 好友 PK**，点玩法卡片创建房间。房主可以邀请好友，也可以把六位房间号告诉已互加的好友。每场支持 2～8 人。成员准备好后，由房主点「开始比赛」。
+每日学习计划支持 1～1000 个新词。拖动「计划」里的滑块即可调整，每 20 个新词一组，到期复习单独计算。
 
-- **怪兽决斗**支持自由混战和团队对战。带上已孵化的伙伴，选定目标、发动攻击或防御。三连击触发必杀技。
-- **极速抢答**采用自由混战，答对最快得 100 分。网络延迟可能影响名次。
-- **怪兽拔河**采用红蓝团队对战。连对能拉动更多格，领先六格即可获胜。
-- **七日学习争霸**按个人计划完成情况、复习和大考成绩累计积分。每天联网学习即可参赛，连日得分有加成。
+**历史版本**。此版的 GitHub 同步仍只接受不超过 100 的每日目标。需要跨电脑同步较大计划时，请将各台电脑都升级到 [1.27.2](https://github.com/paizheng0827-code/second-memory/releases/tag/v1.27.2) 或更新版本。
 
-### 多人混合题库
-
-前三种玩法使用同一套题。人齐后，房主可以设置题量、限时和比例。取消「平分独有词」就能逐人调整，剩余比例自动归入全员共有。遇到词数不足时会先显示补题方案。个人记忆钩子和释义留在本机，准备时仅使用可匹配的公共词典编号分题。赛后可看错词并收录生词。
-
-请参赛的朋友都升级到 1.26.0 或更新版本。详细规则和对战数据说明见[使用说明](https://github.com/paizheng0827-code/second-memory#好友-pk)。
+本次补发以 1.26.0 源码和留存的 1.27.0 Windows 应用为依据还原，修正了侧栏版本号、启动脚本和计划上限测试。发布文件由 GitHub 重新构建。
 
 ### 安装
 
-Windows 10 / 11 x64 用户请先关闭旧版。下载安装包 `Second-Memory-Setup-1.26.0.exe`，或完整解压 `Second-Memory-1.26.0-win-x64.zip` 后打开 Second Memory.exe。安装包未使用代码签名证书。可使用 `SHA256SUMS.txt` 核对下载文件。
+Windows 10 / 11 x64 用户请先关闭旧版。运行 `Second-Memory-Setup-1.27.0.exe`，或完整解压 `Second-Memory-1.27.0-win-x64.zip` 后打开 Second Memory.exe。安装包未签名。可使用 `SHA256SUMS.txt` 核对下载文件。
 
-[详细使用说明](https://github.com/paizheng0827-code/second-memory#readme) · [历史版本](https://github.com/paizheng0827-code/second-memory/releases)
+[使用说明](https://github.com/paizheng0827-code/second-memory/tree/v1.27.0#readme) · [历史版本](https://github.com/paizheng0827-code/second-memory/releases)

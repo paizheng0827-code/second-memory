@@ -1,7 +1,7 @@
 // The daily snapshot stores personal IDs only. Dictionary records never become study targets.
 const Study = (() => {
   const dateKey = time => new Date(time).toLocaleDateString('en-CA');
-  const goal = value => Math.min(100, Math.max(1, Math.round(Number(value) || 12)));
+  const goal = value => Math.min(1000, Math.max(1, Math.round(Number(value) || 12)));
   function nextDay(now, days = 1) {
     const date = new Date(now);
     date.setDate(date.getDate() + days);
