@@ -2,6 +2,15 @@
 const Study = (() => {
   const dateKey = time => new Date(time).toLocaleDateString('en-CA');
   const goal = value => Math.min(1000, Math.max(1, Math.round(Number(value) || 12)));
+  // Give 1–100 and 100–1000 equal space. Storage always contains the actual word count.
+  function goalPosition(words) {
+    const n = goal(words);
+    return n <= 100 ? (n - 1) / (100 - 1) / 2 : .5 + (n - 100) / (1000 - 100) / 2;
+  }
+  function goalAt(position) {
+    const p = Math.min(1, Math.max(0, position));
+    return Math.round(p <= .5 ? 1 + p * 2 * 99 : 100 + (p - .5) * 2 * 900);
+  }
   function nextDay(now, days = 1) {
     const date = new Date(now);
     date.setDate(date.getDate() + days);
@@ -138,6 +147,6 @@ const Study = (() => {
   function evaluate(options, choices) {
     return options.map((option, index) => option.type === (choices[index] || null));
   }
-  return { dateKey, goal, nextDay, makePlan, groups, ready, nextCard, seeCard, grade, intervals, targetFor, key, relationKeys, relationTerms, toggleChoice, evaluate };
+  return { dateKey, goal, goalPosition, goalAt, nextDay, makePlan, groups, ready, nextCard, seeCard, grade, intervals, targetFor, key, relationKeys, relationTerms, toggleChoice, evaluate };
 })();
 if (typeof module !== 'undefined') module.exports = Study;

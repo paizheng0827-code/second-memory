@@ -49,6 +49,7 @@ app.whenReady().then(async () => {
     await window.loadFile(path.join(source, 'index.html'));
     await web.insertCSS('*,*::before,*::after { transition: none !important; animation: none !important; }');
     await waitFor("typeof dayPlan !== 'undefined' && !!dayPlan");
+    await evaluate("if(!$('#tour').hidden) $('#tourSkip').click()");
   }
   const mockVoice = () => evaluate(`
     Object.defineProperty(window, 'speechSynthesis', { configurable:true, value:{
@@ -83,8 +84,53 @@ app.whenReady().then(async () => {
   await evaluate(`localStorage.setItem('sm_schedule', JSON.stringify({[personalWords().find(w=>w.word==='apple').id]:1, 'sat:pharmacy':0})); localStorage.removeItem('sm_day_plan');`);
   await load();
   await click('[data-view=plan]');
+  // Exercise the real Chromium pointer path, including drag, release and persisted values.
+  await evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))");
+  const rail = await evaluate("$('.goal-rail').getBoundingClientRect().toJSON()");
+  const mouse = (type, fraction) => web.sendInputEvent({
+    type, button:'left', clickCount:1, x:Math.round(rail.left + fraction * rail.width),
+    y:Math.round(rail.top + rail.height / 2), modifiers:type==='mouseMove'?['leftButtonDown']:[]
+  });
+  for (const [position, expected] of [[0,1],[.5,100],[1,1000]]) {
+    mouse('mouseDown', position);
+    mouse('mouseUp', position);
+    await waitFor("dailyGoal===" + expected);
+    assert.equal(await evaluate("$('#goalValue').valueAsNumber"), expected);
+    assert.equal(await evaluate("storage.get('sm_daily_goal')"), expected);
+    assert.equal(await evaluate("$('.goal-rail').style.getPropertyValue('--goal-fill')"), position*100+'%');
+  }
+  assert(await evaluate("$('#goalGroups').textContent.includes('50 × 20')"));
+  mouse('mouseDown', 1);
+  mouse('mouseMove', .5);
+  await waitFor("$('#goalValue').valueAsNumber===100");
+  assert.equal(await evaluate("storage.get('sm_daily_goal')"), 1000);
+  mouse('mouseUp', .5);
+  await waitFor('dailyGoal===100');
+  web.sendInputEvent({type:'keyDown',keyCode:'Right'});
+  web.sendInputEvent({type:'keyUp',keyCode:'Right'});
+  await waitFor('dailyGoal===101');
+  mouse('mouseDown', .5);
+  mouse('mouseMove', 1.05);
+  mouse('mouseUp', 1.05);
+  await waitFor('dailyGoal===1000');
+  await evaluate("$('#goalValue').focus(); $('#goalValue').select()");
+  await web.insertText('753');
+  web.sendInputEvent({type:'keyDown',keyCode:'Enter'});
+  web.sendInputEvent({type:'keyUp',keyCode:'Enter'});
+  await waitFor('dailyGoal===753');
+  for (const [value, expected] of [['',753],['0',1],['1001',1000]]) {
+    await evaluate(`$('#goalValue').value='${value}'; $('#goalValue').dispatchEvent(new Event('change'))`);
+    assert.equal(await evaluate("dailyGoal"), expected);
+    assert.equal(await evaluate("$('#goalValue').valueAsNumber"), expected);
+  }
+  await load();
+  await click('[data-view=plan]');
+  assert.equal(await evaluate("$('#dailyGoal').valueAsNumber"), 1000);
+  await click('#goalMidpoint');
+  assert.equal(await evaluate("dailyGoal"), 100);
+  await shot('plan-midpoint');
   await evaluate("$('#dailyGoal').value = 4; $('#dailyGoal').dispatchEvent(new Event('input'))");
-  assert.equal(await evaluate("$('#goalValue').textContent"), '4');
+  assert.equal(await evaluate("$('#goalValue').value"), '4');
   assert.equal(await evaluate("$('#planReview').textContent"), '1');
   await shot('plan');
   await click('[data-go=learn]');

@@ -37,7 +37,19 @@ function guest() {
     assert(round.reveal && round.players[0].score===100 && round.players[1].score===0);
     await b('exit',{code});
     assert.equal((await a('get',{code})).status,'done');
-    console.log('LIVE_PK_OK: authenticated invitation, simultaneous ready, same question, round and result');
+    const day=new Date().toISOString().slice(0,10);
+    await a('settings',{share:true,ranked:false},true);
+    await a('sync',{events:[{day,kind:'goal',value:1000}]},true);
+    assert((await b('sync',{},true)).feed.some(e=>e.kind==='goal'&&e.value===1000));
+    const week=await a('create',{mode:'week'});
+    const joined=await b('join',{code:week.code});
+    const match={code:week.code,epoch:joined.epoch};
+    for(const player of [a,b]) await player('ready',{...match,ready:true,zone:0,ids:[]});
+    assert.equal((await a('start',match)).status,'play');
+    const score=await a('week',{...match,summary:{day,goal:1000,fresh:1000,review:0,done:0,exam:100}});
+    assert.equal(score.players[0].score,100);
+    await b('exit',match);
+    console.log('LIVE_PK_OK: invitation, rush round, 1000-word friend notification and weekly score');
   }finally{
     for(const p of [a,b]){
       try{await p('leave',{},true);}catch{await p('leave',{},true);}

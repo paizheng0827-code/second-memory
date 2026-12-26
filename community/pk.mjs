@@ -142,7 +142,7 @@ function advancePK(r,now) {
 function postWeekly(p,s,r,now) {
   const date=Date.parse(s?.day+'T00:00:00Z');
   if(typeof s?.day!=='string'||!Number.isFinite(date)||new Date(date).toISOString().slice(0,10)!==s.day||
-    date>now+14*3600000||date<now-38*3600000||!int(s.goal,100)||s.goal<1||!int(s.fresh,1000000)
+    date>now+14*3600000||date<now-38*3600000||!int(s.goal,1000)||s.goal<1||!int(s.fresh,1000000)
     ||!int(s.review,1000000)||!int(s.done,s.review)||!int(s.exam,100)) reject('学习记录无效，请检查日期。');
   // Exactly seven consecutive local study dates for each participant.
   if(!p.firstDay) {

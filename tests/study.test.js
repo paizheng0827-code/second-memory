@@ -62,6 +62,12 @@ assert.equal(Study.goal(-1), 1);
 assert.equal(Study.goal(123), 123);
 assert.equal(Study.goal(1000), 1000);
 assert.equal(Study.goal(1001), 1000);
+assert.deepEqual([-.1, 0, .25, .5, .75, 1, 1.1].map(Study.goalAt), [1, 1, 51, 100, 550, 1000, 1000]);
+assert.deepEqual([1, 100, 1000].map(Study.goalPosition), [0, .5, 1]);
+for (let n = 1; n <= 1000; n++) {
+  assert.equal(Study.goalAt(Study.goalPosition(n)), n);
+  if (n > 1) assert(Study.goalPosition(n) > Study.goalPosition(n - 1));
+}
 const large = Array.from({length: 1002}, (_,i)=>({id:String(i)}));
 const largePlan = Study.makePlan(large, {1001:now-1}, null, 1000, now);
 assert.equal(largePlan.entries.filter(e=>!e.review).length,1000);

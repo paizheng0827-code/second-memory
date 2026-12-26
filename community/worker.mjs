@@ -14,7 +14,7 @@ function validEvent(event,now) {
   if (!event || typeof event.day !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(event.day)) return false;
   const start = Date.parse(event.day+'T00:00:00Z');
   if (!(start <= now+14*hour && start >= now-38*hour) || new Date(start).toISOString().slice(0,10)!==event.day) return false;
-  return event.kind==='goal' ? validInt(event.value,1,100) :
+  return event.kind==='goal' ? validInt(event.value,1,1000) :
     event.kind==='exam' && validInt(event.value,1,15000000);
 }
 

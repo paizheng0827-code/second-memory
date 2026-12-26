@@ -33,7 +33,7 @@
     {view:'dictionary',target:'#dictionarySave',fallback:'#dictionarySearchForm',title:'放进我的词库',
       body:'点「加入我的词库」会真的保存这个词。只想先看看？按下一步就好。以后也能从「添加单词」自己录入。',advance:true},
     {view:'plan',target:'#dailyGoal',title:'定一个每天能完成的目标',
-      body:'拖动滑块设置每天的新词数，松手就保存。每 20 词分一组，到期复习另外计算。'},
+      body:'每天可学 1～1000 个新词。滑块中间是 100 词，也可以直接输入词数。每 20 词分一组，到期复习另计。'},
     {view:'learn',target:'#revealButton',fallback:'.progress-row',title:'先回想，再看答案',
       body:'点亮起的横条或按住空格看释义。点单词旁的小喇叭听发音，下方单词表还能遮住中文自测。'},
     {view:'learn',target:'.quiz-modes',fallback:'[data-jump="dailyQuiz"]',title:'用测试给单词升星',

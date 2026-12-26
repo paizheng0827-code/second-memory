@@ -55,7 +55,7 @@
         </section>
 
         <button class="reminder-mini" id="openReminder"><span>◷</span><span><small>STUDY PING</small><b id="reminderState">设置提醒</b></span></button>
-        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.27.2 / <span id="saveMode">本地保存</span></p>
+        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.27.3 / <span id="saveMode">本地保存</span></p>
       </aside>
 
       <section class="content">
@@ -138,10 +138,16 @@
         <section class="view" id="planView">
           <div class="plan-panel study-panel">
             <p class="eyebrow">DAILY GOAL / 学习计划</p>
-            <div class="plan-title"><label for="dailyGoal">每天学习多少个新词？</label><strong><output id="goalValue" for="dailyGoal">12</output> 个 / 天</strong></div>
-            <input type="range" id="dailyGoal" min="1" max="1000" step="1" value="12">
-            <div class="slider-scale"><span>1 个</span><span>1000 个</span></div>
-            <p class="plan-note">拖动即可保存。每 20 个新词一组，不足 20 个的单独成组。到期复习另算，不占新词名额。</p>
+            <div class="plan-title">
+              <label for="dailyGoal">每天学习多少个新词？</label>
+              <strong><input id="goalValue" type="number" min="1" max="1000" step="1" value="12" inputmode="numeric" aria-label="每日新词数" /> 个 / 天</strong>
+            </div>
+            <div class="goal-slider">
+              <input type="range" id="dailyGoal" min="1" max="1000" step="1" value="12" aria-describedby="goalHint">
+              <div class="goal-rail" aria-hidden="true"></div>
+            </div>
+            <div class="slider-scale"><span>1 词</span><button type="button" id="goalMidpoint" aria-label="设为每天 100 个新词">100 词</button><span>1000 词</span></div>
+            <p class="plan-note" id="goalHint">拖动滑块，松手保存。也可以直接输入词数，按回车保存。每 20 个新词一组，到期复习另计。</p>
             <p id="goalGroups"></p>
             <div class="plan-breakdown">
               <div><strong id="planReview">0</strong><span>今日复习</span></div>

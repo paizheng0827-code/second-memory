@@ -116,18 +116,84 @@ function renderGroups() {
   $('#listBreakdown').textContent = `本组已达标 ${doneCount(activeGroup.entries)} / ${todayWords.length} 词`;
 }
 
+function displayGoal(words) {
+  $('#dailyGoal').value = words;
+  $('#dailyGoal').setAttribute('aria-valuetext', `每天 ${words} 个新词`);
+  $('#goalValue').value = words;
+  $('.goal-rail').style.setProperty('--goal-fill', `${Study.goalPosition(words) * 100}%`);
+}
+
+function initGoalControls() {
+  const slider = $('#dailyGoal'), field = $('#goalValue'), rail = $('.goal-rail');
+  const track = $('.goal-slider');
+  let dragging = null;
+  function save(words) {
+    const next = Study.goal(words);
+    displayGoal(next);
+    if (next === dailyGoal) return;
+    dailyGoal = next;
+    storage.set('sm_daily_goal', dailyGoal);
+    renderCounts();
+  }
+  // Keep native keyboard steps of one word. Only pointer input needs the split scale.
+  slider.addEventListener('input', () => save(slider.valueAsNumber));
+  function preview(event) {
+    const { left, width } = rail.getBoundingClientRect();
+    const x = event.clientX - left;
+    // Rounding device coordinates must not miss either end or the midpoint.
+    if (x <= 1) return displayGoal(1);
+    if (x >= width - 1) return displayGoal(1000);
+    displayGoal(Math.abs(x - width / 2) <= 1 ? 100 : Study.goalAt(x / width));
+  }
+  track.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || dragging !== null) return;
+    event.preventDefault();
+    slider.focus({preventScroll: true});
+    dragging = event.pointerId;
+    track.setPointerCapture(dragging);
+    preview(event);
+  });
+  // Chromium can deliver a quick drag's final event outside the range before capture starts.
+  window.addEventListener('pointermove', event => {
+    if (event.pointerId === dragging) preview(event);
+  });
+  window.addEventListener('pointerup', event => {
+    if (event.pointerId !== dragging) return;
+    dragging = null;
+    preview(event);
+    save(slider.valueAsNumber);
+  });
+  function cancelDrag(event) {
+    if (dragging === null || (event.type !== 'blur' && event.pointerId !== dragging)) return;
+    dragging = null;
+    displayGoal(dailyGoal);
+  }
+  window.addEventListener('blur', cancelDrag);
+  window.addEventListener('pointercancel', cancelDrag);
+  track.addEventListener('lostpointercapture', cancelDrag);
+  $('#goalMidpoint').addEventListener('click', () => save(100));
+  const commitField = () => save(field.value === '' ? dailyGoal : Math.max(1, field.valueAsNumber));
+  field.addEventListener('change', commitField);
+  field.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== 'Escape') return;
+    event.preventDefault();
+    if (event.key === 'Escape') field.value = dailyGoal;
+    else commitField();
+    field.blur();
+  });
+}
+
 function renderPlan(size) {
   const reviews = dayPlan.entries.filter(item => item.review).length;
   const fresh = dayPlan.entries.length - reviews;
-  $('#dailyGoal').value = dailyGoal;
-  $('#dailyGoal').setAttribute('aria-valuetext', `每天 ${dailyGoal} 个新词`);
-  $('#goalValue').textContent = dailyGoal;
-  $('#dailyGoal').style.setProperty('--goal-fill', `${(dailyGoal - 1) / 999 * 100}%`);
+  if (document.activeElement !== $('#goalValue')) displayGoal(dailyGoal);
   $('#planReview').textContent = reviews;
   $('#planNew').textContent = fresh;
   $('#planDone').textContent = doneCount(dayPlan.entries);
-  const sizes = Array.from({ length: Math.ceil(dailyGoal / 20) }, (_, i) => Math.min(20, dailyGoal - i * 20));
-  $('#goalGroups').textContent = `新词分 ${sizes.length} 组　·　${sizes.join(' + ')} 词`;
+  const full = Math.floor(dailyGoal / 20), rest = dailyGoal % 20;
+  const sizes = full > 3 ? [`${full} × 20`] : Array(full).fill(20);
+  if (rest) sizes.push(rest);
+  $('#goalGroups').textContent = `新词分 ${Math.ceil(dailyGoal / 20)} 组　·　${sizes.join(' + ')} 词`;
   let note = `今天安排 ${fresh} 个新词，另有 ${reviews} 个到期复习词。`;
   if (!size) note = '我的词库还是空的。先去大词典选词，或自己添加单词。';
   else if (fresh > dailyGoal) note += '已保留今天练过的新词，明天按新目标安排。';
@@ -290,11 +356,7 @@ function initToday() {
     const button = event.target.closest('[data-group]');
     if (button) switchGroup(button.dataset.group);
   });
-  $('#dailyGoal').addEventListener('input', event => {
-    dailyGoal = Study.goal(event.target.value);
-    storage.set('sm_daily_goal', dailyGoal);
-    renderCounts();
-  });
+  initGoalControls();
   document.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => showView(button.dataset.go)));
   document.querySelectorAll('[data-jump]').forEach(button => button.addEventListener('click', () => jumpTo(button.dataset.jump)));
   $('.brand').addEventListener('click', event => { event.preventDefault(); showView('learn'); });

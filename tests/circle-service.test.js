@@ -68,11 +68,13 @@ async function go() {
   assert(!(await b('sync')).feed.length);
   await b('accept',{peer:first.handle});
   await new Promise(r=>setTimeout(r,10));
-  const events=[{day,kind:'goal',value:12},{day,kind:'exam',value:450}];
+  for(const value of [0,1001,500.5]) await a('sync',{events:[{day,kind:'goal',value}]},400);
+  const events=[{day,kind:'goal',value:1000},{day,kind:'exam',value:450}];
   await a('sync',{events,learned:21});
   const result=await b('sync');
   assert.equal(result.board.place,2);
   assert.equal(result.feed.length,2);
+  assert.equal(result.feed.find(e=>e.kind==='goal').value,1000);
   assert.equal(result.feed[0].avatar,8);
   assert.equal(result.people[0].nickname,mine.nickname);
   assert(!(await c('sync')).feed.length);

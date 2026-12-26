@@ -102,8 +102,10 @@ async function run(){
   await create('week',2);await ready(2);
   assert.deepEqual((await circle(1,'sync')).pkWeeks,[r.code]);
   const day=()=>new Date(time).toISOString().slice(0,10);
-  const post=(fresh,exam)=>room(0,'week',{summary:{day:day(),goal:20,fresh,review:5,done:5,exam}});
-  assert.equal((await post(20,100)).players[0].score,100);
+  const post=(fresh,exam,goal=20,status=200)=>room(0,'week',{summary:{day:day(),goal,fresh,review:5,done:5,exam}},status);
+  for(const goal of [0,1001,500.5]) await post(1000,100,goal,400);
+  assert.equal((await post(500,100,1000)).players[0].score,75);
+  assert.equal((await post(1000,100,1000)).players[0].score,100);
   assert.equal((await post(5,5)).players[0].score,100);
   time+=86400000;
   assert.equal((await post(20,100)).players[0].score,205);
