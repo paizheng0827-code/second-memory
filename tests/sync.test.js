@@ -5,6 +5,12 @@ const os = require('node:os');
 const {gunzipSync} = require('node:zlib');
 const {createSync} = require('../github-sync');
 const Snapshot = require('../sync-data');
+for (const goal of [1, 100, 101, 1000]) {
+  assert.equal(Snapshot.check({sm_daily_goal:goal}).sm_daily_goal,goal);
+}
+for (const goal of [0, 1001, 1.5]) {
+  assert.throws(()=>Snapshot.check({sm_daily_goal:goal}),/格式/);
+}
 
 function mockGitHub() {
   const repo = {id:55, name:'second-memory-data', owner:{id:42,type:'User'}, default_branch:'main',

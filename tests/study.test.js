@@ -59,7 +59,14 @@ const legacy=Study.makePlan([{id:'a'}],{a:now+60000},{date:Study.dateKey(now),en
 assert.equal(legacy.entries[0].status,'seen');
 assert.equal(legacy.entries[0].targetStars,2);
 assert.equal(Study.goal(-1), 1);
-assert.equal(Study.goal(123), 100);
+assert.equal(Study.goal(123), 123);
+assert.equal(Study.goal(1000), 1000);
+assert.equal(Study.goal(1001), 1000);
+const large = Array.from({length: 1002}, (_,i)=>({id:String(i)}));
+const largePlan = Study.makePlan(large, {1001:now-1}, null, 1000, now);
+assert.equal(largePlan.entries.filter(e=>!e.review).length,1000);
+assert.equal(largePlan.entries.filter(e=>e.review).length,1);
+assert.equal(Study.groups(largePlan.entries).length,51);
 assert.equal(Study.goal(null), 12);
 const terms = Study.relationTerms({ word: 'see', synonyms: ['SEE', 'spy', 'notice', 'SPY'], antonyms: ['miss'] },
   { wordnetSenses: [{ synonyms: ['observe'], antonyms: ['Notice'] }] });
