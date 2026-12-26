@@ -77,9 +77,11 @@ jobs:
             if [[ $arch == arm64 ]]; then sub=mac-arm64; fi
             app="release-$VERSION/$sub/Second Memory.app"
             test -s "$app/Contents/Resources/dictionary.db"
-            codesign --force --deep --timestamp=none --sign - "$app"
-            codesign --verify --deep --strict "$app"
-            ditto -c -k --sequesterRsrc --keepParent "$app" "packages/Second-Memory-$VERSION-mac-$arch.zip"
+            /bin/bash scripts/verify-mac.sh "$app" "$arch"
+            archive="packages/Second-Memory-$VERSION-mac-$arch.zip"
+            ditto -c -k --sequesterRsrc --keepParent "$app" "$archive"
+            ditto -x -k "$archive" "$RUNNER_TEMP/extracted-$arch"
+            /bin/bash scripts/verify-mac.sh "$RUNNER_TEMP/extracted-$arch/Second Memory.app" "$arch"
           done
       - uses: actions/upload-artifact@v4
         with:

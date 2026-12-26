@@ -1,45 +1,61 @@
-
 name: Build Second Memory macOS
 
 on:
   workflow_dispatch:
+    inputs:
+      arch:
+        type: choice
+        description: Mac processor
+        options: [arm64, x64]
+        default: arm64
+      check_previous:
+        type: boolean
+        description: Verify the published 1.12.2 ARM64 ZIP without running it
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   build-mac:
-    runs-on: macos-latest
-
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: [arm64, x64]
-
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      ARCH: ${{ inputs.arch || 'arm64' }}
+      GOOGLE_DESKTOP_CLIENT_ID: ${{ vars.GOOGLE_DESKTOP_CLIENT_ID }}
+      SM_GITHUB_CLIENT_ID: ${{ vars.SM_GITHUB_CLIENT_ID }}
+      SM_GITHUB_APP_NAME: ${{ vars.SM_GITHUB_APP_NAME }}
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
         with:
-          node-version: 22
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build macOS
-        run: npm run build:mac -- --${{ matrix.arch }} --config.directories.output=release-mac-${{ matrix.arch }}
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
-
-      - name: Upload installers
-        uses: actions/upload-artifact@v4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
         with:
-          name: Second-Memory-macOS-${{ matrix.arch }}
+          node-version: 24
+      - name: Verify original Apple silicon download
+        if: inputs.check_previous && env.ARCH == 'arm64'
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o original.zip https://github.com/paizheng0827-code/second-memory/releases/download/v1.12.2/Second-Memory-1.12.2-mac-arm64.zip
+          echo '34928100f98ef1935bda2c57c3d93c23eddf0a3c4b8b3e55096161ef43d427ea  original.zip' | shasum -a 256 -c -
+          ditto -x -k original.zip original
+          /bin/bash "$GITHUB_WORKSPACE/scripts/verify-mac.sh" "$RUNNER_TEMP/original/Second Memory.app" arm64
+      - run: npm ci
+      - run: node scripts/configure-google.js
+      - name: Build app and both installation formats
+        run: |
+          case "$ARCH" in arm64|x64) ;; *) exit 2 ;; esac
+          npm run build:mac -- "--$ARCH"
+      - name: Check ZIP and DMG after extraction and installation
+        run: /bin/bash scripts/test-mac-packages.sh "$ARCH"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Second-Memory-macOS-${{ env.ARCH }}
           if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
           path: |
-            release-mac-${{ matrix.arch }}/*.dmg
-            release-mac-${{ matrix.arch }}/*.zip
-            release-mac-${{ matrix.arch }}/*.yml
-            release-mac-${{ matrix.arch }}/*.blockmap
+            release-*/*.dmg
+            release-*/*.zip
+            release-*/SHA256SUMS.txt

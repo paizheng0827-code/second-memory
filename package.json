@@ -146,7 +146,8 @@
       "target": [
         "zip"
       ],
-      "identity": null
+      "identity": "-",
+      "artifactName": "Second-Memory-${version}-mac-${arch}.${ext}"
     }
   },
   "allowScripts": {
