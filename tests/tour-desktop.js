@@ -134,6 +134,7 @@ app.whenReady().then(async()=>{
   await until("$('#tourTitle').textContent.includes('已保存')");
   assert.equal(saves,1);
   assert(settings.selectionEnabled);
+  assert(settings.closeScreenshotOutside && settings.closeSelectionOutside);
   await click('#tourNext');await step(5,6);
   await click('#tourNext');await step(6,6);
   await click('#tourNext');

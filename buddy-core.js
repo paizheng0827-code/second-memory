@@ -4,8 +4,18 @@ const BuddyCore = (() => {
   const key='sm_companion_v1';
   const validDay=d=>typeof d==='string' && /^\d{4}-\d{2}-\d{2}$/.test(d) &&
     Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0,10)===d;
+  const thresholds=[50,100,200,500,1000,2000,10000,20000,50000];
+  function progress(words,extra={}) {
+    let pk=0,daily=0;
+    for (const bonus of Object.values(extra.bonus||{})) {pk+=bonus.pk;daily+=bonus.daily;}
+    const xp=words+pk+daily,level=thresholds.filter(n=>xp>=n).length;
+    const floor=thresholds[level-1]||0,next=thresholds[level];
+    return {words,pk,daily,xp,level,next,percent:next?100*(xp-floor)/(next-floor):100};
+  }
+  const namesLeft=(state,level)=>state.hatched?Math.max(0,Math.min(3,level)-state.rolls):0;
   function valid(data) {
-    return data && typeof data==='object' && Object.keys(data).length===4 &&
+    return data && typeof data==='object' && Object.keys(data).every(k=>['seed','days','hatched','rolls','nameSeed'].includes(k)) &&
+      (!Object.hasOwn(data,'nameSeed') || (data.hatched && typeof data.nameSeed==='string' && /^[0-9a-f]{32}$/.test(data.nameSeed))) &&
       typeof data.seed==='string' && /^[0-9a-f]{32}$/.test(data.seed) &&
       Array.isArray(data.days) && data.days.length<=3 && data.days.every(validDay) &&
       new Set(data.days).size===data.days.length && typeof data.hatched==='boolean' &&
@@ -16,19 +26,16 @@ const BuddyCore = (() => {
     const bytes=crypto.getRandomValues(new Uint8Array(16));
     return {seed:Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''),days:[],hatched:false,rolls:0};
   }
-  function advance(state,today,activity,learned) {
-    if (state.hatched) return state;
-    const days=new Set(state.days);
-    if (validDay(today)) days.add(today);
-    for (const [d,n] of Object.entries(activity)) {
-      if (days.size>=3) break;
-      if (n>0 && validDay(d) && d<=today) days.add(d);
-    }
-    const hatched=days.size>=3 || learned>=150;
-    return !hatched && days.size===state.days.length?state:{...state,days:[...days],hatched};
+  // Legacy hatched companions stay with their owner, including their name and rolls.
+  function advance(state,level) {
+    return state.hatched || level<1 ? state : {...state,hatched:true};
   }
-  function reroll(state) {
-    return state.hatched && state.rolls<3?{...state,rolls:state.rolls+1}:state;
+  function reroll(state,level) {
+    return namesLeft(state,level)>0 ? {...state,rolls:state.rolls+1} : state;
+  }
+  function rerollPet(state,level) {
+    if(!state.hatched || level<3 || state.nameSeed) return state;
+    return {...state,nameSeed:state.seed,seed:fresh().seed};
   }
   function stream(seed) {
     let state=0;
@@ -75,6 +82,6 @@ const BuddyCore = (() => {
     }
     return [...names][rolls];
   }
-  return {key,valid,fresh,advance,reroll,traits,name,stream};
+  return {key,valid,fresh,thresholds,progress,namesLeft,advance,reroll,rerollPet,traits,name,stream};
 })();
 if (typeof module!=='undefined') module.exports=BuddyCore;

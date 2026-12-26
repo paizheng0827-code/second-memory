@@ -18,6 +18,27 @@ function validEvent(event,now) {
     event.kind==='exam' && validInt(event.value,1,15000000);
 }
 
+// All clients compete in the same calendar. Weeks start on Monday in UTC+8.
+function periods(now) {
+  const d=new Date(now+8*hour),day=d.toISOString().slice(0,10);
+  d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);
+  return {day,week:d.toISOString().slice(0,10),month:day.slice(0,7)+'-01'};
+}
+async function settle(db,sql,today) {
+  if (!await sql('SELECT 1 FROM study_days WHERE paid=0 AND day<? LIMIT 1',today).first()) return;
+  // An atomic batch also serializes simultaneous first logins after midnight.
+  await db.batch([
+    sql(`WITH results AS (
+      SELECT member,COUNT(*) OVER(PARTITION BY day)+1-RANK() OVER(PARTITION BY day ORDER BY words DESC) AS points
+      FROM study_days WHERE paid=0 AND day<?)
+      UPDATE members SET rank_xp=rank_xp+rewards.xp FROM
+        (SELECT member,SUM(points) AS xp FROM results GROUP BY member) rewards
+      WHERE members.id=rewards.member`,today),
+    sql('UPDATE study_days SET paid=1 WHERE paid=0 AND day<?',today),
+    sql("DELETE FROM study_days WHERE day<date(?, '-35 days')",today)
+  ]);
+}
+
 async function processRequest(request,db) {
   const url=new URL(request.url);
   if (url.pathname==='/' && request.method==='GET') return json({service:'Second Memory · 学习圈',version:1});
@@ -42,7 +63,21 @@ async function processRequest(request,db) {
     if(!me) fail('请先加入学习圈。',401);
     return json(await playPK(db,me,body,now));
   }
-  const {action,peer,page=0}=body;
+  const {action,peer,page=0,period='history'}=body;
+  const starts=periods(now);
+  if (!['history','month','week','day'].includes(period)) fail();
+  if (me) await settle(db,sql,starts.day);
+  const dailyScore=(batch)=>{
+    if(body.daily===undefined)return;
+    const {day,words}=body.daily||{};
+    if(!validInt(body.learned,0,1000000)||!validInt(words,0,body.learned)||typeof day!=='string')fail();
+    // Ignore clock skew and stale retries. A closed day cannot be rewritten.
+    if(day!==starts.day || !words)return;
+    batch.push(sql(`INSERT INTO study_days(day,member,words)
+      SELECT ?,id,? FROM members WHERE id=? AND ranked=1
+      ON CONFLICT(day,member) DO UPDATE SET words=excluded.words
+      WHERE study_days.paid=0 AND excluded.words>study_days.words`,day,words,me.id));
+  };
   if (!validInt(page,0,1000000)) fail();
   if (!me && action==='join') {
     // Limit registration bursts without storing an IP address.
@@ -75,6 +110,8 @@ async function processRequest(request,db) {
         (body.ranked && !validInt(body.learned,0,1000000))) fail();
     const batch=[sql('UPDATE members SET share=?,ranked=?,learned=? WHERE id=?',
       +body.share,+body.ranked,body.ranked?body.learned:0,id)];
+    if (body.ranked) dailyScore(batch);
+    else batch.push(sql('DELETE FROM study_days WHERE member=?',id));
     if (!body.share) batch.push(sql('DELETE FROM achievements WHERE member=?',id));
     await db.batch(batch);
     me=await find();
@@ -86,6 +123,7 @@ async function processRequest(request,db) {
       if (!validInt(body.learned,0,1000000)) fail();
       batch.push(sql('UPDATE members SET learned=? WHERE id=? AND ranked=1',body.learned,id));
     }
+    if (me.ranked) dailyScore(batch);
     if (me.share && events.length) {
       batch.push(sql('DELETE FROM achievements WHERE sent<?',now-48*hour));
       for (const e of events) batch.push(sql(`INSERT INTO achievements(member,day,kind,value,sent)
@@ -133,12 +171,20 @@ async function processRequest(request,db) {
       ORDER BY e.sent DESC LIMIT 60`,id,id,id,now-36*hour)
   ];
   if (body.board===true) {
-    queries.push(sql(`SELECT handle,nickname,avatar,learned,RANK() OVER (ORDER BY learned DESC) AS place
-      FROM members WHERE ranked=1 ORDER BY learned DESC,id LIMIT ? OFFSET ?`,pageSize,page*pageSize));
-    queries.push(sql(`SELECT COUNT(*) AS total,1+COUNT(CASE WHEN learned>(SELECT learned FROM members WHERE id=?) THEN 1 END) AS place
-      FROM members WHERE ranked=1`,id));
+    const history=period==='history';
+    const source=history?'SELECT id,handle,nickname,avatar,learned FROM members WHERE ranked=1':
+      `SELECT m.id,m.handle,m.nickname,m.avatar,SUM(d.words) AS learned
+        FROM study_days d JOIN members m ON d.member=m.id
+        WHERE m.ranked=1 AND d.day BETWEEN ? AND ? GROUP BY m.id`;
+    const args=history?[]:[starts[period],starts.day];
+    const ranking=`WITH totals AS (${source}), ranked_words AS
+      (SELECT *,RANK() OVER (ORDER BY learned DESC) AS place FROM totals)`;
+    queries.push(sql(`${ranking} SELECT handle,nickname,avatar,learned,place FROM ranked_words
+      ORDER BY learned DESC,id LIMIT ? OFFSET ?`,...args,pageSize,page*pageSize));
+    queries.push(sql(`${ranking} SELECT COUNT(*) AS total,MAX(CASE WHEN id=? THEN place END) AS place FROM ranked_words`,...args,id));
   }
   const [people,feed,board,counts]=await db.batch(queries);
+  const bonus=await sql('SELECT pk_xp AS pk,rank_xp AS daily FROM members WHERE id=?',id).first();
   const pendingPk=await sql(`SELECT COUNT(*) AS n FROM pk_slots s JOIN pk_rooms r ON r.code=s.room
     JOIN links l ON l.a=min(r.host,s.member) AND l.b=max(r.host,s.member)
     WHERE s.member=? AND r.expires>? AND s.invited=1 AND l.state='friend'`,id,now).first();
@@ -149,7 +195,8 @@ async function processRequest(request,db) {
     AND json_extract(r.body,'$.status')='play' AND r.expires>? LIMIT 40`,id,now).all();
   const data={pkWeeks:weeks.results.map(x=>x.code),pkInvites:pendingPk.n,me:{handle:me.handle,code:me.code,share:!!me.share,ranked:!!me.ranked,
     nickname:me.nickname,avatar:me.avatar},people:people.results,feed:feed.results};
-  if (board) data.board={page,pageSize,rows:board.results,total:counts.results[0].total,place:me.ranked?counts.results[0].place:null};
+  data.bonus=bonus;
+  if (board) data.board={period,page,pageSize,rows:board.results,total:counts.results[0].total,place:me.ranked?counts.results[0].place:null};
   return json(data);
 }
 

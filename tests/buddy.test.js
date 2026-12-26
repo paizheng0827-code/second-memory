@@ -6,25 +6,38 @@ const exam=require('../exam-core');
 
 const egg=core.fresh();
 assert.notEqual(egg.seed,core.fresh().seed);
-const day1=core.advance(egg,'2026-01-22',{},0);
-assert.equal(day1.days.length,1);
-assert.equal(core.advance(day1,'2026-01-22',{},149),day1);
-assert.equal(core.reroll(day1),day1);
-const day2=core.advance(day1,'2026-01-24',{},149);
-assert(!day2.hatched);
-const born=core.advance(day2,'2026-01-28',{},149);
+const day1=core.advance(egg,core.progress(49).level);
+assert.equal(day1,egg);
+assert.equal(core.reroll(day1,3),day1);
+const born=core.advance(day1,core.progress(50).level);
 assert(born.hatched);
-assert(core.advance(day1,'2026-01-22',{},150).hatched);
-assert(core.advance(egg,'2026-01-22',{'2025-08-01':1,'2025-10-27':2},0).hatched);
-assert(!core.advance(egg,'2026-01-22',{'3000-01-01':1,'2026-01-22':6,fixture:4,'2026-01-20':0},1).hatched);
-assert.equal(core.advance(born,'2026-01-29',{},0),born);
+assert.equal(core.advance(born,0),born);
+assert.equal(core.namesLeft(born,1),1);
+assert.equal(core.namesLeft(core.reroll(born,1),1),0);
+assert.equal(core.namesLeft(born,2),2);
+assert.equal(core.namesLeft(born,9),3);
+assert.equal(core.rerollPet(born,2),born);
+const changed=core.rerollPet(born,3);
+assert.notEqual(changed.seed,born.seed);
+assert.equal(changed.nameSeed,born.seed);
+assert.equal(core.rerollPet(changed,3),changed);
+assert(core.valid(changed));
+assert.deepEqual(core.thresholds,[50,100,200,500,1000,2000,10000,20000,50000]);
+for (const [index,n] of core.thresholds.entries()) {
+  assert.equal(core.progress(n-1).level,index);
+  assert.equal(core.progress(n).level,index+1);
+}
+const extra={days:{'2026-12-25':24},bonus:{['a'.repeat(32)]:{pk:20,daily:6}}};
+assert.equal(core.progress(24,extra).level,1);
+snapshot.check({sm_xp_v1:extra});
+assert.throws(()=>snapshot.check({sm_xp_v1:{days:{},bonus:{bad:{pk:-2,daily:4}}}}));
 let pet=born;
 const original=art.draw(pet),names=new Set();
 for (let i=0;i<4;i++) {
   assert.equal(pet.rolls,i);
   names.add(core.name(pet.seed,pet.rolls));
   assert.equal(art.draw(pet),original);
-  pet=core.reroll(pet);
+  pet=core.reroll(pet,3);
 }
 assert.equal(names.size,4);
 assert.equal(pet.rolls,3);

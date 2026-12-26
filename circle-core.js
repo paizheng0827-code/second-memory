@@ -1,13 +1,6 @@
 // Shared, deterministic rules for milestones, friend events and anonymous display names.
 const CircleCore = (() => {
-  function steps(count) {
-    const levels=[];
-    for (let unit=10;unit<=10000000;unit*=10) {
-      for (const n of [2,5,10]) levels.push(n*unit);
-      if (unit>=1000 && unit*10>count) break;
-    }
-    return levels;
-  }
+  const rankDay = (now=Date.now()) => new Date(now+8*3600000).toISOString().slice(0,10);
   const normalize = word => String(word||'').normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
   function goal(plan,limit) {
     const fresh=plan.entries.filter(e=>!e.review && e.status==='done');
@@ -32,7 +25,7 @@ const CircleCore = (() => {
   }
   const displayName = person => typeof person.nickname==='string' && person.nickname.trim() || alias(person.handle);
   const message = event => displayName(event)+(event.kind==='goal'
-    ? ' 完成了今天的 '+event.value+' 个新词目标。' : ' 在每日大考拿到了 '+event.value+' 分。');
-  return {steps,normalize,goal,exam,queue,alias,displayName,message};
+    ? ' 完成了今天的 '+event.value+' 个新词目标。' : ' 在超级挑战拿到了 '+event.value+' 分。');
+  return {rankDay,normalize,goal,exam,queue,alias,displayName,message};
 })();
 if (typeof module!=='undefined') module.exports=CircleCore;

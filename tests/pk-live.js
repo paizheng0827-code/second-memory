@@ -37,6 +37,14 @@ function guest() {
     assert(round.reveal && round.players[0].score===100 && round.players[1].score===0);
     await b('exit',{code});
     assert.equal((await a('get',{code})).status,'done');
+    const rewards=await a('sync',{board:true,period:'day'},true);
+    assert.equal(rewards.bonus.pk,20);
+    assert.equal(rewards.board.period,'day');
+    for(const period of ['week','month','history']){
+      const result=await a('sync',{board:true,period},true);
+      assert.equal(result.board.period,period);
+      assert.equal(result.bonus.pk,20);
+    }
     const day=new Date().toISOString().slice(0,10);
     await a('settings',{share:true,ranked:false},true);
     await a('sync',{events:[{day,kind:'goal',value:1000}]},true);

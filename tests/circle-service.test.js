@@ -108,7 +108,41 @@ async function go() {
   assert.equal(tail.rows[1].handle,second.handle);
   assert.equal(new Set([...front.rows,...tail.rows].map(row=>row.handle)).size,27);
   for (const participant of many) await participant('leave');
+  const realTime=Date.now;
+  // Sunday and Monday straddle both a month and a week boundary, in UTC+8.
+  let clock=Date.parse('2026-05-31T15:59:58Z');
+  Date.now=()=>clock;
+  try {
+    const rank=(client,words)=>client('settings',{ranked:true,share:false,learned:100,period:'day',
+      daily:{day:new Date(clock+28800000).toISOString().slice(0,10),words}});
+    await rank(a,12); await rank(b,12); await rank(c,5);
+    const tied=(await rank(c,2)).board;
+    assert.deepEqual(tied.rows.map(r=>[r.learned,r.place]),[[12,1],[12,1],[5,3]]);
+    assert.equal(tied.place,3);
+    await b('sync',{learned:10,daily:{day:'2026-05-31',words:11}},400);
+    await b('sync',{period:'other'},400);
+    const board=async period=>(await a('sync',{period})).board;
+    assert.equal((await board('week')).total,3);
+    assert.equal((await board('month')).total,3);
+    assert.equal((await a('sync')).bonus.daily,0);
+    clock+=3000;
+    await Promise.all([a('sync'),b('sync')]);
+    for(const c1 of [a,b,c])assert.equal((await c1('sync')).bonus.daily,c1===c?1:3);
+    for(const period of ['day','week','month'])assert.equal((await board(period)).total,0);
+    await a('sync',{learned:100,daily:{day:'2026-05-31',words:90}});
+    assert.equal((await a('sync')).bonus.daily,3);
+    await rank(a,8);
+    clock+=7*86400000;
+    await rank(a,4);
+    assert.equal((await board('month')).rows[0].learned,12);
+    assert.equal((await board('week')).rows[0].learned,4);
+    assert.equal((await board('history')).rows[0].learned,100);
+    await a('settings',{share:false,ranked:false});
+    assert.equal((await board('day')).total,0);
+    assert.equal((await a('sync')).bonus.daily,4);
+  }finally{Date.now=realTime;}
   await Promise.all([a('leave'),b('leave'),c('leave')]);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) AS n FROM study_days').get().n,0);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) AS total FROM members').get().total,0);
   console.log('Circle registration, permissions, friendships, event isolation, rankings and removal OK');
 }

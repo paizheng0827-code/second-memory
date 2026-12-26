@@ -64,7 +64,7 @@ app.whenReady().then(async()=>{
   const pk=label=>click('[data-pk='+label+']');
   await open();
   await js(`storage.set('sm_saved_ids',['lucid','candid','mitigate','ephemeral']);
-    storage.set('sm_activity',{'2020-08-04':2,'2020-08-05':5});`);
+    storage.set('sm_learned_v1',Array.from({length:50},(_,i)=>i.toString(16).padStart(32,'0')));`);
   await open();
   await click('[data-tab=pk]');
   await act('join');

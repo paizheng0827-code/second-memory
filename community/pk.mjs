@@ -330,6 +330,13 @@ export async function playPK(db,me,b,now) {
       }
     } else if(op!=='get'&&op!=='join') reject('无效的对战操作。');
     if(change) {
+      // Only the writer that transitions this exact room version to done can pay its winners.
+      if (before==='play' && r.status==='done') {
+        const winners=r.players.filter(player=>!player.out && r.winner.includes(side(r,player)));
+        if (winners.length < r.players.length) {
+          for (const winner of winners) after('UPDATE members SET pk_xp=pk_xp+? WHERE id=? AND',10*r.players.length,winner.id);
+        }
+      }
       const expires=r.status==='done'?r.ended+7*dayMs:r.status==='play'?(r.end||r.start+2*3600000)+7*dayMs:row.expires;
       const [result]=await db.batch([sql('UPDATE pk_rooms SET body=?,version=?,expires=? WHERE code=? AND version=? RETURNING code',
         JSON.stringify(r),version,expires,code,row.version),...more]);

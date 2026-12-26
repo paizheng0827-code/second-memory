@@ -24,13 +24,13 @@
     <main class="app-shell">
       <aside class="sidebar">
         <a class="brand" href="#learn" aria-label="Second Memory 首页">
-          <img class="brand-icon" src="assets/xinggu.png" width="52" height="52" alt="学习伙伴" />
+          <img class="brand-icon" src="assets/xinggu.png" width="52" height="52" alt="" />
           <span>SECOND<br /><em>MEMORY</em></span>
         </a>
 
         <nav class="nav" aria-label="主导航">
           <button class="nav-link active" data-view="learn"><span>◉</span> 今日学习 <b id="reviewBadge">0</b></button>
-          <button class="nav-link" data-view="exam"><span>⚑</span> 每日大考</button>
+          <button class="nav-link" data-view="exam"><span>⚑</span> 超级挑战</button>
           <button class="nav-link" data-view="plan"><span>◷</span> 计划</button>
           <button class="nav-link" data-view="circle"><span>♧</span> 学习圈 <b id="circleBadge" hidden></b></button>
           <button class="nav-link" data-view="dictionary"><span>▤</span> 大词典</button>
@@ -41,13 +41,17 @@
         </nav>
 
         <section id="companion" class="streak-box" aria-label="我的学习伙伴">
+          <button id="xpPanel" type="button" title="查看经验来源和等级奖励">
+            <span><strong id="xpLevel">Lv.0</strong><span id="xpLabel">0 / 50 XP</span></span>
+            <span class="xp-rail"><i id="xpFill"></i></span>
+          </button>
           <div class="buddy-head"><button id="buddyInfo" aria-haspopup="dialog" title="查看伙伴和孵化进度"><b id="buddyName">怪兽蛋</b> ›</button><span>连续学习 <b id="streakCount">00</b> 天</span></div>
           <div class="buddy-stage">
             <i aria-hidden="true" class="spark left-spark">✦</i><i aria-hidden="true" class="spark right-spark">✧</i>
             <button id="patBuddy" type="button" aria-label="轻轻敲蛋" title="敲一敲"></button>
             <i id="treat" aria-hidden="true">★</i><i id="doze" aria-hidden="true">z Z</i>
           </div>
-          <span id="buddyLine" role="status">使用 3 天或学会 150 词孵化</span>
+          <span id="buddyLine" role="status">升到 1 级孵化 · 50 经验</span>
           <div class="buddy-actions">
             <button id="feedBuddy" type="button">暖暖蛋</button>
             <button id="restBuddy" type="button" aria-pressed="false">睡一会</button>
@@ -55,7 +59,7 @@
         </section>
 
         <button class="reminder-mini" id="openReminder"><span>◷</span><span><small>STUDY PING</small><b id="reminderState">设置提醒</b></span></button>
-        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.27.3 / <span id="saveMode">本地保存</span></p>
+        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.28.0 / <span id="saveMode">本地保存</span></p>
       </aside>
 
       <section class="content">
@@ -74,22 +78,28 @@
         <section class="view" id="circleView">
           <div class="circle-hero">
             <div>
-              <p class="eyebrow">MILESTONES / 我的里程碑</p>
-              <h2>累计学会 <strong id="learnedCount">0</strong> 词</h2>
+              <p class="eyebrow">EXPERIENCE / 伙伴成长</p>
+              <h2><strong id="levelHeading">Lv.0</strong>　<span id="totalXP">0</span> XP</h2>
               <p id="nextAward"></p>
               <div class="award-progress"><i id="awardBar"></i></div>
             </div>
             <div class="award-art" aria-hidden="true"><span>✦</span><img src="assets/xinggu.png" alt=""><i>✧</i></div>
           </div>
           <nav class="circle-tabs" aria-label="学习圈分区">
-            <button data-tab="awards" aria-pressed="true">里程碑</button>
+            <button data-tab="awards" aria-pressed="true">经验与等级</button>
             <button data-tab="friends" aria-pressed="false">好友 <span id="friendCount"></span></button>
             <button data-tab="pk" aria-pressed="false">好友 PK <span id="pkCount"></span></button>
             <button data-tab="board" aria-pressed="false">全服大榜</button>
           </nav>
           <section id="awardShelf" class="circle-panel">
-            <div class="circle-line"><h2>我的勋章</h2><span id="awardCount"></span></div>
-            <p>单词首次达到 2 星就计入。同一个词只算一次，复习、降星和删词不影响已获得的勋章。</p>
+            <div class="circle-line"><h2>经验来源</h2><span id="awardCount"></span></div>
+            <div class="xp-sources">
+              <div>学会新词<strong id="learnedCount">0</strong><small>首次达到 2 星，每词 +1</small></div>
+              <div>好友 PK<strong id="pkXP">0</strong><small>第一名 + 参赛人数 × 10，获胜队员同奖</small></div>
+              <div>日榜奖励<strong id="dailyXP">0</strong><small>参榜人数 − 名次 + 1，并列同奖</small></div>
+            </div>
+            <p>日榜按北京时间零点结算，只计算有成绩的参与者。下次联网自动领取，重复刷新不会重复加经验。</p>
+            <h2>等级奖励</h2>
             <div id="awardGrid"></div>
           </section>
           <section id="circleOnline" hidden>
@@ -105,14 +115,15 @@
                 <div><button data-circle="profile">编辑资料</button> <button data-circle="sync">刷新</button> <button data-circle="options">分享设置</button></div>
               </div>
               <div id="circleOptions" hidden>
-                <label><input id="shareActivity" type="checkbox">完成每日新词目标和每日大考后，提醒已互加的好友</label>
+                <label><input id="shareActivity" type="checkbox">完成每日新词目标和超级挑战后，提醒已互加的好友</label>
                 <label><input id="friendNotifications" type="checkbox">在这台电脑上接收好友桌面提醒</label>
-                <label><input id="joinRanks" type="checkbox">参加全服大榜，公开头像、昵称和累计学会词数</label>
+                <label><input id="joinRanks" type="checkbox">参加全服大榜，公开头像、昵称、累计及本月、本周和今日学会词数</label>
                 <p>运行应用时检查新动态，离线后重新打开可查看近 36 小时的动态。关闭动态分享会清除已分享的动态。</p>
                 <div class="circle-line"><button class="circle-primary" data-circle="settings">保存设置</button>
                   <button data-circle="leave">删除学习号</button></div>
               </div>
             </section>
+            <p id="rankConsent" hidden>你已参加历史榜。要加入月榜、周榜和日榜，请打开「分享设置」并保存参榜选项。</p>
             <p id="circleStatus" role="status" aria-live="polite"></p>
             <section id="pkPanel" aria-label="好友 PK" hidden>
               <div id="pkStatus" role="status"></div>
@@ -128,8 +139,15 @@
               <div class="circle-panel"><h2>好友动态</h2><div id="friendFeed"></div></div>
             </section>
             <section class="circle-panel" id="boardPanel" hidden>
-              <div class="circle-line"><h2>累计学会词数榜</h2><strong id="myRank"></strong></div>
+              <div class="circle-line"><h2>全服学习榜</h2><strong id="myRank"></strong></div>
+              <div class="rank-periods" role="group" aria-label="学习榜周期">
+                <button type="button" data-period="history" aria-pressed="true">历史</button>
+                <button type="button" data-period="month" aria-pressed="false">本月</button>
+                <button type="button" data-period="week" aria-pressed="false">本周</button>
+                <button type="button" data-period="day" aria-pressed="false">今日</button>
+              </div>
               <p id="rankInfo"></p>
+              <p id="rankNote">首次达到 2 星计 1 词。北京时间零点换日，周一换周，月初换月。</p>
               <div id="rankRows"></div>
               <div class="circle-line" id="rankPages"><button data-circle="prev">上一页</button><span id="rankPage"></span><button data-circle="next">下一页</button></div>
             </section>
@@ -261,7 +279,7 @@
           </section>
         </section>
 
-        <section class="view" id="examView" aria-label="每日大考"></section>
+        <section class="view" id="examView" aria-label="超级挑战"></section>
 
         <section class="view" id="dictionaryView">
           <div class="dictionary-heading"><p class="eyebrow">THE WORD UNIVERSE / 离线大词典</p><h2>每一个词，都有自己的星球。</h2><p id="dictionaryCount">正在打开词典…</p></div>
@@ -434,6 +452,8 @@
               <label class="capture-toggle"><input type="checkbox" id="screenshotEnabled"><span><strong>截图取词</strong><small>每次可框选 1–1000 个词。先匹配短语，再对照原图逐词确认。需要 Windows 英语 OCR。</small></span></label>
               <label class="shortcut-field">截图取词快捷键<input id="captureShortcut" type="text" autocomplete="off" spellcheck="false" placeholder="Ctrl+Shift+X"><small>手动输入组合，例如 Ctrl+Shift+X 或 Alt+Shift+W。</small></label>
               <label class="capture-toggle"><input type="checkbox" id="selectionEnabled"><span><strong>选中取词</strong><small>开启后，监听选择操作并通过 Windows 无障碍接口读取所选英文；不修改剪贴板。部分应用可能不支持。</small></span></label>
+              <label class="capture-toggle"><input type="checkbox" id="closeScreenshotOutside"><span><strong>点击外部关闭截图取词</strong><small>关闭当前结果窗口，已加入词库的词会保留。</small></span></label>
+              <label class="capture-toggle"><input type="checkbox" id="closeSelectionOutside"><span><strong>点击外部关闭选中取词</strong><small>回到其他窗口时自动收起释义。</small></span></label>
               <div class="capture-actions"><button id="saveCaptureSettings" class="primary-button" type="submit">保存取词设置</button><button id="startCapture" class="capture-secondary" type="button">现在截图取词 ✦</button></div>
             </form><p id="captureShortcutStatus" role="status">正在读取取词设置…</p>
             <section id="lookupPractice" aria-label="取词练习" hidden>
@@ -456,16 +476,14 @@
       <h2 id="buddyTitle"></h2>
       <p id="buddyReply" aria-live="polite"></p>
       <div id="buddyGrowth">
-        <p>累计使用 3 天，或学会 150 个不同的词，满足一项就能孵化。不必连续使用。</p>
-        <div><label for="daysBar">使用天数</label><b id="buddyDays"></b></div>
-        <progress id="daysBar" max="3" value="0"></progress>
-        <div><label for="wordsBar">学会单词</label><b id="buddyWords"></b></div>
-        <progress id="wordsBar" max="150" value="0"></progress>
-        <p>单词首次达到 2 星就算学会。破壳后可重摇名字 3 次，还能组队挑战大考 Boss。</p>
+        <div><label for="wordsBar">1 级孵化</label><b id="buddyWords"></b></div>
+        <progress id="wordsBar" max="50" value="0"></progress>
+        <p>首次学会一个词加 1 点经验。孵化后可以重摇一次名字，还能和伙伴一起挑战 Boss。</p>
       </div>
       <div id="buddyRename" hidden>
         <p id="renameNote"></p>
         <button id="rollName" type="button">重摇名字</button>
+        <button id="rollPet" type="button" hidden>重摇伙伴外观</button>
       </div>
       <div class="buddy-dialog-actions">
         <button type="button" id="buddyPlay"></button>

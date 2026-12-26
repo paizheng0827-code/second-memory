@@ -17,7 +17,7 @@
     {view:'settings',target:'label:has(#selectionEnabled)',title:'选中取词 · 网页上直接查',
       body:'想在浏览器里查词，可勾选「选中取词」。默认关闭。开启后通过 Windows 读取其他应用选中的英文，在本机查询，无需按 Ctrl+C。'},
     {view:'settings',target:'#saveCaptureSettings',title:'保存后，保持应用运行',
-      body:'点亮起的按钮保存两个开关和快捷键。应用可以最小化，退出后取词会停止。只想练习？点下一步，未保存的改动会撤回。'},
+      body:'两种弹窗默认点击外部关闭，可分别改为保留。点亮起的按钮保存设置。应用可以最小化，退出后取词会停止。'},
     {view:'settings',target:'#lookupPractice',demo:'screen',title:'试着框住 look up',
       body:'在示例上按住鼠标，拖过两个词再松手。先选短语或单词，再核对释义。实际取词时可以改拼写、点编号跳转，或按 Ctrl+Enter 确认。'},
     {view:'settings',target:'#lookupPractice',demo:'select',title:'试着选中 evidence',
@@ -38,10 +38,10 @@
       body:'点亮起的横条或按住空格看释义。点单词旁的小喇叭听发音，下方单词表还能遮住中文自测。'},
     {view:'learn',target:'.quiz-modes',fallback:'[data-jump="dailyQuiz"]',title:'用测试给单词升星',
       body:'选词义测试或同反义词测试，再点「开始测试」。新词到 2 星就达标，复习时再升 1 星。'},
-    {view:'learn',target:nav('exam'),title:'每日大考',advance:true,
-      body:'点这里挑战今天的新词和复习词。使用 3 天或学会 150 词后，怪兽蛋就会孵化，伙伴能和你一起打 Boss！'},
+    {view:'learn',target:nav('exam'),title:'超级挑战',advance:true,
+      body:'选择今日学习词或所有已学词。积累 50 点经验升到 1 级，伙伴孵化后就能和你一起打 Boss！'},
     {view:'exam',target:nav('circle'),title:'看看学习圈',advance:true,
-      body:'每学会 20、50、100 个不同的词都会拿到勋章。在「好友」里可创建学习号、换头像、起昵称，或选择参加大榜。'},
+      body:'每学会 1 个新词就获得 1 点经验。点伙伴上方的经验条查看等级奖励。在学习圈还可加好友、参加 PK 和全服大榜。'},
     {view:'circle',target:nav('settings'),title:'去设置里学两种取词方法',advance:true,
       body:'点「设置」，试试从图片和网页里查单词。这里也能登录、切换风格和设置提醒。'},
     ...lookupSteps,
@@ -53,10 +53,10 @@
   const current=()=>steps[index];
   const firstIndex=()=>lookupOnly?steps.indexOf(lookupSteps[0]):0;
   const endIndex=()=>lookupOnly?firstIndex()+lookupSteps.length:steps.length;
-  const fields=()=>[id('screenshotEnabled').checked,id('captureShortcut').value,id('selectionEnabled').checked];
+  const fields=()=>[id('screenshotEnabled').checked,id('captureShortcut').value,id('selectionEnabled').checked,id('closeScreenshotOutside').checked,id('closeSelectionOutside').checked];
   function restoreDraft() {
     if (!draft) return;
-    [id('screenshotEnabled').checked,id('captureShortcut').value,id('selectionEnabled').checked]=draft;
+    [id('screenshotEnabled').checked,id('captureShortcut').value,id('selectionEnabled').checked,id('closeScreenshotOutside').checked,id('closeSelectionOutside').checked]=draft;
     draft=null;
   }
   form.addEventListener('capture-saved',({detail})=>{

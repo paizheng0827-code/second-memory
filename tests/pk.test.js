@@ -77,6 +77,11 @@ async function run(){
   assert.equal(new Set(r.played).size,10);
   assert.equal(r.miss.length,10);
   assert.deepEqual(r.winner,[people[0].handle]);
+  const rewards=async i=>(await circle(i,'sync')).bonus.pk;
+  assert.equal(await rewards(0),40);
+  await Promise.all([room(2,'get'),room(0,'get')]);
+  assert.equal(await rewards(0),40);
+  assert.equal(await rewards(2),0);
   await create('teams',4);
   await room(0,'ready',{ready:true,ids:[]},400);
   await ready(4);
@@ -89,6 +94,9 @@ async function run(){
   assert.equal(r.players[1].hp,95);
   await room(1,'exit');await room(3,'exit');
   assert.deepEqual((await room(0,'get')).winner,[0]);
+  assert.equal(await rewards(0),80);
+  assert.equal(await rewards(2),40);
+  assert.equal(await rewards(1),0);
   await create('duel',2);await ready(2);
   assert(!r.players.some(p=>p.id||p.deck||p.miss));
   await room(1,'exit');
@@ -114,6 +122,7 @@ async function run(){
   assert.equal(r.status,'done');
   assert.equal(r.players[0].score,205);
   assert.equal(r.winner[0],people[0].handle);
+  assert.equal(await rewards(0),200);
   await create('week',3);await ready(3);
   await room(2,'exit');
   assert.deepEqual((await circle(2,'sync')).pkWeeks,[]);

@@ -163,3 +163,16 @@
   #buddyGrowth {padding:11px 15px;}
   .buddy-dialog-actions {margin-top:12px;}
 }
+
+#xpPanel {display:block;width:100%;padding:0 0 9px;border:0;background:transparent;color:inherit;font-size:11px;}
+#xpPanel>span:first-child {display:flex;align-items:center;justify-content:space-between;font-variant-numeric:tabular-nums;}
+#xpLevel {font-size:13px;color:var(--lime);}
+.xp-rail {display:block;background:#ffffff35;border-radius:10px;overflow:hidden;margin-top:5px;}
+#xpFill {display:block;height:6px;border-radius:inherit;background:linear-gradient(90deg,#a8e3ff,var(--lime));transition:width .3s;}
+#xpPanel:hover .xp-rail {box-shadow:0 0 0 2px #fff5;}
+#buddyDialog #rollPet {margin-top:10px;background:var(--mint);}
+@media(max-height:790px) and (min-width:851px) {
+  #companion {padding:9px 12px;}
+  #xpPanel {padding-bottom:5px;}
+  #patBuddy {width:clamp(68px,11vh,88px);}
+}

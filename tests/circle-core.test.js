@@ -1,9 +1,8 @@
 const assert=require('node:assert/strict');
 const C=require('../circle-core');
 const snapshot=require('../sync-data');
-assert.deepEqual(C.steps(0),[20,50,100,200,500,1000,2000,5000,10000]);
-assert.deepEqual(C.steps(10000).slice(-3),[20000,50000,100000]);
-assert(C.steps(1000000).includes(2000000));
+assert.equal(C.rankDay(Date.parse('2026-05-31T15:59:59Z')),'2026-05-31');
+assert.equal(C.rankDay(Date.parse('2026-05-31T16:00:00Z')),'2026-06-01');
 assert.equal(C.normalize('  Apple '),C.normalize('apple'));
 const date='2026-12-23',entries=[{review:true,status:'done'},{review:false,status:'done'}];
 assert.equal(C.goal({date,entries},2),null);
@@ -20,4 +19,4 @@ assert.equal(C.queue(pending,{...goal,day:'2026-12-24'}).length,1);
 assert.throws(()=>snapshot.check({sm_circle_local:{}}));
 assert.throws(()=>snapshot.check({sm_learned_v1:['word']}));
 assert.equal(snapshot.check({sm_learned_v1:['a'.repeat(32)]}).sm_learned_v1.length,1);
-console.log('Milestones, daily goal and full exam rules, offline queue, cloud isolation OK');
+console.log('Rank days, daily goal and full exam rules, offline queue, cloud isolation OK');

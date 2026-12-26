@@ -121,13 +121,24 @@ html[data-theme="starry"] #examView { --ex-good:#7ae6be; --ex-bad:#ff96a9; }
 .ex-hit #exFeedback,.ex-burst #exFeedback { color:var(--ex-good); }
 #examView .ex-miss .ex-answered { color:var(--ex-bad); border-color:currentColor; animation:ex-shake .34s; }
 #examView :is(.ex-hit,.ex-burst) .ex-answered { color:var(--ex-good); border-color:currentColor; animation:ex-pop .26s both; }
-.ex-hit .ex-enemy,.ex-burst .ex-enemy { animation:ex-shake .38s; }
-.ex-burst .ex-battle img { animation:ex-dash .66s ease-in-out; }
+.ex-battle {position:relative;isolation:isolate;}
+.ex-battle img {position:relative;z-index:2;}
+.ex-enemy {position:relative;}
+.ex-impact {position:absolute;top:12%;left:15%;white-space:nowrap;font-size:19px;font-weight:900;
+  border-radius:14px;padding:0 8px;background:#ffe797;color:#493057;opacity:0;z-index:4;}
+.ex-bolt {position:absolute;top:50%;width:26px;height:19px;border:3px solid #ffb444;border-radius:80% 50% 50% 80%;
+  opacity:0;z-index:3;pointer-events:none;background:#fffceb;box-shadow:0 0 14px 5px #ffe779;}
+.ex-bolt::before {content:"";position:absolute;inset:2px 85% 2px -44px;background:linear-gradient(90deg,transparent,#ffdb52);border-radius:99px;}
+.ex-impacting .ex-enemy::after {content:"";position:absolute;inset:8%;border:6px solid #ffe475;border-radius:50%;opacity:0;animation:ex-ring .23s ease-out;}
+@keyframes ex-ring {from{opacity:1;transform:scale(.35)}to{opacity:0;transform:scale(1.32)}}
+@media(prefers-reduced-motion:reduce){.ex-impacting .ex-impact{opacity:1}}
+.ex-scope {display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+#examView .ex-scope button[aria-pressed=true] {background:var(--ex-accent);color:var(--paper);border-color:transparent;}
+#examView .ex-scope button {border-radius:20px;padding:9px 19px;}
 .ex-burst #exFeedback { animation:ex-hop .48s; font-size:17px; }
 @keyframes ex-shake { 20%,60% { transform:translateX(-6px); } 40%,80% { transform:translateX(6px); } }
 @keyframes ex-pop { 50% { transform:scale(1.035); } 100% { background:var(--mint); } }
 @keyframes ex-hop { 50% { transform:translateY(-5px); } }
-@keyframes ex-dash { 35% { transform:translateX(95%) rotate(22deg) scale(1.16); } }
 @media(min-width:851px) {
   .sidebar { overflow-y:auto; scrollbar-width:thin; }
   .sidebar .nav { margin-top:clamp(18px,calc(30vh - 228px),66px); }

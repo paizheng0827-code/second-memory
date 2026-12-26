@@ -400,7 +400,7 @@ function showView(view) {
   document.querySelectorAll('.view').forEach((item) => item.classList.toggle('active', item.id === `${view}View`));
   document.querySelectorAll('.nav-link').forEach((item) => item.classList.toggle('active', item.dataset.view === view));
   const labels = { learn: ['DAILY DOSE / ' + dateLabel(), '今日学习<span> · 记忆回环</span>'], plan: ['STUDY PLAN / ' + dateLabel(), '我的<span>学习计划</span>'], dictionary: ['WORD UNIVERSE / 词典', '在词海里，<span>发现新世界。</span>'], library: ['YOUR WORD GARDEN', '每一枚词，都是<span>你的。</span>'], add: ['MAKE IT YOURS', '收下新的<span>记忆。</span>'], chat: ['DREAM GUIDE / ASK ANYTHING', '在梦里，<span>找到答案。</span>'], settings: ['SETTINGS / 风格', '把这里，变成<span>你的模样。</span>'] };
-  labels.exam = ['DAILY CHALLENGE / ' + dateLabel(), '每日<span>大考</span>'];
+  labels.exam = ['SUPER CHALLENGE / ' + dateLabel(), '超级<span>挑战</span>'];
   labels.circle = ['STUDY CIRCLE / ' + dateLabel(), '我的<span>学习圈</span>'];
   if (view==='circle' && typeof StudyCircle!=='undefined') StudyCircle.visit();
   $('#pageKicker').textContent = labels[view][0]; $('#pageTitle').innerHTML = labels[view][1];
@@ -485,7 +485,10 @@ function parseCaptureShortcut(value) {
 }
 function displayCaptureShortcut(value) { return String(value || '').replace(/CommandOrControl|Control/g, 'Ctrl'); }
 function renderCaptureSettings(state, updateFields = false) {
-  if (updateFields) { $('#screenshotEnabled').checked = state.screenshotEnabled; $('#selectionEnabled').checked = state.selectionEnabled; $('#captureShortcut').value = displayCaptureShortcut(state.shortcut); }
+  if (updateFields) {
+    $('#closeScreenshotOutside').checked = state.closeScreenshotOutside !== false;
+    $('#closeSelectionOutside').checked = state.closeSelectionOutside !== false;
+    $('#screenshotEnabled').checked = state.screenshotEnabled; $('#selectionEnabled').checked = state.selectionEnabled; $('#captureShortcut').value = displayCaptureShortcut(state.shortcut); }
   $('#startCapture').disabled = !state.supported || !state.screenshotEnabled;
   const screenshot = !state.screenshotEnabled ? '截图取词已关闭' : state.shortcutRegistered ? `截图快捷键已启用：${displayCaptureShortcut(state.shortcut)}` : '截图快捷键不可用或已被占用，仍可使用按钮框选';
   const selection = !state.selectionEnabled ? '选中取词已关闭' : state.selectionState === 'running' ? '选中取词已启用' : state.selectionState === 'starting' ? '选中取词正在启动' : state.selectionError || '选中取词未能启动';
@@ -825,7 +828,9 @@ function init() {
       event.preventDefault(); const button = $('#saveCaptureSettings'); button.disabled = true;
       try {
         const shortcut = parseCaptureShortcut($('#captureShortcut').value);
-        const state = await window.desktop.saveCaptureSettings({ screenshotEnabled: $('#screenshotEnabled').checked, selectionEnabled: $('#selectionEnabled').checked, shortcut });
+        const state = await window.desktop.saveCaptureSettings({
+          closeScreenshotOutside: $('#closeScreenshotOutside').checked,
+          closeSelectionOutside: $('#closeSelectionOutside').checked, screenshotEnabled: $('#screenshotEnabled').checked, selectionEnabled: $('#selectionEnabled').checked, shortcut });
         renderCaptureSettings(state, true); showToast('取词设置已保存。');
         event.target.dispatchEvent(new CustomEvent('capture-saved',{detail:state}));
       } catch (error) {

@@ -4,6 +4,7 @@
   "entries": [
     {"idx": 0, "version": "6", "when": 1798070400000, "tag": "0000_circle", "breakpoints": true},
     {"idx": 1, "version": "6", "when": 1798156800000, "tag": "0001_profile", "breakpoints": true},
-    {"idx": 2, "version": "6", "when": 1798243200000, "tag": "0002_pk", "breakpoints": true}
+    {"idx": 2, "version": "6", "when": 1798243200000, "tag": "0002_pk", "breakpoints": true},
+    {"idx": 3, "version": "6", "when": 1798329600000, "tag": "0003_experience", "breakpoints": true}
   ]
 }

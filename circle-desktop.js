@@ -51,6 +51,7 @@ function registerCircle({app,safeStorage,Notification},handle,profile,getWindow)
       throw Error('不支持的学习圈操作。');
     // The community uses a dedicated opaque device key, never a login token.
     const body={action,board:board===true,page:Number.isSafeInteger(page)?page:0};
+    if (['history','month','week','day'].includes(input.period)) body.period=input.period;
     if (action==='profile') {
       if (typeof input.nickname!=='string' || input.nickname.length>48 ||
           !Number.isInteger(input.avatar) || input.avatar<0 || input.avatar>11) throw Error('请检查昵称和头像。');
@@ -61,6 +62,10 @@ function registerCircle({app,safeStorage,Notification},handle,profile,getWindow)
     if (action==='settings') Object.assign(body,{ranked:ranked===true,share:share===true});
     if (action==='sync' || action==='settings') {
       if (Number.isSafeInteger(learned)) body.learned=learned;
+      if (Number.isSafeInteger(learned) && Number.isSafeInteger(input.daily?.words) &&
+          /^\d{4}-\d\d-\d\d$/.test(input.daily.day)) {
+        body.daily={day:input.daily.day,words:input.daily.words};
+      }
       if (action==='sync' && Array.isArray(input.events)) body.events=input.events.map(({day,kind,value})=>({day,kind,value}));
     }
     const file=fileFor(who);

@@ -4,7 +4,7 @@ const StudySnapshot = (() => {
   const fields = [
     'sm_custom_words', 'sm_saved_ids', 'sm_schedule', 'sm_review_ids', 'sm_activity',
     'sm_word_progress', 'sm_daily_goal', 'sm_day_plan', 'sm_daily_exam_v1',
-    'sm_theme', 'sm_reminder', 'sm_xinggu_sleep', 'sm_learned_v1', buddy.key
+    'sm_theme', 'sm_reminder', 'sm_xinggu_sleep', 'sm_learned_v1', 'sm_xp_v1', 'sm_all_exam_v1', buddy.key
   ];
   const record = v => v !== null && typeof v === 'object' && !Array.isArray(v);
   const id = v => typeof v === 'string' && v.length > 0 && v.length <= 1024 &&
@@ -55,6 +55,11 @@ const StudySnapshot = (() => {
       p.entries.every(e => id(e?.id) && ['pending','seen','again','done'].includes(e.status) &&
         (e.targetStars == null || stars(e.targetStars)) && (e.startStars == null || stars(e.startStars))),
     sm_daily_exam_v1: exam,
+    sm_all_exam_v1: exam,
+    sm_xp_v1: v => record(v) && Object.keys(v).every(k=>['days','bonus'].includes(k)) &&
+      record(v.days) && Object.entries(v.days).every(([day,n])=>/^\d{4}-\d\d-\d\d$/.test(day) && Number.isSafeInteger(n) && n>=0) &&
+      record(v.bonus) && Object.entries(v.bonus).every(([k,b])=>/^[a-f0-9]{32}$/.test(k) && record(b) &&
+        Object.keys(b).length===2 && [b.pk,b.daily].every(n=>Number.isSafeInteger(n) && n>=0)),
     sm_theme: v => ['dream','soda','tech','starry','christmas'].includes(v),
     sm_reminder: v => record(v) && typeof v.enabled === 'boolean' && /^\d\d:\d\d$/.test(v.time),
     sm_xinggu_sleep: v => typeof v === 'boolean',
@@ -79,7 +84,8 @@ const StudySnapshot = (() => {
     return Object.entries(data).every(([key,value]) => {
       if (key === 'sm_day_plan') return !value.entries.length;
       if (key === buddy.key) return !value.hatched;
-      if (key === 'sm_daily_exam_v1') return !value.ids.length && !value.rated.length && !value.run;
+      if (key === 'sm_xp_v1') return !Object.keys(value.bonus).length && !Object.keys(value.days).length;
+      if (key === 'sm_daily_exam_v1' || key === 'sm_all_exam_v1') return !value.ids.length && !value.rated.length && !value.run;
       if (Array.isArray(value)) return !value.length;
       return record(value) && !Object.keys(value).length;
     });

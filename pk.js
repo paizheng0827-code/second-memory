@@ -12,7 +12,7 @@ const Arena=(()=>{
     teams:'红蓝两队人数相同。答对攻击 10，最快加 5，三连击再加 10 并给全队 5 点护盾。防御答对抵挡 20 点。按全队剩余体力判胜。',
     rush:'每题限答一次。答对最快得 100 分，第 2 名起从 50 分按名次递减。按服务器收到答案的顺序计分，累计分高者胜。',
     tug:'两队人数相同。答对拉近一格，答错或超时退一格，每三连对前进两格。领先 6 格即胜，否则按最后位置判定。',
-    week:'每天新词达标比例占 50 分，复习占 20 分，大考最佳正确率占 30 分。没有到期复习时新词占 70 分。连续两天得分，从第 2 天起每天再加 5 分。'
+    week:'每天新词达标比例占 50 分，复习占 20 分，今日词挑战最佳正确率占 30 分。没有到期复习时新词占 70 分。连续两天得分，从第 2 天起每天再加 5 分。'
   };
   const btn=(act,label,attrs='',primary=false)=>`<button type="button" data-pk="${act}" ${attrs} class="${primary?'circle-primary':''}">${label}</button>`;
   const act=(a,label,value,primary=false)=>btn(a,label,`data-val="${esc(value)}"`,primary);
@@ -26,7 +26,12 @@ const Arena=(()=>{
   let signature='',draft,aim='',pendingChoice=-1,rooms=[],weekTimer,lastInvites=0;
   let weeks=new Set();
   const trophies=storage.get('sm_pk_medals',[]);
+  const finished=new Set();
   function record(r){
+    if(r.status==='done' && !finished.has(r.code+':'+r.start)){
+      finished.add(r.code+':'+r.start);
+      document.dispatchEvent(new CustomEvent('pk-finished'));
+    }
     if(r.mode!=='week'||r.status!=='done'||!r.winner.includes(info.me.handle)||!r.players.some(p=>p.out||!r.winner.includes(p.handle)))return;
     if(!trophies.includes(r.start)){
       trophies.unshift(r.start);
@@ -168,7 +173,7 @@ const Arena=(()=>{
     return `<div class="pk-lobby"><section class="circle-panel"><div class="circle-line"><h2>参赛者 ${r.players.length} / 8</h2>
       ${PK.team(r.mode)?btn('team','换到'+teamName(1-me.team)):''}</div>
       ${r.players.map(p=>`<div class="pk-record ${teamClass(p)}"><div><strong>${sideTag(p)}${name(p)}${p===me?'（我）':''}</strong><small>${p.handle===r.host?'房主 · ':''}#${p.handle.slice(-4)}</small></div><b>${p.ready?'✓ 已准备':'待准备'}</b></div>`).join('')}
-      <p>${locked?'怪兽决斗需要已孵化的伙伴。':week?'准备即同意比赛期间同步每日计划完成数量和大考正确率，好友只看到积分。':'准备即同意临时提交可匹配的公共词典编号，用于分题。开赛后清除匹配表。个人释义和记忆钩子留在本机。'+(duel||r.mode==='tug'?'对局中会展示已孵化的伙伴外观。':'')}</p>
+      <p>${locked?'怪兽决斗需要已孵化的伙伴。':week?'准备即同意比赛期间同步每日计划完成数量和今日词挑战正确率，好友只看到积分。':'准备即同意临时提交可匹配的公共词典编号，用于分题。开赛后清除匹配表。个人释义和记忆钩子留在本机。'+(duel||r.mode==='tug'?'对局中会展示已孵化的伙伴外观。':'')}</p>
       <div class="pk-actions">${btn('ready',me.ready?'取消准备':'准备',locked?'disabled':'',!me.ready)}
       ${host()?btn('start','开始比赛',r.players.length<2||!r.players.every(p=>p.ready)?'disabled':'',true):''}
       ${btn('exit',host()?'解散房间':'离开房间')}</div>
@@ -240,9 +245,10 @@ const Arena=(()=>{
   }
   function result(r) {
     const winners=r.players.filter(p=>!p.out&&r.winner.includes(PK.team(r.mode)?p.team:p.handle));
-    const title=!r.winner.length||winners.length===r.players.filter(p=>!p.out).length?'平局':PK.team(r.mode)?teamName(r.winner[0])+'获胜':winners.map(name).join('、')+' 获胜';
+    const title=!r.winner.length||winners.length===r.players.length?'平局':PK.team(r.mode)?teamName(r.winner[0])+'获胜':winners.map(name).join('、')+' 获胜';
     const words=r.played||[];
     return `<section class="circle-panel pk-end"><small>${esc(r.reason)} · ${dayTime(r.ended)}</small><h2>${title}</h2>
+      ${r.winner.length&&winners.length<r.players.length&&winners.some(p=>p.handle===info.me.handle)?'<p>第一名 · +'+r.players.length*10+' XP</p>':''}
       ${r.mode==='week'&&trophies.includes(r.start)?'<p>🏅 获得七日冠军纪念勋章</p>':''}
       ${r.mode==='week'?'':rope(r)+scores(r)}${btn('hall','返回大厅','',true)}</section>`+
       (r.mode==='week'?weeklyView(r):`<section class="circle-panel"><h2>本场词表 · 答错或超时 ${r.miss.length} 词</h2>

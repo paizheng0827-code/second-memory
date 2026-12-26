@@ -111,7 +111,8 @@ app.whenReady().then(async()=>{
   assert.equal((await remote('sync')).feed.length,2);
   assert.equal(notices.length,1);
   await click('[data-tab=awards]');
-  assert(await js("document.querySelectorAll('.medal.won').length===1"));
+  assert(await js("$('#xpLevel').textContent==='Lv.0' && $('#totalXP').textContent==='20'"));
+  assert(await js("document.querySelectorAll('.level-step').length===9"));
   await shot('awards');
   await js("scoreWord('lucid',false);scoreWord('lucid',true);void 0");
   await delay(100);
@@ -120,6 +121,17 @@ app.whenReady().then(async()=>{
   await until("$('#myRank').textContent.includes('2')");
   assert(await js("$('.circle-rank.own').textContent.includes('薄荷卷卷') && !!$('.circle-rank.own .color-1')"));
   await shot('board');
+  for(const period of ['day','month','week','history']){
+    await until("!$('#circleOnline').hasAttribute('aria-busy')");
+    await click('[data-period='+period+']');
+    await until("!$('#circleOnline').hasAttribute('aria-busy') && !!$('.circle-rank.own')");
+    assert(await js("$('.circle-rank.own').textContent.includes('"+(period==='history'?20:1)+" 词')"));
+  }
+  DB.raw.prepare('UPDATE members SET pk_xp=30,rank_xp=4 WHERE nickname=?').run(mine);
+  await act('sync');
+  await until("$('#totalXP').textContent==='54' && Companion.ready()");
+  await click('#xpPanel');
+  assert(await js("!$('#awardShelf').hidden && $('#pkXP').textContent==='30' && $('#dailyXP').textContent==='4'"));
   win.setContentSize(910,660);
   await js("applyTheme('starry')");
   await click('[data-tab=awards]');
@@ -128,6 +140,7 @@ app.whenReady().then(async()=>{
   await click('[data-tab=friends]');
   await until("!$('#friendPanel').hidden && !$('#circleOnline').hasAttribute('aria-busy')");
   assert.equal(await js("$('#circleName').textContent"),mine);
+  assert.equal(await js("$('#totalXP').textContent"),'54');
   assert.equal(notices.length,1);
   await act('options');
   assert(await js("!$('#circleOptions').hidden"));

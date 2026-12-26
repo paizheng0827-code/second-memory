@@ -41,18 +41,18 @@ app.whenReady().then(async()=>{
   }
   await open();
   const initial=await inspect();
-  assert(!initial.hatched && initial.days.length===1);
+  assert(!initial.hatched && initial.days.length===0);
   await click('#buddyInfo');
-  assert(await js("$('#buddyRename').hidden && $('#buddyDialog').open && $('#daysBar').value===1"));
+  assert(await js("$('#buddyRename').hidden && $('#buddyDialog').open && $('#wordsBar').value===0"));
   await click('#buddyPlay');
   await click('#closeBuddy');
-  await js(`storage.set('sm_learned_v1',Array.from({length:149},(_,i)=>i.toString(16).padStart(32,'0')));
+  await js(`storage.set('sm_learned_v1',Array.from({length:49},(_,i)=>i.toString(16).padStart(32,'0')));
     storage.set('sm_saved_ids',['lucid','ephemeral','mitigate','candid']);
     storage.set('sm_daily_goal',4);
     storage.set(BuddyCore.key,{...storage.get(BuddyCore.key),seed:'00000000000000000000000000000013'});`);
   await open();
   await click('#buddyInfo');
-  assert(await js("$('#wordsBar').value===149 && $('#daysBar').value===1"));
+  assert(await js("$('#wordsBar').value===49 && $('#xpLevel').textContent==='Lv.0'"));
   await shot('egg');await click('#closeBuddy');
   await click('[data-view=exam]');
   assert(await js("$('[data-mode=boss]').disabled && !$('.ex-route').textContent.includes('BOSS')"));
@@ -69,7 +69,15 @@ app.whenReady().then(async()=>{
   await shot('first');
   const before=await js('Companion.portrait()');
   const names=new Set([await js('Companion.name()')]);
-  for(let i=0;i<3;i++) {await click('#rollName');names.add(await js('Companion.name()'));}
+  assert(await js("$('#xpLevel').textContent==='Lv.1' && $('#rollPet').hidden"));
+  await click('#rollName');names.add(await js('Companion.name()'));
+  assert(await js("$('#rollName').disabled && storage.get(BuddyCore.key).rolls===1"));
+  await js("storage.set('sm_xp_v1',{days:{},bonus:{['b'.repeat(32)]:{pk:140,daily:10}}})");
+  await open();
+  await click('[data-view=exam]');
+  await click('#buddyInfo');
+  assert(await js("$('#xpLevel').textContent==='Lv.3' && !$('#rollPet').hidden"));
+  for(let i=0;i<2;i++) {await click('#rollName');names.add(await js('Companion.name()'));}
   assert.equal(names.size,4);
   assert(await js("$('#rollName').disabled && storage.get(BuddyCore.key).rolls===3"));
   const renamed=await js('Companion.name()');
@@ -93,7 +101,7 @@ app.whenReady().then(async()=>{
   assert(!await js('Companion.ready()'));
   await js("storage.set('sm_activity',{'2020-03-01':1,'2020-08-11':1})");
   await open();
-  assert(await js('Companion.ready() && storage.get(BuddyCore.key).rolls===0'));
+  assert(await js('!Companion.ready() && storage.get(BuddyCore.key).rolls===0'));
   profile=null;
   await open();
   assert.equal(await js('Companion.name()'),renamed);
@@ -102,6 +110,11 @@ app.whenReady().then(async()=>{
   win.setContentSize(900,650);
   await click('#buddyInfo');
   assert(await js("$('#buddyDialog').scrollHeight<=$('#buddyDialog').clientHeight+1"));
+  await js("window.confirm=()=>true;void 0");
+  await click('#rollPet');
+  assert.notEqual(await js('Companion.portrait()'),before);
+  assert.equal(await js('Companion.name()'),renamed);
+  assert(await js("$('#rollPet').hidden"));
   await click('#closeBuddy');
   await js(`(()=>{
     document.documentElement.style.overflow=document.body.style.overflow='hidden';

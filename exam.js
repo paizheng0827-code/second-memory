@@ -1,7 +1,13 @@
 // Loaded before app.js. Look up account-scoped storage and the plan only when the view opens.
 const DailyExam = (() => {
   const root = document.getElementById('examView');
-  const key = 'sm_daily_exam_v1';
+  const dailyKey='sm_daily_exam_v1',allKey='sm_all_exam_v1';
+  let key=dailyKey,allIds=[];
+  const allScope=()=>key===allKey;
+  const scopeButtons=()=>`<nav class="ex-scope" aria-label="挑战词表">
+    <button data-act="today" aria-pressed="${!allScope()}">今日学习词</button>
+    <button data-act="all" aria-pressed="${allScope()}">所有已学词</button>
+  </nav>`;
   const names = { match: '极速消消乐', repair: '单词修复师', boss: '怪兽 BOSS 战', mixed: '混合闯关' };
   const enemies = ['咬字豆', '墨汁团', '卷耳大王'];
   const intro = {
@@ -20,7 +26,7 @@ const DailyExam = (() => {
   const mean = word => choiceMeaning(word) || word.meaning || '听发音，补全拼写';
   const time = () => day.run.ms + (since ? performance.now() - since : 0);
   const unlocked=()=>typeof Companion!=='undefined' && Companion.ready();
-  const lockedText='使用 3 天或学会 150 词，伙伴破壳后开启。';
+  const lockedText='升到 1 级（50 经验）孵化伙伴后开启。';
   function refreshCompanion() {
     if (visible && !playing && root.querySelector('.ex-banner') && !pendingMode) lobby();
   }
@@ -80,23 +86,38 @@ const DailyExam = (() => {
   function sync() {
     if (!visible) return;
     day ??= storage.get(key, null);
-    const ids = dayPlan.entries.map(e => e.id);
+    const ids = allScope()?allIds:dayPlan.entries.map(e => e.id);
     const changed = day?.date !== dayPlan.date || day.ids.length !== ids.length || day.ids.some((id,i) => id !== ids[i]);
     if (!changed) return;
     stop();
     const sameDay = day?.date === dayPlan.date;
     day = { date: dayPlan.date, ids, rated: sameDay ? day.rated : [], best: {} };
     saved();
-    $('#pageKicker').textContent = 'DAILY CHALLENGE / ' + dateLabel();
+    $('#pageKicker').textContent = 'SUPER CHALLENGE / ' + dateLabel();
     lobby();
   }
 
-  function onView(view) {
+  async function selectScope(all) {
     stop();
-    visible = view === 'exam';
-    if (!visible) return;
+    const token=generation;
+    if(all){
+      root.innerHTML='<div class="ex-panel" role="status">正在整理已学词…</div>';
+      const ids=await StudyCircle.learnedIds();
+      if(!visible || token!==generation)return;
+      allIds=ids;
+    }
+    key=all?allKey:dailyKey;
+    day=null;
     sync();
+    // The two runs and best scores are independent. Each word still changes stars once per day.
+    const other=storage.get(all?dailyKey:allKey,null);
+    if(other?.date===day.date)day.rated=[...new Set([...day.rated,...other.rated])];
     lobby();
+  }
+  function onView(view) {
+    if(visible)stop();
+    visible = view === 'exam';
+    if(visible)selectScope(allScope());
   }
 
   function best(mode) {
@@ -108,8 +129,8 @@ const DailyExam = (() => {
     pendingMode = null;
     const count = day.ids.length;
     if (!count) {
-      root.innerHTML = `<div class="ex-panel ex-center">${monster(2)}<h2>今天还没有考题</h2>
-        <p>从大词典加入新词，或等下一批复习词到期。</p>
+      root.innerHTML = `${scopeButtons()}<div class="ex-panel ex-center">${monster(2)}<h2>${allScope()?'还没有已学词':'今天还没有考题'}</h2>
+        <p>${allScope()?'把词库里的词学到 2 星，就能在这里挑战。':'可切换到所有已学词，或从大词典加入新词。'}</p>
         <button class="ex-primary" data-act="dictionary">去大词典加词 →</button></div>`;
       return;
     }
@@ -118,10 +139,11 @@ const DailyExam = (() => {
     const route = ExamCore.stages('mixed',count,hatched).map(s => names[s.mode] + ' ' + s.count).join('　→　');
     const blocked=!hatched && active() && day.run.mode==='boss';
     root.innerHTML = `
+      ${scopeButtons()}
       <div class="ex-banner">
-        <div><small>ALL GROUPS　/　全部分组</small>
-          <h2>今天挑战 <strong>${count}</strong> 个词</h2>
-          <p>新词 ${count-reviews}　＋　到期复习 ${reviews}　·　含已达标的词</p></div>
+        <div><small>${allScope()?'LEARNED　/　所有已学词':'ALL GROUPS　/　全部分组'}</small>
+          <h2>${allScope()?'挑战已学词 ·':'今天挑战'} <strong>${count}</strong> 个词</h2>
+          <p>${allScope()?'我的词库里曾达到 2 星的词，包含后来降星的词。':`新词 ${count-reviews}　＋　到期复习 ${reviews}　·　含已达标的词`}</p></div>
         <div class="ex-route"><button class="ex-primary" data-mode="mixed">混合闯关　→</button>
           <p>${route}</p>${best('mixed') ? `<b>${best('mixed')}</b>` : ''}</div>
       </div>
@@ -134,8 +156,8 @@ const DailyExam = (() => {
           <span class="ex-details"><strong>${names[mode]}<span>${mode==='boss'&&!hatched?'未解锁':'↗'}</span></strong>
           <span>${mode==='boss'?(hatched?esc(Companion.name())+' 和你并肩作战。'+intro.boss[1]:lockedText):intro[mode][1]}</span>${best(mode) ? `<b>${best(mode)}</b>` : ''}</span>
         </button>`).join('')}</div>
-      ${hatched?'':'<p class="ex-note">混合闯关仍会考完今天所有单词。 <button data-act="buddy">查看孵化进度 ›</button></p>'}
-      <p class="ex-note">每天每词只按大考首次作答计星，答对加 1 星，答错减 1 星。订正和重玩不重复计星。中途离开自动保存。</p>`;
+      ${hatched?'':'<p class="ex-note">混合闯关仍会考完整份词表。 <button data-act="buddy">查看孵化进度 ›</button></p>'}
+      <p class="ex-note">两份词表进度独立，每个词每天只按首次挑战计星，答对加 1 星，答错减 1 星。订正和重玩不重复计星。中途离开自动保存。</p>`;
   }
 
   async function prepare(run, resume = false) {
@@ -146,17 +168,20 @@ const DailyExam = (() => {
       if (run.board?.mode==='boss') run.board=null;
     }
     const token = ++generation;
-    root.innerHTML = '<div class="ex-panel ex-center" role="status">正在准备今日词表…</div>';
+    root.innerHTML = '<div class="ex-panel ex-center" role="status">正在准备挑战词表…</div>';
     const pool = new Map(personalWords().map(word => [word.id, word]));
     const ready = new Map();
-    for (const item of run.items) {
-      const word = pool.get(item.id);
-      const clean = await meaningQuizWord(word).catch(() => null);
+    for (let from=0;from<run.items.length;from+=32) {
+      const group=run.items.slice(from,from+32);
+      const cleanWords=await Promise.all(group.map(item=>meaningQuizWord(pool.get(item.id)).catch(()=>null)));
       if (token !== generation) return;
-      ready.set(item.id, clean || word);
-      if (!resume) {
-        if (!clean && /[a-z]/i.test(word.word)) item.mode = 'repair';
-        if (item.mode === 'repair' && !/[a-z]/i.test(word.word)) item.mode = unlocked()?'boss':'match';
+      for (const [offset,item] of group.entries()) {
+        const word=pool.get(item.id), clean=cleanWords[offset];
+        ready.set(item.id, clean || word);
+        if (!resume) {
+          if (!clean && /[a-z]/i.test(word.word)) item.mode = 'repair';
+          if (item.mode === 'repair' && !/[a-z]/i.test(word.word)) item.mode = unlocked()?'boss':'match';
+        }
       }
     }
     words = ready;
@@ -278,7 +303,7 @@ const DailyExam = (() => {
         ${[['用时',clock(run.ms)],['最高连击',run.peak],['记忆星级',signed(run.delta)],['已订正',missed.length]].map(([label,value]) =>
           `<div><small>${label}</small><strong>${value}</strong></div>`).join('')}
       </div>
-      <div class="ex-actions"><button data-act="back">返回大考</button>
+      <div class="ex-actions"><button data-act="back">返回超级挑战</button>
         ${run.practice && day.previous ? '<button data-act="original">查看原成绩</button>' : ''}
         <button class="ex-primary" data-act="${missed.length ? 'retry' : 'learn'}">${missed.length ? '重练错词 · ' + missed.length : '回到今日学习'} →</button></div>
       ${rows ? `<h3>错词回顾 <small>按答错次数排序</small></h3>${rows}` : '<p>全部一次答对！</p>'}
@@ -286,6 +311,52 @@ const DailyExam = (() => {
     window.scrollTo(0,0);
   }
 
+
+  function strike(panel,burst) {
+    const arena=panel.querySelector('.ex-battle');
+    const pet=arena.querySelector('img'),enemy=arena.querySelector('.ex-enemy');
+    const health=arena.querySelector('.ex-track i');
+    const left=day.run.items.filter(x=>x.mode==='boss' && !x.done).length;
+    const count=day.run.items.filter(x=>x.mode==='boss').length;
+    const flash=document.createElement('span');
+    flash.className='ex-impact';
+    flash.textContent=burst?'连击！ −1':'−1';
+    enemy.append(flash);
+    const update=()=>{
+      health.style.width=100*left/count+'%';
+      arena.querySelector('strong').textContent=enemies[day.run.enemy]+'　'+left+' / '+count+' HP';
+      enemy.classList.remove('ex-shield');
+      arena.classList.add('ex-impacting');
+    };
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){update();return;}
+    const a=pet.getBoundingClientRect(),b=enemy.getBoundingClientRect();
+    const distance=b.left-a.right+a.width*.4;
+    const wind=burst?175:95,travel=burst?175:145;
+    const duration=burst?780:490;
+    const hit=wind+travel;
+    const step=burst?distance:Math.min(37,distance*.3);
+    pet.animate([
+      {transform:'rotate(-8deg)'},
+      {transform:'translate(-9px,5px) rotate(-22deg) scale(1.08,.9)',offset:wind/duration},
+      {transform:`translate(${step*.55}px,-18px) rotate(12deg)`,offset:(wind+travel*.55)/duration},
+      {transform:`translate(${step}px,-2px) rotate(24deg) scale(1.12)`,offset:hit/duration},
+      {transform:'rotate(-8deg)'}
+    ],{duration,easing:'linear'});
+    const bolt=document.createElement('i');
+    bolt.className='ex-bolt';
+    bolt.setAttribute('aria-hidden','true');
+    bolt.style.left=pet.offsetLeft+pet.offsetWidth*.8+'px';
+    arena.append(bolt);
+    bolt.animate([{transform:'translate(0,-50%) scale(.4)',opacity:0},
+      {opacity:1,offset:.16},
+      {transform:`translate(${distance}px,-50%) scale(${burst?1.8:1})`,opacity:1}],
+      {delay:wind,duration:travel});
+    enemy.animate([{transform:'scale(.88)',filter:'brightness(2)'},{transform:'translateX(14px) rotate(15deg)'},{transform:'none'}],
+      {delay:hit,duration:duration-hit,easing:'ease-out'});
+    flash.animate([{opacity:1,transform:'translateY(0)'},{opacity:1,offset:.65},{opacity:0,transform:'translateY(-32px)'}],
+      {delay:hit,duration:duration-hit});
+    setTimeout(()=>{if(arena.isConnected)update();},hit);
+  }
 
   function submit(index, right, controls = [], reveal = false) {
     const run = day.run, board = run.board;
@@ -335,6 +406,7 @@ const DailyExam = (() => {
     document.dispatchEvent(new CustomEvent('quiz-graded', {detail:{correct:right, exam:true}}));
     const panel = root.querySelector('.ex-panel');
     panel.classList.add(right ? burst ? 'ex-burst' : 'ex-hit' : 'ex-miss');
+    if(right && board.mode==='boss')strike(panel,burst);
     controls.forEach(control => control.classList.add('ex-answered'));
     $('#exFeedback').textContent = message;
     transition = setTimeout(() => {
@@ -361,6 +433,7 @@ const DailyExam = (() => {
   function handle(button) {
     const {act,mode,side,key:letter,choice} = button.dataset;
     if (button.disabled || checkStudyClock() || !root.contains(button)) return;
+    if (act==='today'||act==='all') return selectScope(act==='all');
     if (act==='buddy') return Companion.open();
     if (!unlocked() && (mode==='boss' || (act==='restart' && pendingMode==='boss'))) return;
     if (act === 'learn' || act === 'dictionary') return showView(act);

@@ -18,7 +18,7 @@ let registeredShortcut = null;
 let selectionMonitor = null;
 let selectionState = 'off';
 let selectionError = '';
-const captureDefaults = { screenshotEnabled: true, selectionEnabled: false, shortcut: 'CommandOrControl+Shift+X' };
+const captureDefaults = { closeScreenshotOutside: true, closeSelectionOutside: true, screenshotEnabled: true, selectionEnabled: false, shortcut: 'CommandOrControl+Shift+X' };
 let captureSettings = { ...captureDefaults };
 let requestNumber = 0;
 const pendingRequests = new Map();
@@ -108,7 +108,8 @@ ipcMain.handle('pronunciation-audio', (event, text) => {
 async function loadCaptureSettings() {
   try {
     const saved = JSON.parse(await fs.readFile(path.join(app.getPath('userData'), 'capture-settings.json'), 'utf8'));
-    captureSettings = { screenshotEnabled: typeof saved.screenshotEnabled === 'boolean' ? saved.screenshotEnabled : true, selectionEnabled: saved.selectionEnabled === true, shortcut: validShortcut(saved.shortcut) ? saved.shortcut : captureDefaults.shortcut };
+    captureSettings = { closeScreenshotOutside: saved.closeScreenshotOutside !== false,
+      closeSelectionOutside: saved.closeSelectionOutside !== false, screenshotEnabled: typeof saved.screenshotEnabled === 'boolean' ? saved.screenshotEnabled : true, selectionEnabled: saved.selectionEnabled === true, shortcut: validShortcut(saved.shortcut) ? saved.shortcut : captureDefaults.shortcut };
   } catch { captureSettings = { ...captureDefaults }; }
 }
 function shortcutAction() {
@@ -167,6 +168,10 @@ async function saveCaptureSettings(value) {
   if (!value || typeof value.screenshotEnabled !== 'boolean' || typeof value.selectionEnabled !== 'boolean' || !validShortcut(value.shortcut)) throw new Error('请选择有效的快捷键组合。');
   if (process.platform !== 'win32') throw new Error('屏幕取词和选中取词目前支持 Windows。');
   const next = { screenshotEnabled: value.screenshotEnabled, selectionEnabled: value.selectionEnabled, shortcut: value.shortcut };
+  for (const key of ['closeScreenshotOutside','closeSelectionOutside']) {
+    if (value[key] !== undefined && typeof value[key] !== 'boolean') throw new Error('请检查取词窗口设置。');
+    next[key] = value[key] ?? captureSettings[key];
+  }
   const previous = captureSettings;
   updateRegisteredShortcut(next);
   try { await fs.mkdir(app.getPath('userData'), { recursive: true }); await fs.writeFile(path.join(app.getPath('userData'), 'capture-settings.json'), JSON.stringify(next), 'utf8'); }
@@ -188,6 +193,11 @@ function popupAt(bounds, initial = { text: '', status: '正在本机识别英文
   const window = new BrowserWindow({ x, y, width, height, minWidth: 350, minHeight: 400, frame: false, resizable: true, alwaysOnTop: true, skipTaskbar: true, backgroundColor, icon: appIcon, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
   lookupWindow = window;
   window._lookupInitial = initial;
+  // Single-word OCR and failed OCR both replace _lookupInitial. Keep the original source.
+  const closeSetting = initial.capture ? 'closeScreenshotOutside' : 'closeSelectionOutside';
+  window.on('blur', () => {
+    if (lookupWindow === window && !window.isDestroyed() && captureSettings[closeSetting]) window.close();
+  });
   window.loadFile('lookup.html');
   window.once('ready-to-show', () => {
     if (window.isDestroyed()) return;

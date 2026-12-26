@@ -6,10 +6,10 @@ const Companion=(()=>{
   const panel=el('companion'),pet=el('patBuddy'),feed=el('feedBuddy'),rest=el('restBuddy');
   const line=el('buddyLine'),dialog=el('buddyDialog'),portrait=el('buddyPortrait');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let state,learned=0,stage=-1,sleeping=false,frame,timer;
-  let pats=0,snacks=0,streak=0,today='',justHatched=false;
+  let state,progress,stage=-1,sleeping=false,frame,timer;
+  let pats=0,snacks=0,streak=0,justHatched=false;
   const ready=()=>!!state?.hatched;
-  const name=()=>ready()?core.name(state.seed,state.rolls):'怪兽蛋';
+  const name=()=>ready()?core.name(state.nameSeed||state.seed,state.rolls):'怪兽蛋';
   function message(text) {
     line.textContent=text;
     el('buddyReply').textContent=text;
@@ -19,7 +19,7 @@ const Companion=(()=>{
   }
   function idle() {
     mood(sleeping?'sleep':'idle');
-    message(sleeping?'嘘，轻一点…':justHatched?'我破壳啦！点名字认识我':ready()?'摸摸头，或点名字看档案':'使用 3 天或学会 150 词孵化');
+    message(sleeping?'嘘，轻一点…':justHatched?'我破壳啦！点名字认识我':ready()?'摸摸头，或点名字看档案':'升到 1 级孵化 · 50 经验');
     if (dialog.open && !sleeping) el('buddyReply').textContent=encourage();
   }
   function encourage() {
@@ -47,14 +47,19 @@ const Companion=(()=>{
     el('buddyInfo').setAttribute('aria-label',name()+'，'+el('buddyInfo').title);
     el('buddyGrowth').hidden=hatched;
     el('buddyRename').hidden=!hatched;
-    el('buddyDays').textContent=state.days.length+' / 3 天';
-    el('buddyWords').textContent=learned+' / 150 词';
-    el('daysBar').value=state.days.length;
-    el('wordsBar').value=learned;
-    el('renameNote').textContent='名字可以重摇 3 次，剩余 '+(3-state.rolls)+' 次。重摇会直接替换当前名字。';
-    el('rollName').disabled=state.rolls>=3;
-    el('rollName').textContent=state.rolls>=3?'重摇次数已用完':'重摇名字 · 还剩 '+(3-state.rolls)+' 次';
-    el('buddyGo').textContent=hatched?'一起去大考 →':'去学习 →';
+    const {xp,level,next,percent}=progress;
+    el('xpLevel').textContent='Lv.'+level;
+    el('xpLabel').textContent=xp+(next?' / '+next:' · 满级')+' XP';
+    el('xpFill').style.width=percent+'%';
+    el('buddyWords').textContent=xp+' / 50 经验';
+    el('wordsBar').value=xp;
+    const left=core.namesLeft(state,level);
+    el('renameNote').textContent='1～3 级各获得 1 次重摇名字的机会。'+
+      (state.nameSeed?'已重摇过伙伴外观。':'3 级可重摇一次外观，保留名字。');
+    el('rollName').disabled=!left;
+    el('rollName').textContent=left?'重摇名字 · 还剩 '+left+' 次':'暂无改名次数';
+    el('rollPet').hidden=level<3||!!state.nameSeed;
+    el('buddyGo').textContent=hatched?'超级挑战 →':'去学习 →';
     feed.textContent=hatched?'喂星星':'暖暖蛋';
     feed.disabled=sleeping;
     rest.setAttribute('aria-pressed',String(sleeping));
@@ -67,7 +72,7 @@ const Companion=(()=>{
     el('buddyPlay').textContent=sleeping?'叫醒它':hatched?'喂一颗星星':'给蛋暖一暖';
   }
   function draw(birth) {
-    stage=ready()?3:Math.max(0,state.days.length-1,Math.min(2,Math.floor(learned/50)));
+    stage=ready()?3:Math.min(2,Math.floor(progress.xp*3/50));
     const svg=BuddyArt.draw(state,stage);
     pet.innerHTML=portrait.innerHTML=svg;
     if (birth && !sleeping && !reduced.matches) {
@@ -84,7 +89,7 @@ const Companion=(()=>{
       }
     }
     const source=BuddyArt.url(svg);
-    for (const img of document.querySelectorAll('.brand-icon,.tour-head img,.award-art img')) img.src=source;
+    for (const img of document.querySelectorAll('.tour-head img,.award-art img')) img.src=source;
     panel.dataset.stage=dialog.dataset.stage=ready()?'hatched':'egg';
     refreshControls();
   }
@@ -94,13 +99,12 @@ const Companion=(()=>{
   }
   function grow(initial=false) {
     const previous=state;
-    today=Study.dateKey(Date.now());
-    const next=core.advance(state,today,activity,learned);
+    const next=core.advance(state,progress.level);
     if (next!==state || initial && !storage.get(core.key,null)) save(next);
     state=next;
     const birth=!previous.hatched && ready();
     if (birth) justHatched=true;
-    if (initial || birth || !ready() && stage!==Math.max(state.days.length-1,Math.min(2,Math.floor(learned/50)))) draw(birth);
+    if (initial || birth || !ready() && stage!==Math.min(2,Math.floor(progress.xp*3/50))) draw(birth);
     else refreshControls();
     if (birth) {
       react('hatch','破壳啦！我是'+name()+'！',5100);
@@ -158,15 +162,25 @@ const Companion=(()=>{
   function init() {
     const saved=storage.get(core.key,null);
     state=core.valid(saved)?saved:core.fresh();
-    learned=new Set(storage.get('sm_learned_v1',[])).size;
+    progress=core.progress(new Set(storage.get('sm_learned_v1',[])).size,storage.get('sm_xp_v1',{}));
     sleeping=storage.get('sm_xinggu_sleep',false)===true;
     idle();
     grow(true);
     el('buddyInfo').onclick=open;
+    el('xpPanel').onclick=()=>{showView('circle');StudyCircle.levels();};
+    el('rollPet').onclick=()=>{
+      if(progress.level<3 || state.nameSeed || !confirm('重摇会永久替换当前伙伴的外观。名字和经验不变，机会只有一次。确定重摇吗？'))return;
+      const next=core.rerollPet(state,progress.level);
+      if(next===state || !save(next))return;
+      state=next;
+      draw(false);
+      document.dispatchEvent(new CustomEvent('companion-renamed'));
+      message('新造型！我还是'+name()+'。');
+    };
     el('closeBuddy').onclick=()=>dialog.close();
     el('buddyGo').onclick=()=>{dialog.close();showView(ready()?'exam':'learn');};
     el('rollName').onclick=()=>{
-      const next=core.reroll(state);
+      const next=core.reroll(state,progress.level);
       if (next===state || !save(next)) return;
       state=next;
       refreshControls();
@@ -179,16 +193,13 @@ const Companion=(()=>{
     rest.onclick=()=>setRest(!sleeping);
     follow(panel,pet);follow(dialog,portrait);
     reduced.addEventListener('change',center);
-    document.addEventListener('learned-count',e=>{
-      learned=e.detail;
-      if (!ready()) grow();
-      if (panel.dataset.mood!=='hatch' && learned%10===0) react('cheer','累计学会 '+learned+' 词啦！');
+    document.addEventListener('experience-changed',e=>{
+      const prior=progress;
+      progress=e.detail;
+      grow();
+      if (panel.dataset.mood!=='hatch' && prior.words!==progress.words && progress.words%10===0)
+        react('cheer','累计学会 '+progress.words+' 词啦！');
     });
-    const checkDay=()=>{if (!ready() && Study.dateKey(Date.now())!==today) grow();};
-    window.addEventListener('focus',checkDay);
-    document.addEventListener('visibilitychange',()=>{if (!document.hidden) checkDay();});
-    document.addEventListener('pointerdown',checkDay,true);
-    document.addEventListener('keydown',checkDay,true);
     document.addEventListener('quiz-graded',e=>{
       const {correct,exam}=e.detail;
       streak=correct?streak+1:0;
