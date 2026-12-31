@@ -11,6 +11,8 @@ const localStorage = { getItem: key => saved.get(key) ?? null, setItem: (key, va
 const window = { desktop: { exactLargeDictionary: query => request('exact', { query }), searchLargeDictionary: payload => request('search', payload) } };
 const context = vm.createContext({ localStorage, window, console, Date, Intl, Set, Math });
 vm.runInContext(fs.readFileSync('sat-words.js', 'utf8'), context);
+vm.runInContext(fs.readFileSync('sat-relations.js', 'utf8'), context);
+vm.runInContext(fs.readFileSync('study.js', 'utf8'), context);
 vm.runInContext(fs.readFileSync('app.js', 'utf8').replace(/\ninit\(\);\s*$/, ''), context);
 context.renderCounts = () => {}; context.renderLibrary = () => {};
 (async () => {

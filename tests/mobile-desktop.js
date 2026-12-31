@@ -39,6 +39,13 @@ app.whenReady().then(async () => {
   await waitFor("typeof dayPlan !== 'undefined' && !!dayPlan");
   await web.insertCSS('*,*::before,*::after { animation:none!important; transition:none!important;scroll-behavior:auto!important }');
   await shot('home');
+  await click('[data-view=transitions]');
+  assert(await evaluate("$('#transitionsView').classList.contains('active') && $('[data-view=transitions]').textContent.includes('连接词')"));
+  await shot('transitions');
+  await click('[data-transition-tab=Setup]');
+  await click('#transitionStart');
+  assert.equal(await evaluate("$('#transitionOptions').children.length"),7);
+  await shot('transitions-quiz');
   await click('[data-view=dictionary]');
   for (const word of ['lucid','mitigate','ephemeral']) {
     await evaluate(`$('#dictionaryQuery').value='${word}';$('#dictionarySearchForm').requestSubmit()`);
@@ -47,6 +54,9 @@ app.whenReady().then(async () => {
     await click('#dictionarySave');
   }
   await shot('dictionary');
+  await click('#dictionaryDetail [data-related-word=permanent]');
+  await waitFor("$('#dictionaryDetail h3')?.textContent.toLowerCase()==='permanent'");
+  assert(await evaluate("!!$('#dictionaryDetail [data-related-word=ephemeral]')"));
   await click('[data-view=learn]');
   await shot('learn');
   await click('#revealButton');

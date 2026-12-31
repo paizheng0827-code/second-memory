@@ -37,7 +37,7 @@ const wordSenses = (word) => Array.isArray(word.senses) && word.senses.length ? 
 const senseMeanings = (word) => wordSenses(word).map(sense => word.senses?.length ? `${sense.partOfSpeech}：${sense.meaning}` : sense.meaning).join('\n');
 const hasWordMeaning = (word) => wordSenses(word).some(sense => Boolean(providedText(sense.meaning)));
 const senseParts = (word) => [...new Set(wordSenses(word).map(sense => sense.partOfSpeech).filter(Boolean))].join(' / ');
-const tagHtml = (items) => (items?.length ? items.map((item) => `<span class="tag">${escapeHtml(item)}</span>`).join('') : '<span class="tag">—</span>');
+const tagHtml = items => items?.length ? items.map(item => `<button type="button" class="tag related-word" data-related-word="${escapeHtml(item)}" title="查看 ${escapeHtml(item)} 的词条">${escapeHtml(item)}</button>`).join('') : '<span class="relation-empty">资料暂无</span>';
 const escapeHtml = (value = '') => String(value).replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[char]);
 const dateLabel = () => new Intl.DateTimeFormat('en-US', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date()).toUpperCase();
 
@@ -54,8 +54,9 @@ function renderCurrentWord() {
   $('#editMemoryHook').dataset.editHook = word.id;
   $('#wordMeaning').textContent = hasWordMeaning(word) ? senseMeanings(word) : '暂无中文释义';
   $('#wordRoot').textContent = word.root || '待补充';
-  $('#wordSynonyms').innerHTML = tagHtml(word.synonyms);
-  $('#wordAntonyms').innerHTML = tagHtml(word.antonyms);
+  const relations = Study.relationLists(word);
+  $('#wordSynonyms').innerHTML = tagHtml(relations.synonyms);
+  $('#wordAntonyms').innerHTML = tagHtml(relations.antonyms);
   $('#wordForms').textContent = word.forms || '待补充';
   $('#wordPhrases').textContent = word.phrases || '待补充';
   $('#wordEnglish').textContent = word.englishDefinition || ''; $('#wordEnglishSection').hidden = !word.englishDefinition;
@@ -63,6 +64,7 @@ function renderCurrentWord() {
   $('#saveWord').classList.toggle('saved', savedIds.has(word.id));
   $('#saveWord').innerHTML = `<span>${savedIds.has(word.id) ? '♥' : '♧'}</span> ${savedIds.has(word.id) ? '已保存' : '保存这个词'}`;
   $('#wordCard').classList.remove('revealed');
+  $('#wordDetails').inert = true;
   $('#revealButton').querySelector('span').textContent = (globalThis.desktop?.mobile ? '轻点展开' : '按住空格');
   renderWordDifficulty(word);
 }
@@ -83,8 +85,9 @@ function renderWordDifficulty(word) {
     if (row?.translation && !hasWordMeaning(word)) $('#wordMeaning').textContent = row.translation;
     $('#memoryHook').textContent = memoryHookFor(word, row) || hookPrompt;
     if (!word.root && row?.roots?.length) $('#wordRoot').textContent = rootsText(row.roots);
-    if (!word.synonyms?.length && row?.wordnetSenses?.length) $('#wordSynonyms').innerHTML = tagHtml(wordnetWords(row.wordnetSenses, 'synonyms').slice(0, 12));
-    if (!word.antonyms?.length && row?.wordnetSenses?.length) $('#wordAntonyms').innerHTML = tagHtml(wordnetWords(row.wordnetSenses, 'antonyms').slice(0, 12));
+    const relations = Study.relationLists(word, row);
+    $('#wordSynonyms').innerHTML = tagHtml(relations.synonyms);
+    $('#wordAntonyms').innerHTML = tagHtml(relations.antonyms);
     if (!word.phrases && row?.satExtra?.phrases) $('#wordPhrases').textContent = row.satExtra.phrases;
     if (!word.example && (row?.satExtra?.example || row?.wordnetSenses?.some(sense => sense.examples?.length))) {
       const sentence = row?.satExtra?.example || row.wordnetSenses.find(sense => sense.examples?.length).examples[0];
@@ -402,6 +405,7 @@ function showView(view) {
   const labels = { learn: ['DAILY DOSE / ' + dateLabel(), '今日学习<span> · 记忆回环</span>'], plan: ['STUDY PLAN / ' + dateLabel(), '我的<span>学习计划</span>'], dictionary: ['WORD UNIVERSE / 词典', '在词海里，<span>发现新世界。</span>'], library: ['YOUR WORD GARDEN', '每一枚词，都是<span>你的。</span>'], add: ['MAKE IT YOURS', '收下新的<span>记忆。</span>'], chat: ['DREAM GUIDE / ASK ANYTHING', '在梦里，<span>找到答案。</span>'], settings: ['SETTINGS / 风格', '把这里，变成<span>你的模样。</span>'] };
   labels.exam = ['SUPER CHALLENGE / ' + dateLabel(), '超级<span>挑战</span>'];
   labels.circle = ['STUDY CIRCLE / ' + dateLabel(), '我的<span>学习圈</span>'];
+  labels.transitions = ['SAT READING & WRITING', 'SAT <span>连接词</span>'];
   if (view==='circle' && typeof StudyCircle!=='undefined') StudyCircle.visit();
   $('#pageKicker').textContent = labels[view][0]; $('#pageTitle').innerHTML = labels[view][1];
   if (view === 'dictionary' && !dictionaryLoaded) runDictionarySearch();
@@ -593,9 +597,10 @@ function saveDictionaryEntry(row, overrideMeaning = '') {
   let existing = customWords.find(word => word.word.toLowerCase() === key) || allWords().find(word => word.word.toLowerCase() === key);
   if (!existing) {
     const meaning = (row.translation || overrideMeaning || '').trim();
-    const sat = row.satExtra || {}, senses = row.wordnetSenses || [];
+    const sat = row.satExtra || {};
+    const relations = Study.relationLists({ word: row.word }, row);
     const entry = { id: `dict:${row.id}`, word: row.word, partOfSpeech: dictionaryPartOfSpeech(row), phonetic: row.phonetic ? `/${row.phonetic}/` : '', meaning,
-      root: providedText(sat.root) || rootsText(row.roots), hook: sat.hook || '', synonyms: sat.synonyms?.length ? sat.synonyms : wordnetWords(senses, 'synonyms'), antonyms: sat.antonyms?.length ? sat.antonyms : wordnetWords(senses, 'antonyms'),
+      root: providedText(sat.root) || rootsText(row.roots), hook: sat.hook || '', synonyms: relations.synonyms, antonyms: relations.antonyms,
       forms: providedText(formatDictionaryForms(row.exchange)) || sat.forms || '', phrases: sat.phrases || '', example: sat.example || '', translation: sat.translation || '', englishDefinition: row.definition || '', rarity: row.rarity, sat: Boolean(row.sat) };
     const updated = [entry, ...customWords]; storage.set('sm_custom_words', updated); customWords = updated; existing = entry;
   }
@@ -660,6 +665,7 @@ function mergePersonalDictionaryRow(personal, base) {
 function updateDictionarySaveButton() {
   const button = $('#dictionarySave');
   if (!button || !selectedDictionaryRow) return;
+  if (selectedDictionaryRow.relatedOnly) { button.hidden = true; return; }
   const entry = personalWords().find(word => selectedDictionaryRow.personalId
     ? word.id === selectedDictionaryRow.personalId : Study.key(word.word) === Study.key(selectedDictionaryRow.word));
   const block = $('#dictionaryHook');
@@ -675,21 +681,62 @@ function renderDictionaryDetail(row) {
   const personal = row.personalEntry;
   const extra = seedWords.find(item => item.word.toLowerCase() === row.word.toLowerCase()) || row.satExtra || satWords.find(item => item.word.toLowerCase() === row.word.toLowerCase());
   const section = (label, value) => `<div class="dictionary-detail-block"><label>${escapeHtml(label)}</label><p>${escapeHtml(value || '原始资料未提供')}</p></div>`;
-  const combine = values => [...new Set(values.filter(Boolean))].join(' · ');
-  const syn = combine([...(personal?.synonyms || []), ...(extra?.synonyms || []), ...wordnetWords(row.wordnetSenses, 'synonyms')]);
-  const ant = combine([...(personal?.antonyms || []), ...(extra?.antonyms || []), ...wordnetWords(row.wordnetSenses, 'antonyms')]);
+  const relations = Study.relationLists({ ...extra, ...personal, word: row.word, synonyms: [...(extra?.synonyms || []), ...(personal?.synonyms || [])], antonyms: [...(extra?.antonyms || []), ...(personal?.antonyms || [])] }, row);
+  const relationSection = (label, type) => `<div class="dictionary-detail-block"><label>${label}（${relations[type].length}）</label><p class="tag-list ${type === 'antonyms' ? 'warm' : ''}">${tagHtml(relations[type])}</p></div>`;
   let example = [personal, extra].filter(item => item?.example).map(item => `${item.example}${item.translation ? '\n' + item.translation : ''}`).filter((item, index, values) => values.indexOf(item) === index).join('\n');
   if (!example && row.wordnetSenses?.some(sense => sense.examples?.length)) example = 'WordNet 义项例句（可能使用同义词）：\n' + [...new Set(row.wordnetSenses.flatMap(sense => sense.examples || []))].slice(0, 3).join('\n');
   const root = [...new Set([providedText(personal?.root), providedText(extra?.root), rootsText(row.roots)].filter(Boolean))].join('\n');
   const phrases = [...new Set([providedText(personal?.phrases), providedText(extra?.phrases)].filter(Boolean))].join('\n');
   const forms = providedText(personal?.forms) || providedText(formatDictionaryForms(row.exchange)) || providedText(extra?.forms);
-  const wordnet = Array.isArray(row.wordnetSenses) && row.wordnetSenses.length ? `<details class="dictionary-wordnet"><summary>WordNet 按义项查看（${row.wordnetSenses.length}）</summary><p>同义词和反义词仅在对应义项下适用；例句可能使用该义项的同义词。</p>${row.wordnetSenses.map((sense, index) => `<div class="dictionary-sense"><strong>${index + 1}. ${escapeHtml(sense.pos || '')}</strong><p>${escapeHtml(sense.gloss || '')}</p>${sense.synonyms?.length ? `<p>同义：${escapeHtml(sense.synonyms.join(' · '))}</p>` : ''}${sense.antonyms?.length ? `<p>反义：${escapeHtml(sense.antonyms.join(' · '))}</p>` : ''}${sense.examples?.length ? `<p>例句：${escapeHtml(sense.examples.join(' / '))}</p>` : ''}</div>`).join('')}</details>` : '';
+  const wordnet = Array.isArray(row.wordnetSenses) && row.wordnetSenses.length ? `<details class="dictionary-wordnet"><summary>WordNet 按义项查看（${row.wordnetSenses.length}）</summary><p>同义词和反义词仅在对应义项下适用；例句可能使用该义项的同义词。</p>${row.wordnetSenses.map((sense, index) => `<div class="dictionary-sense"><strong>${index + 1}. ${escapeHtml(sense.pos || '')}</strong><p>${escapeHtml(sense.gloss || '')}</p>${sense.synonyms?.length ? `<p>同义</p><p class="tag-list">${tagHtml(sense.synonyms)}</p>` : ''}${sense.antonyms?.length ? `<p>反义</p><p class="tag-list warm">${tagHtml(sense.antonyms)}</p>` : ''}${sense.examples?.length ? `<p>例句：${escapeHtml(sense.examples.join(' / '))}</p>` : ''}</div>`).join('')}</details>` : '';
 
   $('#dictionaryDetail').innerHTML = `<div class="dictionary-detail-head"><div><p class="eyebrow">WORD DETAILS ✦</p><div class="spoken-line"><h3>${escapeHtml(row.word)}</h3>${Pronunciation.button(row.word)}</div><p>${escapeHtml(row.phonetic ? '/' + row.phonetic + '/' : '音标未提供')} · ${escapeHtml(dictionaryPartOfSpeech(row))}</p></div><div class="dictionary-result-tags">${difficultyTags(row, row.word).map(tag => `<i>${escapeHtml(tag)}</i>`).join('')}</div></div>
     <button type="button" class="primary-button dictionary-save" id="dictionarySave">＋ 加入我的词库</button>
-    ${section('中文释义', row.translation)}${row.referenceTranslation && row.referenceTranslation !== row.translation ? section('参考词典中文释义', row.referenceTranslation) : ''}${row.satExtra?.meaning && row.satExtra.meaning !== row.translation && row.satExtra.meaning !== row.referenceTranslation ? section('SAT 学习词义', row.satExtra.meaning) : ''}${section('英文释义', row.definition)}${row.referenceDefinition && row.referenceDefinition !== row.definition ? section('参考词典英文释义', row.referenceDefinition) : ''}${row.referencePhonetic && row.referencePhonetic !== row.phonetic ? section('参考词典音标', '/' + row.referencePhonetic + '/') : ''}${section('词形与时态', forms)}${personal?.forms && row.exchange && personal.forms !== formatDictionaryForms(row.exchange) ? section('参考词典词形', formatDictionaryForms(row.exchange)) : ''}${section('词根与前后缀（含例词关联）', root)}<div id="dictionaryHook" class="dictionary-detail-block" data-original="${escapeHtml(providedText(extra?.hook))}"></div>${section('同义词（按不同义项汇总）', syn)}${section('反义词（按不同义项汇总）', ant)}${section('短语', phrases)}${section('例句', example)}${wordnet}${row.detail ? section('词典扩展信息', row.detail) : ''}${row.audio ? section('音频来源', row.audio) : ''}
+    ${section('中文释义', row.translation)}${row.referenceTranslation && row.referenceTranslation !== row.translation ? section('参考词典中文释义', row.referenceTranslation) : ''}${row.satExtra?.meaning && row.satExtra.meaning !== row.translation && row.satExtra.meaning !== row.referenceTranslation ? section('SAT 学习词义', row.satExtra.meaning) : ''}${section('英文释义', row.definition)}${row.referenceDefinition && row.referenceDefinition !== row.definition ? section('参考词典英文释义', row.referenceDefinition) : ''}${row.referencePhonetic && row.referencePhonetic !== row.phonetic ? section('参考词典音标', '/' + row.referencePhonetic + '/') : ''}${section('词形与时态', forms)}${personal?.forms && row.exchange && personal.forms !== formatDictionaryForms(row.exchange) ? section('参考词典词形', formatDictionaryForms(row.exchange)) : ''}${section('词根与前后缀（含例词关联）', root)}<div id="dictionaryHook" class="dictionary-detail-block" data-original="${escapeHtml(providedText(extra?.hook))}"></div>${relationSection('同义词（按不同义项汇总）', 'synonyms')}${relationSection('反义词（按不同义项汇总）', 'antonyms')}<p class="dictionary-data-note">点击关系词查看其词条。关系汇总含 SAT 原词表、WordNet 直接及形容词间接反义关系，使用时请结合词义。</p>${section('短语', phrases)}${section('例句', example)}${wordnet}${row.detail ? section('词典扩展信息', row.detail) : ''}${row.audio ? section('音频来源', row.audio) : ''}
     <p class="dictionary-data-note">词频排名：BNC ${row.bnc || '未收录'} · FRQ ${row.frq || '未收录'}。柯林斯星级：${row.collins || '未标记'} · 牛津核心词：${row.oxford ? '有标记' : '无标记'} · 考试标签：${escapeHtml(row.tag || '未标记')}。来源：ECDICT、WordNet${row.sat ? '及 SAT 学习词表' : ''}${personal ? '及你的词条' : ''}；词根例词关联不保证完整拆分，缺失信息不作猜测。</p>`;
   updateDictionarySaveButton();
+}
+
+async function selectDictionaryRow(row, element) {
+  const sequence = ++dictionaryDetailSequence;
+  renderDictionaryDetail(row);
+  document.querySelectorAll('.dictionary-result').forEach(item => item.classList.toggle('selected', item === element));
+  if (row.personalId && window.desktop?.exactLargeDictionary) {
+    try {
+      const base = await window.desktop.exactLargeDictionary(row.word);
+      if (sequence === dictionaryDetailSequence) renderDictionaryDetail(mergePersonalDictionaryRow(row, base));
+    } catch {}
+  }
+}
+
+async function openRelatedWord(term) {
+  $('#libraryWordDialog')?.close();
+  dictionaryLevel = 'all'; dictionaryPage = 0; dictionaryLoaded = true;
+  document.querySelectorAll('[data-dictionary-level]').forEach(button => {
+    const selected = button.dataset.dictionaryLevel === 'all';
+    button.classList.toggle('active', selected); button.setAttribute('aria-pressed', String(selected));
+  });
+  $('#dictionaryQuery').value = term;
+  showView('dictionary');
+  const search = runDictionarySearch(), sequence = dictionarySequence, detailSequence = dictionaryDetailSequence;
+  await search;
+  const stillCurrent = () => sequence === dictionarySequence && detailSequence === dictionaryDetailSequence && $('#dictionaryView').classList.contains('active');
+  if (!stillCurrent()) return;
+  const index = dictionaryRows.findIndex(row => Study.key(row.word) === Study.key(term));
+  if (index >= 0) {
+    await selectDictionaryRow(dictionaryRows[index], $(`[data-dictionary-index="${index}"]`));
+  } else {
+    let row;
+    try { row = await window.desktop?.exactLargeDictionary?.(term); } catch {}
+    if (!stillCurrent()) return;
+    if (!row) {
+      const local = allWords().find(word => Study.key(word.word) === Study.key(term));
+      row = local ? { ...personalDictionaryRow(local), satExtra: local, relatedOnly: !personalWords().some(word => word.id === local.id) }
+        : { word: term, relatedOnly: true };
+    }
+    await selectDictionaryRow(row);
+  }
+  if (sequence === dictionarySequence && $('#dictionaryView').classList.contains('active')) $('#dictionaryDetail').scrollIntoView({ block: 'start' });
 }
 
 function saveLookupEntry(payload) {
@@ -802,6 +849,12 @@ function makeQuizQuestion(word, candidates, optionCount, random = Math.random) {
 
 function init() {
   if (typeof Account !== "undefined") Account.init();
+  Study.addRelations(seedWords);
+  if (typeof TransitionPractice !== 'undefined') TransitionPractice.init();
+  document.addEventListener('click', event => {
+    const button = event.target.closest('[data-related-word]');
+    if (button) openRelatedWord(button.dataset.relatedWord);
+  });
   initHookEditor();
   if (typeof Companion !== 'undefined') Companion.init();
   applyTheme(storage.get('sm_theme', 'dream'));
@@ -841,7 +894,7 @@ function init() {
     });
     $('#startCapture').addEventListener('click', async () => { try { const result = await window.desktop.startCapture(); if (!result.ok) showToast(result.message); } catch { showToast('无法启动屏幕取词。'); } });
   } else { $('#captureShortcutStatus').textContent = '请在 Windows 桌面应用中使用取词功能。'; $('#startCapture').disabled = true; $('#saveCaptureSettings').disabled = true; }
-  $('#revealButton').addEventListener('click', () => { const card = $('#wordCard'); card.classList.toggle('revealed'); $('#revealButton').querySelector('span').textContent = card.classList.contains('revealed') ? '收起词条' : (globalThis.desktop?.mobile ? '轻点展开' : '按住空格'); });
+  $('#revealButton').addEventListener('click', () => { const card = $('#wordCard'); const revealed = card.classList.toggle('revealed'); $('#wordDetails').inert = !revealed; $('#revealButton').querySelector('span').textContent = revealed ? '收起词条' : (globalThis.desktop?.mobile ? '轻点展开' : '按住空格'); });
   $('#saveWord').addEventListener('click', () => toggleSave());
 
   $('#againButton').addEventListener('click', () => answerWord('again')); $('#goodButton').addEventListener('click', () => answerWord('good')); $('#easyButton').addEventListener('click', () => answerWord('easy'));
@@ -856,11 +909,7 @@ function init() {
   $('#dictionaryResults').addEventListener('click', async event => {
     const button = event.target.closest('[data-dictionary-index]'); if (!button) return;
     const row = dictionaryRows[Number(button.dataset.dictionaryIndex)]; if (!row) return;
-    const sequence = ++dictionaryDetailSequence; renderDictionaryDetail(row);
-    document.querySelectorAll('.dictionary-result').forEach(item => item.classList.toggle('selected', item === button));
-    if (row.personalId && window.desktop?.exactLargeDictionary) {
-      try { const base = await window.desktop.exactLargeDictionary(row.word); if (sequence === dictionaryDetailSequence) renderDictionaryDetail(mergePersonalDictionaryRow(row, base)); } catch {}
-    }
+    await selectDictionaryRow(row, button);
   });
   $('#dictionarySuggestions').addEventListener('click', event => { const button = event.target.closest('[data-dictionary-suggestion]'); if (!button) return; $('#dictionaryQuery').value = button.dataset.dictionarySuggestion; dictionaryPage = 0; runDictionarySearch(); });
   $('#dictionaryDetail').addEventListener('click', event => {
@@ -963,7 +1012,7 @@ function init() {
   document.addEventListener('keydown', event => {
     if (event.code !== 'Space' || !$('#learnView').classList.contains('active') || !currentWord()) return;
     if (event.target.closest('button, input, textarea, select, dialog') || $('#wordCard').getBoundingClientRect().bottom < 0) return;
-    event.preventDefault(); $('#wordCard').classList.add('revealed'); $('#revealButton').querySelector('span').textContent = '收起词条';
+    event.preventDefault(); $('#wordCard').classList.add('revealed'); $('#wordDetails').inert = false; $('#revealButton').querySelector('span').textContent = '收起词条';
   });
   setInterval(checkReminder, 30000); checkReminder();
 }

@@ -4,10 +4,10 @@ html,body,.app-shell { min-height:100%; width:100%; }
 .app-shell { display:block; }
 .app-shell > .sidebar { display:block; position:fixed; inset:auto 0 0; width:100%; height:auto; min-height:0; z-index:12; padding:7px max(4px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left)); border-radius:18px 18px 0 0; }
 .sidebar .brand,.sidebar .streak-box,.sidebar .reminder-mini,.sidebar-foot,#reviewBadge,.meaning-orbit,.orbit,.shortcut-hint,.capture-settings {display:none!important}
-.sidebar .nav {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;margin:0}
+.sidebar .nav {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;margin:0}
 .sidebar .nav .nav-link {display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:11px;line-height:1.2;padding:6px 0;gap:4px;border-radius:13px;min-width:0;min-height:49px;letter-spacing:0}
 .sidebar .nav-link span {font-size:18px;margin:0}
-.app-shell .content {padding:21px 15px calc(108px + env(safe-area-inset-bottom));width:100%;max-width:810px;min-width:0;margin:auto}
+.app-shell .content {padding:21px 15px calc(128px + env(safe-area-inset-bottom));width:100%;max-width:810px;min-width:0;margin:auto}
 .content .topbar {margin-bottom:15px;gap:7px;align-items:center}
 .topbar h1, .content #pageTitle {font-size:clamp(20px,5.6vw,32px);line-height:1.3;letter-spacing:-.5px;overflow-wrap:anywhere}
 .topbar .eyebrow {font-size:9px;letter-spacing:.6px}

@@ -106,10 +106,50 @@ const Study = (() => {
   }
 
   const key = text => String(text || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const extraRelations = new Map();
+  function addRelations(words) {
+    for (const word of words) {
+      for (const type of ['synonyms', 'antonyms']) {
+        for (const relative of word[type] || []) {
+          const from = key(word.word), to = key(relative);
+          if (!from || !to || from === to) continue;
+          for (const [source, target] of [[from, to], [to, from]]) {
+            if (!extraRelations.has(source)) extraRelations.set(source, { synonyms: [], antonyms: [] });
+            extraRelations.get(source)[type].push(target);
+          }
+        }
+      }
+    }
+  }
+  function indexedRelations(term) {
+    const normalized = key(term), index = globalThis.SAT_RELATIONS;
+    const data = index && Object.hasOwn(index, normalized) ? index[normalized] : [[], []];
+    const extra = extraRelations.get(normalized);
+    return { synonyms: [...data[0], ...(extra?.synonyms || [])], antonyms: [...data[1], ...(extra?.antonyms || [])] };
+  }
+  function relationSources(word, row, lemma) {
+    return [word, row, row?.satExtra, ...(row?.wordnetSenses || []), indexedRelations(word?.word),
+      lemma, lemma?.satExtra, ...(lemma?.wordnetSenses || []), indexedRelations(lemma?.word)];
+  }
+  function relationLists(word, row, lemma) {
+    const exclude = new Set([key(word?.word), key(lemma?.word), '']);
+    const result = {};
+    for (const type of ['synonyms', 'antonyms']) {
+      const terms = new Map();
+      for (const source of relationSources(word, row, lemma)) {
+        for (const value of Array.isArray(source?.[type]) ? source[type] : []) {
+          const normalized = key(value);
+          if (!exclude.has(normalized) && !terms.has(normalized)) terms.set(normalized, String(value).trim());
+        }
+      }
+      result[type] = [...terms.values()];
+    }
+    return result;
+  }
   // Block every known relative, including ambiguous pairs excluded from correct answers.
   function relationKeys(word, row, lemma) {
     const keys = new Set();
-    for (const source of [word, row, row?.satExtra, ...(row?.wordnetSenses || []), lemma, ...(lemma?.wordnetSenses || [])]) {
+    for (const source of relationSources(word, row, lemma)) {
       if (!source) continue;
       if (source.word) keys.add(key(source.word));
       for (const field of ['synonyms', 'antonyms']) {
@@ -125,7 +165,7 @@ const Study = (() => {
   function relationTerms(word, row, lemma) {
     const exclude = new Set([key(word.word), key(lemma?.word)]);
     const options = new Map();
-    const sources = [word, row?.satExtra, ...(row?.wordnetSenses || []), ...(lemma?.wordnetSenses || [])];
+    const sources = relationSources(word, row, lemma);
     for (const source of sources) {
       for (const type of ['synonyms', 'antonyms']) {
         if (!Array.isArray(source?.[type])) continue;
@@ -147,6 +187,6 @@ const Study = (() => {
   function evaluate(options, choices) {
     return options.map((option, index) => option.type === (choices[index] || null));
   }
-  return { dateKey, goal, goalPosition, goalAt, nextDay, makePlan, groups, ready, nextCard, seeCard, grade, intervals, targetFor, key, relationKeys, relationTerms, toggleChoice, evaluate };
+  return { dateKey, goal, goalPosition, goalAt, nextDay, makePlan, groups, ready, nextCard, seeCard, grade, intervals, targetFor, key, addRelations, relationLists, relationKeys, relationTerms, toggleChoice, evaluate };
 })();
 if (typeof module !== 'undefined') module.exports = Study;

@@ -39,10 +39,11 @@
   };
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelector('.sidebar-foot').hidden = true;
-    document.querySelectorAll('.nav-link').forEach((btn,i) => {
+    const labels = { learn: '学习', exam: '挑战', transitions: '连接词', plan: '计划', circle: '学习圈', dictionary: '词典', library: '词库', add: '加词', chat: '问答', settings: '设置' };
+    document.querySelectorAll('.nav-link').forEach(btn => {
       btn.lastChild.nodeType === 3 && (btn.lastChild.textContent = '');
       btn.querySelectorAll('span,b').forEach(item => item.setAttribute('aria-hidden','true'));
-      const text = ['学习','计划','词典','词库','加词','问答','设置'][i];
+      const text = labels[btn.dataset.view];
       for (const node of [...btn.childNodes]) if (node.nodeType === 3) node.remove();
       btn.append(document.createTextNode(text));
     });

@@ -68,6 +68,31 @@ app.whenReady().then(async () => {
     fs.writeFileSync(path.join(root, 'tests', 'daily-' + name + '.png'), png);
   };
   await load();
+  await click('[data-view=transitions]');
+  assert(await evaluate("$('#transitionsView').classList.contains('active') && $('#transitionList').textContent.includes('nevertheless')"));
+  await evaluate("$('#transitionSearch').value='nevertheless'; $('#transitionSearch').dispatchEvent(new Event('input'))");
+  assert(await evaluate("$('#transitionList').textContent.includes('让步') && !$('#transitionList').textContent.includes('therefore')"));
+  await click('[data-transition-tab=Setup]');
+  await click('#transitionStart');
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('[data-transition-answer]')].map(button=>button.textContent)"), ['相似', '对比', '让步', '时间递进', '因果', '解释', '相比较']);
+  await evaluate(`{
+    const use=TransitionPractice.entries.find(item=>item.term===$('#transitionPrompt').textContent && (item.context||'')===$('#transitionContext').textContent);
+    [...$('#transitionOptions').children].find(button=>button.dataset.transitionAnswer!==use.category).click();
+  }`);
+  assert(await evaluate("!$('#transitionNext').hidden && $('#transitionFeedback').textContent.includes('正确答案')"));
+  await click('#transitionQuit');
+  assert(await evaluate("!$('#transitionResult').hidden && !$('#transitionRetry').hidden"));
+  const missed = await evaluate("$('#transitionMistakes strong').textContent");
+  await click('#transitionRetry');
+  assert.equal(await evaluate("$('#transitionPrompt').textContent"), missed);
+  await click('[data-view=dictionary]');
+  await evaluate("$('#dictionaryQuery').value='sparse'; $('#dictionarySearchForm').requestSubmit()");
+  await waitFor("$('.dictionary-result strong')?.textContent==='sparse'");
+  await click('.dictionary-result');
+  await click('#dictionaryDetail [data-related-word=abundant]');
+  await waitFor("$('#dictionaryDetail h3')?.textContent==='abundant'");
+  assert(await evaluate("!!$('#dictionaryDetail [data-related-word=sparse]')"));
+  await click('[data-view=learn]');
   assert(await evaluate("$('#wordCard').hidden && $('#dailyQuiz').hidden && !$('#studyNotice').hidden"));
   await click('#noticeAction');
   for (const term of ['believed', 'lucid', 'ephemeral', 'apple', 'mitigate']) {

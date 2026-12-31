@@ -282,19 +282,19 @@ function selectStudyCard(id) {
 
 function detailMarkup(word, row) {
   const extra = row?.satExtra || {};
-  const terms = type => [...new Set([...(word[type] || []), ...(extra[type] || []), ...wordnetWords(row?.wordnetSenses, type)])].join(' · ');
+  const terms = Study.relationLists(word, row);
   const example = word.example || extra.example || row?.wordnetSenses?.find(item => item.examples?.length)?.examples[0];
   const translation = word.example ? word.translation : extra.example ? extra.translation : 'WordNet 义项例句，可能使用同义词。';
   const fields = [
     ['音标 · 词性', [word.phonetic || (row?.phonetic && `/${row.phonetic}/`), senseParts(word) || (row && dictionaryPartOfSpeech(row))].filter(Boolean).join(' · ')],
     ['词根 · 前后缀', providedText(word.root) || providedText(extra.root) || rootsText(row?.roots)],
-    ['同义词', terms('synonyms')], ['反义词', terms('antonyms')],
     ['词形变化', providedText(word.forms) || providedText(formatDictionaryForms(row?.exchange)) || providedText(extra.forms)],
     ['常用短语', word.phrases || extra.phrases],
     ['例句', example && [example, translation].filter(Boolean).join('\n')],
     ['英文释义', word.englishDefinition || row?.definition]
   ];
-  return hookDetails(word, row) + fields.filter(([, value]) => providedText(value)).map(([label, value]) =>
+  const relations = `<div><strong>同义词（${terms.synonyms.length}）</strong><p class="tag-list">${tagHtml(terms.synonyms)}</p></div><div><strong>反义词（${terms.antonyms.length}）</strong><p class="tag-list warm">${tagHtml(terms.antonyms)}</p></div>`;
+  return hookDetails(word, row) + relations + fields.filter(([, value]) => providedText(value)).map(([label, value]) =>
     `<div><strong>${label}</strong><p>${escapeHtml(value)}</p></div>`).join('');
 }
 

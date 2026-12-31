@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="pk.css" />
     <link rel="stylesheet" href="personal.css" />
     <link rel="stylesheet" href="christmas.css" />
+    <link rel="stylesheet" href="transitions.css" />
     <link rel="icon" href="assets/xinggu.png" />
   </head>
   <body>
@@ -31,6 +32,7 @@
         <nav class="nav" aria-label="主导航">
           <button class="nav-link active" data-view="learn"><span>◉</span> 今日学习 <b id="reviewBadge">0</b></button>
           <button class="nav-link" data-view="exam"><span>⚑</span> 超级挑战</button>
+          <button class="nav-link" data-view="transitions"><span>⇄</span> SAT 连接词</button>
           <button class="nav-link" data-view="plan"><span>◷</span> 计划</button>
           <button class="nav-link" data-view="circle"><span>♧</span> 学习圈 <b id="circleBadge" hidden></b></button>
           <button class="nav-link" data-view="dictionary"><span>▤</span> 大词典</button>
@@ -214,7 +216,7 @@
               <div class="meaning-orbit" aria-hidden="true"><span>✦</span><i></i><i></i><i></i></div>
             </div>
             <button class="reveal-button" id="revealButton"><span>按住空格</span> 或点击，揭开单词的全部记忆 <b>↓</b></button>
-            <div class="word-details" id="wordDetails">
+            <div class="word-details" id="wordDetails" inert>
               <div class="meaning-grid">
                 <div><label>核心词意</label><p id="wordMeaning">清晰的，易懂的；神志清醒的</p></div>
                 <div><label>词根 · 前后缀</label><p id="wordRoot">luc / light（光）+ -id（具有…性质）</p></div>
@@ -280,6 +282,36 @@
         </section>
 
         <section class="view" id="examView" aria-label="超级挑战"></section>
+
+        <section class="view" id="transitionsView" aria-label="SAT 连接词">
+          <header class="transition-heading"><h2>辨认句子间的逻辑关系</h2><p id="transitionCount"></p></header>
+          <nav class="transition-tabs" aria-label="连接词学习方式">
+            <button type="button" data-transition-tab="Study" aria-pressed="true">连接词表</button>
+            <button type="button" data-transition-tab="Setup" aria-pressed="false">七选一测试</button>
+          </nav>
+          <section id="transitionStudy">
+            <div class="transition-search"><label for="transitionSearch" class="sr-only">搜索连接词或中文含义</label><input id="transitionSearch" type="search" placeholder="搜索连接词或中文含义…" autocomplete="off"></div>
+            <div class="dictionary-filters" id="transitionFilters" aria-label="连接词分类"></div>
+            <p class="transition-note">同一个连接词可能表达不同关系，表中的语境用于区分这些用法。时间递进包含先后顺序和论述推进。</p>
+            <div id="transitionList"></div>
+          </section>
+          <section id="transitionSetup" class="study-panel" hidden>
+            <h3>连接词分类测试</h3><p>每题从指定的七种逻辑关系中选择一项。遇到一词多义时，请根据句子语境判断。</p>
+            <div class="transition-setup"><label>测试题数<select id="transitionQuestionCount"><option value="10">10 题</option><option value="20" selected>20 题</option><option value="50">50 题</option><option value="all">全部用法</option></select></label><button id="transitionStart" class="primary-button" type="button">开始测试 →</button></div>
+          </section>
+          <section id="transitionPlay" class="study-panel" hidden>
+            <div class="quiz-progress"><span id="transitionProgress"></span><button type="button" id="transitionQuit">结束并查看总结</button></div>
+            <p class="quiz-prompt">这个连接词表达哪种逻辑关系？</p><h3 id="transitionPrompt" class="transition-prompt"></h3>
+            <p id="transitionContext" class="transition-context" hidden></p>
+            <div class="quiz-options transition-options" id="transitionOptions"></div>
+            <p id="transitionFeedback" class="quiz-feedback" role="status" aria-live="polite"></p>
+            <div class="quiz-actions"><button type="button" class="primary-button" id="transitionNext" hidden>下一题 →</button></div>
+          </section>
+          <section id="transitionResult" class="study-panel" hidden>
+            <h3>本轮总结</h3><p id="transitionSummary"></p><div id="transitionMistakes"></div>
+            <div class="quiz-actions"><button type="button" id="transitionRetry" class="quiz-secondary" hidden>重练错词</button><button type="button" id="transitionReset" class="primary-button">再来一轮 →</button></div>
+          </section>
+        </section>
 
         <section class="view" id="dictionaryView">
           <div class="dictionary-heading"><p class="eyebrow">THE WORD UNIVERSE / 离线大词典</p><h2>每一个词，都有自己的星球。</h2><p id="dictionaryCount">正在打开词典…</p></div>
@@ -575,6 +607,7 @@
     <script src="account.js"></script>
     <script src="tour.js"></script>
     <script src="sat-words.js"></script>
+    <script src="sat-relations.js"></script>
     <script src="study.js"></script>
     <script src="pronunciation.js"></script>
     <script src="daily-quiz.js"></script>
@@ -582,6 +615,7 @@
     <script src="exam-core.js"></script>
     <script src="exam.js"></script>
     <script src="mascot.js"></script>
+    <script src="transitions.js"></script>
     <script src="app.js"></script>
     <script src="circle-core.js"></script>
     <script src="pk-core.js"></script>
