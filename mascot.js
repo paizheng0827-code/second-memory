@@ -161,7 +161,9 @@ const Companion=(()=>{
   }
   function init() {
     const saved=storage.get(core.key,null);
-    state=core.valid(saved)?saved:core.fresh();
+    const original=core.normalize(saved);
+    state=original||core.fresh();
+    if (original && original!==saved) save(original);
     progress=core.progress(new Set(storage.get('sm_learned_v1',[])).size,storage.get('sm_xp_v1',{}));
     sleeping=storage.get('sm_xinggu_sleep',false)===true;
     idle();

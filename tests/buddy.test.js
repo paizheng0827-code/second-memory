@@ -22,6 +22,16 @@ assert.notEqual(changed.seed,born.seed);
 assert.equal(changed.nameSeed,born.seed);
 assert.equal(core.rerollPet(changed,3),changed);
 assert(core.valid(changed));
+const originalState=core.reroll(changed,3);
+for (const form of ['horse','snake','fish']) {
+  const draft={...originalState,form,look:'cloud'};
+  assert.deepEqual(core.normalize(draft),originalState);
+  assert.deepEqual(snapshot.check({[core.key]:draft})[core.key],draft);
+  assert.equal(art.draw(core.normalize(draft)),art.draw(originalState));
+  assert.equal(core.name(draft.nameSeed,draft.rolls),core.name(originalState.nameSeed,originalState.rolls));
+}
+assert.equal(core.normalize({...originalState,form:'invalid'}),null);
+assert.equal(core.normalize(originalState),originalState);
 assert.deepEqual(core.thresholds,[50,100,200,500,1000,2000,10000,20000,50000]);
 for (const [index,n] of core.thresholds.entries()) {
   assert.equal(core.progress(n-1).level,index);

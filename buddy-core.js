@@ -14,13 +14,22 @@ const BuddyCore = (() => {
   }
   const namesLeft=(state,level)=>state.hatched?Math.max(0,Math.min(3,level)-state.rolls):0;
   function valid(data) {
-    return data && typeof data==='object' && Object.keys(data).every(k=>['seed','days','hatched','rolls','nameSeed'].includes(k)) &&
+    return data && typeof data==='object' && Object.keys(data).every(k=>['seed','days','hatched','rolls','nameSeed','form','look'].includes(k)) &&
+      (!Object.hasOwn(data,'form') || (data.hatched && ['horse','snake','fish'].includes(data.form))) &&
+      (!Object.hasOwn(data,'look') || (data.hatched && ['peach','cloud','honey'].includes(data.look))) &&
       (!Object.hasOwn(data,'nameSeed') || (data.hatched && typeof data.nameSeed==='string' && /^[0-9a-f]{32}$/.test(data.nameSeed))) &&
       typeof data.seed==='string' && /^[0-9a-f]{32}$/.test(data.seed) &&
       Array.isArray(data.days) && data.days.length<=3 && data.days.every(validDay) &&
       new Set(data.days).size===data.days.length && typeof data.hatched==='boolean' &&
       Number.isInteger(data.rolls) && data.rolls>=0 && data.rolls<=3 &&
       (data.hatched || (!data.rolls && data.days.length<3));
+  }
+  // Keep draft-era backups readable, then save only the original companion fields.
+  function normalize(data) {
+    if (!valid(data)) return null;
+    if (!Object.hasOwn(data,'form') && !Object.hasOwn(data,'look')) return data;
+    const {form,look,...original}=data;
+    return original;
   }
   function fresh() {
     const bytes=crypto.getRandomValues(new Uint8Array(16));
@@ -82,6 +91,6 @@ const BuddyCore = (() => {
     }
     return [...names][rolls];
   }
-  return {key,valid,fresh,thresholds,progress,namesLeft,advance,reroll,rerollPet,traits,name,stream};
+  return {key,valid,normalize,fresh,thresholds,progress,namesLeft,advance,reroll,rerollPet,traits,name,stream};
 })();
 if (typeof module!=='undefined') module.exports=BuddyCore;

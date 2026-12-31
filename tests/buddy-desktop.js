@@ -95,6 +95,13 @@ app.whenReady().then(async()=>{
   assert.equal(await js("$('.ex-battle img').src"),before);
   await shot('battle');
   await click('[data-act=pause]');
+  const original=await inspect();
+  await js("storage.set(BuddyCore.key,{...storage.get(BuddyCore.key),form:'snake',look:'cloud'})");
+  await open();
+  assert.deepEqual(await inspect(),original);
+  assert.equal(await js('Companion.name()'),renamed);
+  assert.equal(await js('Companion.portrait()'),before);
+  assert(await js("!document.querySelector('#evolveBuddy,#evolutionDialog')"));
   profile={id:'702',provider:'google',email:'example@example.net',name:'Example'};
   await open();
   assert.notEqual((await inspect()).seed,(await js("JSON.parse(localStorage.getItem(BuddyCore.key)).seed")));
