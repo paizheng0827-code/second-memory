@@ -9,17 +9,19 @@
   const tour=id('tour'),card=id('tourCard'),light=id('tourLight');
   const shields=[...tour.querySelectorAll('.tour-shield')];
   const nav=view=>'[data-view="'+view+'"]';
+  const mac = window.desktop?.platform === 'darwin';
+  const captureKey = mac ? 'Cmd' : 'Ctrl';
   const lookupSteps=[
     {view:'settings',target:'label:has(#screenshotEnabled)',title:'截图取词 · 图片也能查',
-      body:'遇到图片、扫描件或整段英文，勾选「截图取词」。每次可框选 1–1000 个词，需要 Windows 英语 OCR。已经勾选就直接下一步。'},
+      body:'遇到图片、扫描件或整段英文，勾选「截图取词」。每次可框选 1–1000 个词。'+(mac?'Mac 首次使用需授予录屏权限。':'需要 Windows 英语 OCR。')+'已经勾选就直接下一步。'},
     {view:'settings',target:'#captureShortcut',title:'记住截图快捷键',
-      body:'默认是 Ctrl+Shift+X。想换键，在这里输入新组合，例如 Alt+Shift+W。保存后把鼠标移到目标屏幕，按快捷键、拖框、松手。按 Esc 可取消。'},
+      body:`默认是 ${captureKey}+Shift+X。想换键，在这里输入新组合，例如 ${mac?'Option':'Alt'}+Shift+W。保存后把鼠标移到目标屏幕，按快捷键、拖框、松手。按 Esc 可取消。`},
     {view:'settings',target:'label:has(#selectionEnabled)',title:'选中取词 · 网页上直接查',
-      body:'想在浏览器里查词，可勾选「选中取词」。默认关闭。开启后通过 Windows 读取其他应用选中的英文，在本机查询，无需按 Ctrl+C。'},
+      body:'想在浏览器里查词，可勾选「选中取词」。默认关闭。开启后读取其他应用选中的英文，在本机查询。'+(mac?'Mac 需要辅助功能权限。':'')+'无需复制。'},
     {view:'settings',target:'#saveCaptureSettings',title:'保存后，保持应用运行',
       body:'两种弹窗默认点击外部关闭，可分别改为保留。点亮起的按钮保存设置。应用可以最小化，退出后取词会停止。'},
     {view:'settings',target:'#lookupPractice',demo:'screen',title:'试着框住 look up',
-      body:'在示例上按住鼠标，拖过两个词再松手。先选短语或单词，再核对释义。实际取词时可以改拼写、点编号跳转，或按 Ctrl+Enter 确认。'},
+      body:`在示例上按住鼠标，拖过两个词再松手。先选短语或单词，再核对释义。实际取词时可以改拼写、点编号跳转，或按 ${captureKey}+Enter 确认。`},
     {view:'settings',target:'#lookupPractice',demo:'select',title:'试着选中 evidence',
       body:'双击或拖选示例词。实际使用时，在浏览器等其他应用中选中英文单词或词组，松手后核对弹窗再加入。没弹窗？检查开启状态，或改用截图取词。'}
   ];
@@ -86,7 +88,7 @@
     box.hidden=result.hidden=true;
     practice.dataset.mode=mode;
     word.textContent=screen?'look up':'evidence';
-    const key=id('captureShortcut').value.trim()||'Ctrl+Shift+X';
+    const key=id('captureShortcut').value.trim()||captureKey+'+Shift+X';
     id('practiceTitle').textContent=screen?'截图取词 · '+(id('screenshotEnabled').checked?key:'模拟框选'):'选中取词 · 网页示例';
     hint.textContent=screen?'在虚线框内拖动鼠标，框住短语。':'双击英文单词，或按住鼠标左键拖选。';
     sample.setAttribute('aria-label',word.textContent+'，按回车模拟取词');
@@ -266,7 +268,7 @@
   });
   document.addEventListener('keydown',event=>{
     if (!active()) return;
-    if (current().demo==='screen' && !result.hidden && event.ctrlKey && event.key==='Enter') {
+    if (current().demo==='screen' && !result.hidden && (event.ctrlKey || (mac && event.metaKey)) && event.key==='Enter') {
       event.preventDefault();id('practiceSave').click();return;
     }
     if (event.key==='Escape') {event.stopImmediatePropagation();event.preventDefault();stop();return;}
@@ -278,7 +280,7 @@
     focusable[(focused+(event.shiftKey?-1:1)+focusable.length)%focusable.length]?.focus({preventScroll:true});
   },true);
   document.addEventListener('wheel',event=>{
-    if (active() && !card.contains(event.target) && !event.ctrlKey) event.preventDefault();
+    if (active() && !card.contains(event.target) && !event.ctrlKey && !(mac && event.metaKey)) event.preventDefault();
   },{capture:true,passive:false});
   window.addEventListener('resize',highlight);
   document.addEventListener('scroll',layout,true);

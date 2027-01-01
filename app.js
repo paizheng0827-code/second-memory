@@ -488,25 +488,40 @@ function updateSenseRemoveButtons() {
   buttons.forEach(button => { button.disabled = buttons.length === 1; });
 }
 
-function parseCaptureShortcut(value) {
+function parseCaptureShortcut(value, platform = globalThis.desktop?.platform) {
+  const mac = platform === 'darwin';
   const parts = String(value || '').split('+').map(part => part.trim()).filter(Boolean);
-  if (parts.length < 2) throw new Error('请输入组合快捷键，例如 Ctrl+Shift+X。');
+  const example = mac ? 'Cmd+Shift+X' : 'Ctrl+Shift+X';
+  if (parts.length < 2) throw new Error(`请输入组合快捷键，例如 ${example}。`);
   const key = parts.pop().toUpperCase();
-  const names = { CTRL: 'CommandOrControl', CONTROL: 'CommandOrControl', COMMANDORCONTROL: 'CommandOrControl', ALT: 'Alt', SHIFT: 'Shift' };
+  const names = { CTRL: mac ? 'Control' : 'CommandOrControl', CONTROL: mac ? 'Control' : 'CommandOrControl', COMMANDORCONTROL: 'CommandOrControl', ALT: 'Alt', SHIFT: 'Shift' };
+  if (mac) Object.assign(names, { CMD: 'CommandOrControl', COMMAND: 'CommandOrControl', OPTION: 'Alt', '⌘': 'CommandOrControl', '⌃': 'Control', '⌥': 'Alt' });
   const modifiers = parts.map(part => names[part.toUpperCase()]);
-  if (modifiers.some(part => !part) || new Set(modifiers).size !== modifiers.length || !modifiers.some(part => part === 'CommandOrControl' || part === 'Alt') || !/^(?:[A-Z0-9]|F(?:[1-9]|1[0-2]))$/.test(key)) throw new Error('请使用 Ctrl 或 Alt，加字母、数字或 F1–F12，例如 Ctrl+Shift+X。');
+  if (modifiers.some(part => !part) || new Set(modifiers).size !== modifiers.length || !modifiers.some(part => ['CommandOrControl','Control','Alt'].includes(part)) || !/^(?:[A-Z0-9]|F(?:[1-9]|1[0-2]))$/.test(key)) throw new Error(`请使用 ${mac ? 'Cmd、Ctrl 或 Option' : 'Ctrl 或 Alt'}，加字母、数字或 F1–F12，例如 ${example}。`);
   return [...modifiers, key].join('+');
 }
-function displayCaptureShortcut(value) { return String(value || '').replace(/CommandOrControl|Control/g, 'Ctrl'); }
+function displayCaptureShortcut(value, platform = globalThis.desktop?.platform) {
+  const mac = platform === 'darwin';
+  const names = { CommandOrControl: mac ? 'Cmd' : 'Ctrl', Control: 'Ctrl', Alt: mac ? 'Option' : 'Alt' };
+  return String(value || '').split('+').map(part => names[part] || part).join('+');
+}
 function renderCaptureSettings(state, updateFields = false) {
+  const platform = state.platform || globalThis.desktop?.platform;
+  const mac = platform === 'darwin';
+  $('#captureMacPermissionHelp').hidden = !mac;
+  $('#captureShortcut').placeholder = mac ? 'Cmd+Shift+X' : 'Ctrl+Shift+X';
+  $('#captureShortcutHint').textContent = mac ? '手动输入组合，例如 Cmd+Shift+X 或 Option+Shift+W。' : '手动输入组合，例如 Ctrl+Shift+X 或 Alt+Shift+W。';
+  $('#captureOcrHint').textContent = mac ? '每次可框选 1–1000 个词，使用 Mac 本机文字识别，首次截图需授权录屏。' : '每次可框选 1–1000 个词。先匹配短语，再对照原图逐词确认。需要 Windows 英语 OCR。';
+  $('#captureSelectionHint').textContent = mac ? '通过 Mac 辅助功能读取所选英文，需用户授权；不修改剪贴板。部分应用可能不提供所选文字。' : '开启后，监听选择操作并通过 Windows 无障碍接口读取所选英文；不修改剪贴板。部分应用可能不支持。';
   if (updateFields) {
     $('#closeScreenshotOutside').checked = state.closeScreenshotOutside !== false;
     $('#closeSelectionOutside').checked = state.closeSelectionOutside !== false;
-    $('#screenshotEnabled').checked = state.screenshotEnabled; $('#selectionEnabled').checked = state.selectionEnabled; $('#captureShortcut').value = displayCaptureShortcut(state.shortcut); }
+    $('#screenshotEnabled').checked = state.screenshotEnabled; $('#selectionEnabled').checked = state.selectionEnabled; $('#captureShortcut').value = displayCaptureShortcut(state.shortcut, platform); }
   $('#startCapture').disabled = !state.supported || !state.screenshotEnabled;
-  const screenshot = !state.screenshotEnabled ? '截图取词已关闭' : state.shortcutRegistered ? `截图快捷键已启用：${displayCaptureShortcut(state.shortcut)}` : '截图快捷键不可用或已被占用，仍可使用按钮框选';
+  let screenshot = !state.screenshotEnabled ? '截图取词已关闭' : state.shortcutRegistered ? `截图快捷键已启用：${displayCaptureShortcut(state.shortcut, platform)}` : '截图快捷键不可用或已被占用，仍可使用按钮框选';
+  if (mac && state.screenshotEnabled && state.screenPermission !== 'granted') screenshot += '，需授予录屏权限';
   const selection = !state.selectionEnabled ? '选中取词已关闭' : state.selectionState === 'running' ? '选中取词已启用' : state.selectionState === 'starting' ? '选中取词正在启动' : state.selectionError || '选中取词未能启动';
-  $('#captureShortcutStatus').textContent = state.supported ? `${screenshot}；${selection}。` : '请在 Windows 桌面应用中使用取词功能。';
+  $('#captureShortcutStatus').textContent = state.supported ? `${screenshot}；${selection}。` : '请在 Windows 或 macOS 桌面应用中使用取词功能。';
 }
 
 function normalizeLookupTerm(value) {
@@ -903,7 +918,7 @@ function init() {
       finally { button.disabled = false; }
     });
     $('#startCapture').addEventListener('click', async () => { try { const result = await window.desktop.startCapture(); if (!result.ok) showToast(result.message); } catch { showToast('无法启动屏幕取词。'); } });
-  } else { $('#captureShortcutStatus').textContent = '请在 Windows 桌面应用中使用取词功能。'; $('#startCapture').disabled = true; $('#saveCaptureSettings').disabled = true; }
+  } else { $('#captureShortcutStatus').textContent = '请在 Windows 或 macOS 桌面应用中使用取词功能。'; $('#startCapture').disabled = true; $('#saveCaptureSettings').disabled = true; }
   $('#revealButton').addEventListener('click', () => { const card = $('#wordCard'); const revealed = card.classList.toggle('revealed'); $('#wordDetails').inert = !revealed; $('#revealButton').querySelector('span').textContent = revealed ? '收起词条' : (globalThis.desktop?.mobile ? '轻点展开' : '按住空格'); });
   $('#saveWord').addEventListener('click', () => toggleSave());
 

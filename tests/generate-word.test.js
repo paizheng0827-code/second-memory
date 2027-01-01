@@ -12,7 +12,7 @@ const electron = {
 };
 const context = {
   require: name => name === 'electron' ? electron : name === './ai.js' ? require('../ai.js') : require(name),
-  __dirname: process.cwd(), AbortSignal,
+  __dirname: process.cwd(), process: { platform: process.platform }, AbortSignal,
   fetch: async (_url, options) => { calls++; assert.equal(options.headers.Authorization, 'Bearer test-key'); return response; }
 };
 vm.runInNewContext(fs.readFileSync('main.js', 'utf8'), context);

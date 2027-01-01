@@ -1,5 +1,7 @@
 
 const $ = selector => document.querySelector(selector);
+const macLookup = window.desktop?.platform === 'darwin';
+if (macLookup) $('#keys').textContent = '← → 切换单词　·　Cmd + Enter 确认　·　Esc 关闭';
 let current = null, requestNumber = 0, userEdited = false, received = false, saving = false;
 let batch, index = 0, choice, highlighted, zoom = 1, complete = false;
 const marks = [], chips = [], remembered = new Map();
@@ -304,7 +306,7 @@ $('#close').onclick=$('#done').onclick=()=>window.desktop.closeLookup();
 document.addEventListener('keydown',event=>{
   if (event.key==='Escape') return window.desktop.closeLookup();
   if (!batch || saving || complete || event.isComposing) return;
-  if (event.ctrlKey && event.key==='Enter') { event.preventDefault(); if (!event.repeat) $('#save').click(); return; }
+  if ((event.ctrlKey || (macLookup && event.metaKey)) && event.key==='Enter') { event.preventDefault(); if (!event.repeat) $('#save').click(); return; }
   if (event.target.closest('input,textarea,#viewport')) return;
   if (event.key==='ArrowRight') visit(index+1);
   if (event.key==='ArrowLeft') visit(index-1);

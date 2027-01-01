@@ -1,10 +1,12 @@
-// Windows integration test: only synthetic text is passed to OCR, never the user's screen.
+// Desktop integration test: only synthetic text is passed to OCR, never the user's screen.
 const {app,BrowserWindow,ipcMain,nativeImage} = require('electron');
 const path=require('node:path'), os=require('node:os'), fs=require('node:fs'), vm=require('node:vm');
 const assert=require('node:assert/strict');
 const packaged=process.argv.includes('--packaged');
 const root=path.resolve(__dirname,'..');
-const resources=packaged?path.join(root,'release-'+require('../package.json').version,'win-unpacked/resources'):root;
+const mac=process.platform==='darwin';
+const release=path.join(root,'release-'+require('../package.json').version);
+const resources=packaged?(mac?path.join(process.env.SM_TEST_MAC_APP || path.join(release,process.arch==='arm64'?'mac-arm64':'mac','Second Memory.app'),'Contents','Resources'):path.join(release,'win-unpacked/resources')):root;
 const source=packaged?path.join(resources,'app.asar'):root;
 app.setPath('userData',fs.mkdtempSync(path.join(os.tmpdir(),'second-memory-ocr-test-')));
 app.disableHardwareAcceleration();
@@ -22,8 +24,9 @@ function hiddenWindow(options) {
 }
 const host={
   app:{isPackaged:packaged,whenReady:()=>({then:callback=>{ready=callback()}}),getPath:k=>app.getPath(k),on(){}},
-  BrowserWindow:hiddenWindow,ipcMain,globalShortcut:{register:()=>true,unregisterAll(){}},
+  BrowserWindow:hiddenWindow,ipcMain,globalShortcut:{register:()=>true,unregister(){},unregisterAll(){}},
   screen:{getDisplayNearestPoint:()=>display,getAllDisplays:()=>[display],getCursorScreenPoint:()=>({x:20,y:20})},
+  systemPreferences:{getMediaAccessStatus:()=> 'granted'},
   desktopCapturer:{getSources:async()=>[{display_id:'10',thumbnail}]}
 };
 const context=vm.createContext({require:name=>name==='electron'?host:name.startsWith('./')?require(path.join(source,name)):require(name),
@@ -60,11 +63,33 @@ async function open(lines, width=1350) {
   await view("typeof current!=='undefined' && !!current && $('#snapshot').naturalWidth>0");
   return active._lookupInitial.words;
 }
-setTimeout(()=>{console.error('Timeout',errors);app.exit(1)},105000);
+const timeout=setTimeout(()=>{console.error('Timeout',errors);process.exit(1)},105000);
+async function finish(code) {
+  clearTimeout(timeout);
+  try {
+    await vm.runInContext('dictionaryWorker?.terminate()',context);
+    for (const window of windows) if (!window.isDestroyed()) window.destroy();
+  } catch (error) { console.error(error); code=1; }
+  process.exit(code);
+}
 app.whenReady().then(async()=>{
   vm.runInContext(fs.readFileSync(path.join(source,'main.js'),'utf8'),context);
   await ready;
   active=windows[0]; await view("typeof dayPlan!=='undefined' && !!dayPlan");
+  if(mac) {
+    const words=await open(['college of pharmacy, lucid apple', 'mitigate resilient poster'],940);
+    assert(words.some(w=>w.text.toLowerCase()==='lucid'));
+    assert(words.some(w=>w.text.toLowerCase()==='mitigate'));
+    assert(words.every(w=>w.x>=0 && w.y>=0 && w.width>0 && w.height>0));
+    await view("document.querySelectorAll('#marks button').length > 0 && !!current");
+    assert.equal(await evaluate("current.term.toLowerCase()"),'college of pharmacy');
+    await click('#choices button:last-child');
+    await view("current?.term==='college'");
+    assert(!errors.length, errors.join(' '));
+    console.log('MAC_CAPTURE_UI_OK',packaged?'packaged':'development');
+    await finish(0);
+    return;
+  }
   const twenty=await open(['college of pharmacy, lucid apple','mitigate focus science green puppy',
     'open memory local planet bright','window city gentle language morning'],940);
   await shot('twenty');
@@ -141,5 +166,5 @@ app.whenReady().then(async()=>{
   await click('#save');await view('complete');
   assert.equal(await windows[0].webContents.executeJavaScript('personalWords().length'),13);
   assert.deepEqual(errors,[]);
-  console.log('CAPTURE_DESKTOP_OK',packaged?'packaged':'development');app.exit(0);
-}).catch(error=>{console.error(error,errors);app.exit(1)});
+  console.log('CAPTURE_DESKTOP_OK',packaged?'packaged':'development');await finish(0);
+}).catch(error=>{console.error(error,errors);finish(1)});
