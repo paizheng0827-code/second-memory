@@ -61,7 +61,7 @@
         </section>
 
         <button class="reminder-mini" id="openReminder"><span>◷</span><span><small>STUDY PING</small><b id="reminderState">设置提醒</b></span></button>
-        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.30.1 / <span id="saveMode">本地保存</span></p>
+        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.30.2 / <span id="saveMode">本地保存</span></p>
       </aside>
 
       <section class="content">
@@ -411,6 +411,7 @@
                 <p id="rememberNote" role="status"></p>
               </div>
               <button id="startTour" type="button">重看新手教程</button>
+              <button id="jumpCaptureSettings" type="button" hidden>取词设置 ↓</button>
             </div>
             <section id="guestTransfer" aria-labelledby="guestTransferTitle" hidden>
               <div>
@@ -490,7 +491,7 @@
             <button class="theme-choice" type="button" data-theme-choice="christmas" aria-pressed="false"><span class="theme-preview christmas-preview" aria-hidden="true"></span><span class="theme-copy"><strong>圣诞节</strong><small>松针绿 · 雪中暖灯</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
           </div>
           <p class="theme-note"><span>✦</span> 点一下即可切换，风格会自动保存。</p>
-          <section class="capture-settings"><div class="capture-settings-content"><p class="eyebrow">LOOKUP / 取词设置</p>
+          <section id="captureSettings" class="capture-settings"><div class="capture-settings-content"><p class="eyebrow">LOOKUP / 取词设置</p>
             <div class="lookup-intro"><h3>把遇到的单词收进口袋</h3><button id="startLookupTour" type="button" class="capture-secondary">取词教程</button></div>
             <p>两种取词都在本机处理。应用运行时可最小化，关闭应用后功能停止。</p>
             <p id="captureMacPermissionHelp" hidden>Mac：先点击截图取词，按系统提示允许录屏；开启选中取词并保存后，在「系统设置 → 隐私与安全性 → 辅助功能」中授权。更改权限后可重新打开应用。</p>

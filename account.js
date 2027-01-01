@@ -28,7 +28,6 @@ const Account = (() => {
       title.focus({preventScroll:true});
     });
     el('accountReminder').onclick = () => el('openReminder').click();
-    if (bridge?.platform && bridge.platform !== 'win32') document.querySelector('.capture-settings').hidden = true;
 
     function progress(pending) {
       busy = pending;

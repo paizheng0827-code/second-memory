@@ -508,6 +508,8 @@ function displayCaptureShortcut(value, platform = globalThis.desktop?.platform) 
 function renderCaptureSettings(state, updateFields = false) {
   const platform = state.platform || globalThis.desktop?.platform;
   const mac = platform === 'darwin';
+  $('#captureSettings').hidden = !state.supported;
+  $('#jumpCaptureSettings').hidden = !state.supported;
   $('#captureMacPermissionHelp').hidden = !mac;
   $('#captureShortcut').placeholder = mac ? 'Cmd+Shift+X' : 'Ctrl+Shift+X';
   $('#captureShortcutHint').textContent = mac ? '手动输入组合，例如 Cmd+Shift+X 或 Option+Shift+W。' : '手动输入组合，例如 Ctrl+Shift+X 或 Alt+Shift+W。';
@@ -900,16 +902,30 @@ function init() {
       }
       catch (error) { window.desktop.dictionaryReply({ requestId: request.requestId, error: error.message || '处理失败。' }); }
     });
-    window.desktop.onCaptureSettingsStatus(state => renderCaptureSettings(state));
+  }
+  if (window.desktop?.getCaptureSettings) {
+    let latestCaptureStatus;
+    $('#jumpCaptureSettings').hidden = false;
+    $('#jumpCaptureSettings').addEventListener('click', () => {
+      $('#captureSettings').scrollIntoView({ block: 'start', behavior: 'instant' });
+      $('#screenshotEnabled').focus({ preventScroll: true });
+    });
+    window.desktop.onCaptureSettingsStatus(state => {
+      latestCaptureStatus = state;
+      renderCaptureSettings(state);
+    });
     window.desktop.getCaptureSettings().then(state => { renderCaptureSettings(state, true); if (!state.supported) $('#saveCaptureSettings').disabled = true; }).catch(() => { $('#captureShortcutStatus').textContent = '无法读取取词设置。'; });
     $('#captureSettingsForm').addEventListener('submit', async event => {
       event.preventDefault(); const button = $('#saveCaptureSettings'); button.disabled = true;
+      const previousStatus = latestCaptureStatus;
       try {
         const shortcut = parseCaptureShortcut($('#captureShortcut').value);
         const state = await window.desktop.saveCaptureSettings({
           closeScreenshotOutside: $('#closeScreenshotOutside').checked,
           closeSelectionOutside: $('#closeSelectionOutside').checked, screenshotEnabled: $('#screenshotEnabled').checked, selectionEnabled: $('#selectionEnabled').checked, shortcut });
-        renderCaptureSettings(state, true); showToast('取词设置已保存。');
+        renderCaptureSettings(state, true);
+        if (latestCaptureStatus && latestCaptureStatus !== previousStatus) renderCaptureSettings(latestCaptureStatus);
+        showToast('取词设置已保存。');
         event.target.dispatchEvent(new CustomEvent('capture-saved',{detail:state}));
       } catch (error) {
         $('#captureShortcutStatus').textContent = error.message || '无法保存取词设置。';
@@ -918,7 +934,11 @@ function init() {
       finally { button.disabled = false; }
     });
     $('#startCapture').addEventListener('click', async () => { try { const result = await window.desktop.startCapture(); if (!result.ok) showToast(result.message); } catch { showToast('无法启动屏幕取词。'); } });
-  } else { $('#captureShortcutStatus').textContent = '请在 Windows 或 macOS 桌面应用中使用取词功能。'; $('#startCapture').disabled = true; $('#saveCaptureSettings').disabled = true; }
+  } else {
+    $('#captureSettings').hidden = Boolean(window.desktop?.platform);
+    $('#captureShortcutStatus').textContent = '请在 Windows 或 macOS 桌面应用中使用取词功能。';
+    $('#startCapture').disabled = true; $('#saveCaptureSettings').disabled = true;
+  }
   $('#revealButton').addEventListener('click', () => { const card = $('#wordCard'); const revealed = card.classList.toggle('revealed'); $('#wordDetails').inert = !revealed; $('#revealButton').querySelector('span').textContent = revealed ? '收起词条' : (globalThis.desktop?.mobile ? '轻点展开' : '按住空格'); });
   $('#saveWord').addEventListener('click', () => toggleSave());
 

@@ -2,6 +2,8 @@
 const {app,BrowserWindow,ipcMain,nativeImage} = require('electron');
 const path=require('node:path'), os=require('node:os'), fs=require('node:fs'), vm=require('node:vm');
 const assert=require('node:assert/strict');
+const {EventEmitter}=require('node:events');
+const childProcess=require('node:child_process');
 const packaged=process.argv.includes('--packaged');
 const root=path.resolve(__dirname,'..');
 const mac=process.platform==='darwin';
@@ -29,7 +31,15 @@ const host={
   systemPreferences:{getMediaAccessStatus:()=> 'granted'},
   desktopCapturer:{getSources:async()=>[{display_id:'10',thumbnail}]}
 };
-const context=vm.createContext({require:name=>name==='electron'?host:name.startsWith('./')?require(path.join(source,name)):require(name),
+// Exercise the actual settings IPC without starting a global selection monitor on the test desktop.
+const captureProcesses={...childProcess,spawn(){
+  const monitor=new EventEmitter();
+  monitor.stdout=new EventEmitter(); monitor.stdout.setEncoding=()=>{};
+  monitor.stderr=new EventEmitter(); monitor.kill=()=>{monitor.killed=true;};
+  queueMicrotask(()=>monitor.stdout.emit('data','READY\n'));
+  return monitor;
+}};
+const context=vm.createContext({require:name=>name==='electron'?host:name==='node:child_process'?captureProcesses:name.startsWith('./')?require(path.join(source,name)):require(name),
   __dirname:source,process:{...process,platform:process.platform,env:process.env,resourcesPath:resources},Buffer,console,setTimeout,clearTimeout,AbortSignal});
 function evaluate(code){return active.webContents.executeJavaScript(code);}
 async function wait(condition) {
@@ -40,7 +50,10 @@ const shot=async name=>{
   await pause(350);active.webContents.invalidate();await active.webContents.capturePage();await pause(140);
   fs.writeFileSync(path.join(__dirname,'capture-'+name+'.png'),(await active.webContents.capturePage()).toPNG());
 };
-const view=async (code)=>wait(()=>evaluate(code));
+const view=async (code)=>{
+  try { await wait(()=>evaluate(code)); }
+  catch (error) { throw Error(`${code}: ${error.message}; settings: ${await evaluate("document.querySelector('#captureShortcutStatus')?.textContent || ''")}`); }
+};
 const click=selector=>evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
 async function open(lines, width=1350) {
   active=windows[0];
@@ -76,6 +89,20 @@ app.whenReady().then(async()=>{
   vm.runInContext(fs.readFileSync(path.join(source,'main.js'),'utf8'),context);
   await ready;
   active=windows[0]; await view("typeof dayPlan!=='undefined' && !!dayPlan");
+  if(await evaluate("!$('#tour').hidden")) await click('#tourSkip');
+  await view("$('#screenshotEnabled').checked && !$('#selectionEnabled').checked");
+  await click('[data-view="settings"]');
+  await view("$('#jumpCaptureSettings').checkVisibility() && $('#captureSettings').checkVisibility()");
+  await click('#jumpCaptureSettings');
+  await view("$('#selectionEnabled').checkVisibility() && $('#selectionEnabled').getBoundingClientRect().bottom < innerHeight && $('#selectionEnabled').getBoundingClientRect().top >= 0");
+  assert.equal(await evaluate("$('#captureMacPermissionHelp').hidden"),!mac);
+  assert.equal(await evaluate("$('#captureShortcut').value"),mac?'Cmd+Shift+X':'Ctrl+Shift+X');
+  await click('#selectionEnabled'); await click('#saveCaptureSettings');
+  await view("$('#selectionEnabled').checked && $('#captureShortcutStatus').textContent.includes('选中取词已启用') && !$('#saveCaptureSettings').disabled");
+  assert.equal(JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'capture-settings.json'),'utf8')).selectionEnabled,true);
+  await click('#selectionEnabled'); await click('#saveCaptureSettings');
+  await view("!$('#selectionEnabled').checked && $('#captureShortcutStatus').textContent.includes('选中取词已关闭')");
+  console.log('CAPTURE_SETTINGS_UI_OK',process.platform);
   if(mac) {
     const words=await open(['college of pharmacy, lucid apple', 'mitigate resilient poster'],940);
     assert(words.some(w=>w.text.toLowerCase()==='lucid'));
