@@ -4,7 +4,7 @@ const StudySnapshot = (() => {
   const fields = [
     'sm_custom_words', 'sm_saved_ids', 'sm_schedule', 'sm_review_ids', 'sm_activity',
     'sm_word_progress', 'sm_daily_goal', 'sm_day_plan', 'sm_daily_exam_v1',
-    'sm_theme', 'sm_reminder', 'sm_xinggu_sleep', 'sm_learned_v1', 'sm_xp_v1', 'sm_all_exam_v1', buddy.key
+    'sm_theme', 'sm_reminder', 'sm_xinggu_sleep', 'sm_learned_v1', 'sm_xp_v1', 'sm_all_exam_v1', buddy.key, 'sm_word_groups_v1'
   ];
   const record = v => v !== null && typeof v === 'object' && !Array.isArray(v);
   const id = v => typeof v === 'string' && v.length > 0 && v.length <= 1024 &&
@@ -13,6 +13,12 @@ const StudySnapshot = (() => {
   const stars = v => Number.isInteger(v) && v >= 0 && v <= 5;
   const number = v => Number.isFinite(v) && v >= 0;
   const mapOf = test => v => record(v) && Object.entries(v).every(([k,v]) => id(k) && test(v));
+  const uniqueIds = value => ids(value) && new Set(value).size === value.length;
+  const planEntries = entries => Array.isArray(entries) && entries.every(e => id(e?.id) &&
+    ['pending','seen','again','done'].includes(e.status) &&
+    (e.targetStars == null || stars(e.targetStars)) && (e.startStars == null || stars(e.startStars)) &&
+    (e.groupStudy == null || typeof e.groupStudy === 'boolean') && (e.newWord == null || typeof e.newWord === 'boolean'));
+  const plan = p => record(p) && typeof p.date === 'string' && planEntries(p.entries);
   const modes = ['mixed','match','repair','boss'];
   function validRun(run, pool) {
     if (!run) return true;
@@ -51,9 +57,12 @@ const StudySnapshot = (() => {
     sm_word_progress: mapOf(p => record(p) && stars(p.stars) && (p.addedAt == null || number(p.addedAt)) &&
       (p.memoryHook == null || typeof p.memoryHook === 'string')),
     sm_daily_goal: n => Number.isInteger(n) && n > 0 && n <= 1000,
-    sm_day_plan: p => record(p) && typeof p.date === 'string' && Array.isArray(p.entries) &&
-      p.entries.every(e => id(e?.id) && ['pending','seen','again','done'].includes(e.status) &&
-        (e.targetStars == null || stars(e.targetStars)) && (e.startStars == null || stars(e.startStars))),
+    sm_word_groups_v1: groups => Array.isArray(groups) && groups.every(group => record(group) && id(group.id) &&
+      typeof group.name === 'string' && group.name.trim() && group.name.length <= 80 && !/[\x00-\x1f]/.test(group.name) &&
+      uniqueIds(group.wordIds)) && new Set(groups.map(group => group.id)).size === groups.length,
+    sm_day_plan: p => plan(p) && (p.focusGroup == null || id(p.focusGroup)) &&
+      (p.regularPlan == null || plan(p.regularPlan)) && (p.focusHistory == null || planEntries(p.focusHistory)) &&
+      (p.creditedIds == null || uniqueIds(p.creditedIds)),
     sm_daily_exam_v1: exam,
     sm_all_exam_v1: exam,
     sm_xp_v1: v => record(v) && Object.keys(v).every(k=>['days','bonus'].includes(k)) &&

@@ -105,10 +105,11 @@ function renderProgress() {
   const total = dayPlan.entries.length, done = dayPlan.entries.filter(item => item.status === 'done').length;
   const fresh = dayPlan.entries.filter(e => !e.review);
   const reviews = dayPlan.entries.filter(e => e.review);
-  $('#missionText').textContent = `新词 ${doneCount(fresh)} / ${fresh.length}　复习 ${doneCount(reviews)} / ${reviews.length}`;
+  const focus = WordGroups.get(dayPlan.focusGroup);
+  $('#missionText').textContent = focus ? `${focus.name} ${done} / ${total}　·　词组学习` : `新词 ${doneCount(fresh)} / ${fresh.length}　复习 ${doneCount(reviews)} / ${reviews.length}`;
   $('#missionProgress').style.width = `${total ? done / total * 100 : 0}%`;
   $('#reviewBadge').textContent = total - done;
-  $('#planShortcut').textContent = `计划 · ${dailyGoal} 新词`;
+  $('#planShortcut').textContent = focus ? `计划 · ${focus.name}` : `计划 · ${dailyGoal} 新词`;
   let streak = 0; const date = new Date();
   if (!activity[date.toLocaleDateString('en-CA')]) date.setDate(date.getDate() - 1);
   while (activity[date.toLocaleDateString('en-CA')]) { streak++; date.setDate(date.getDate() - 1); }
@@ -308,7 +309,12 @@ function editAddedTime(id) {
 
 function renderCounts() {
   const words = personalWords();
+  WordGroups.reconcile(words);
   syncToday(words);
+  renderLibraryCounts(WordGroups.filter(words));
+}
+
+function renderLibraryCounts(words) {
   const counts = { mastered: 0, learning: 0, weak: 0 };
   for (const word of words) counts[memoryGroup(starsFor(word.id))]++;
   $('#allCount').textContent = words.length;
@@ -317,7 +323,11 @@ function renderCounts() {
 
 function renderLibrary() {
   const query = $('#searchWords').value.trim().toLowerCase();
-  let words = personalWords();
+  const personal = personalWords();
+  WordGroups.renderLibraryControls(personal);
+  let words = WordGroups.filter(personal);
+  renderLibraryCounts(words);
+  const selectedGroup = WordGroups.selected();
   if (activeFilter !== 'all') words = words.filter(word => memoryGroup(starsFor(word.id)) === activeFilter);
   if (query) words = words.filter(word => `${word.word} ${senseMeanings(word)} ${(word.synonyms || []).join(' ')}`.toLowerCase().includes(query));
   words.sort((a, b) => (wordProgress.get(b.id)?.addedAt || 0) - (wordProgress.get(a.id)?.addedAt || 0));
@@ -335,7 +345,7 @@ function renderLibrary() {
       <div class="entry-head"><div class="spoken-line"><button class="word" title="打开词条">${escapeHtml(word.word)}</button>${Pronunciation.button(word.word)}</div>
         <span class="pos">${escapeHtml([word.phonetic, senseParts(word)].filter(Boolean).join(' · '))}</span>
       </div>
-      <div class="entry-gloss"><p class="definition">${escapeHtml(senseMeanings(word) || '暂无中文释义')}</p><div class="entry-notes"><span class="due">${libraryStatus(word.id)}</span>${hookButton(word)}</div></div>
+      <div class="entry-gloss"><p class="definition">${escapeHtml(senseMeanings(word) || '暂无中文释义')}</p><div class="entry-notes"><span class="due">${libraryStatus(word.id)}</span>${hookButton(word)}<button type="button" class="word-group-action" ${selectedGroup ? 'data-group-remove' : 'data-word-groups'}="${escapeHtml(word.id)}" aria-label="${selectedGroup ? '移出组 ' : '编辑分组 '}${escapeHtml(word.word)}">${selectedGroup ? '移出组' : '分组'}</button></div></div>
       <div class="entry-progress">${starMeter(word.id)}${addedTimeMarkup(word.id)}</div>
       <div class="entry-actions">
         <button class="star ${savedIds.has(word.id) ? 'saved' : ''}" data-save-id="${escapeHtml(word.id)}" aria-label="${savedIds.has(word.id) ? '取消收藏' : '收藏'} ${escapeHtml(word.word)}">${savedIds.has(word.id) ? '♥' : '♡'}</button>
@@ -859,7 +869,7 @@ function init() {
   if (typeof Companion !== 'undefined') Companion.init();
   applyTheme(storage.get('sm_theme', 'dream'));
   ensureWordProgress(personalWords(), true);
-  initToday(); renderCounts(); renderLibrary(); setReminderLabel(); showView('learn');
+  WordGroups.init(); initToday(); renderCounts(); renderLibrary(); setReminderLabel(); showView('learn');
   document.querySelectorAll('.nav-link').forEach((button) => button.addEventListener('click', () => showView(button.dataset.view)));
   document.querySelectorAll('[data-theme-choice]').forEach(button => button.addEventListener('click', () => applyTheme(button.dataset.themeChoice, true)));
   if (window.desktop?.onDictionaryRequest) {
@@ -943,6 +953,8 @@ function init() {
   $('#confirmRemoveWord').addEventListener('click', removePersonalWord);
   $('#wordTable').addEventListener('click', event => {
     if (event.target.closest('[data-edit-hook]')) return;
+    if (event.target.dataset.wordGroups) return WordGroups.openMembership(event.target.dataset.wordGroups);
+    if (event.target.dataset.groupRemove) return WordGroups.removeWord(event.target.dataset.groupRemove);
     if (event.target.dataset.removeId) return requestWordRemoval(event.target.dataset.removeId);
     if (event.target.dataset.timeId) return editAddedTime(event.target.dataset.timeId);
     const id = event.target.dataset.saveId;

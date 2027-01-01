@@ -143,7 +143,7 @@ const DailyExam = (() => {
       <div class="ex-banner">
         <div><small>${allScope()?'LEARNED　/　所有已学词':'ALL GROUPS　/　全部分组'}</small>
           <h2>${allScope()?'挑战已学词 ·':'今天挑战'} <strong>${count}</strong> 个词</h2>
-          <p>${allScope()?'我的词库里曾达到 2 星的词，包含后来降星的词。':`新词 ${count-reviews}　＋　到期复习 ${reviews}　·　含已达标的词`}</p></div>
+          <p>${allScope()?'我的词库里曾达到 2 星的词，包含后来降星的词。':dayPlan.focusGroup?'今日指定词组 · 包含本组已达标的词':`新词 ${count-reviews}　＋　到期复习 ${reviews}　·　含已达标的词`}</p></div>
         <div class="ex-route"><button class="ex-primary" data-mode="mixed">混合闯关　→</button>
           <p>${route}</p>${best('mixed') ? `<b>${best('mixed')}</b>` : ''}</div>
       </div>

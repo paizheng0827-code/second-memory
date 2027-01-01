@@ -54,13 +54,59 @@ const Study = (() => {
     return { date, entries: [...selected, ...reviews] };
   }
 
-  function groups(entries) {
+  // A focused vocabulary group replaces today's scheduled task. Keep the paused
+  // regular plan and work already done in other vocabulary groups for the day.
+  function makeDailyPlan(personal, schedule, old, target, now, starsFor = () => 0, focus = null) {
+    const date = dateKey(now), sameDay = old?.date === date;
+    const regular = old?.focusGroup ? old.regularPlan : old;
+    const personalIds = new Set(personal.map(word => word.id));
+    const entriesOf = plan => Array.isArray(plan?.entries) ? plan.entries : [];
+    const history = Array.isArray(old?.focusHistory) ? old.focusHistory : [];
+    const focused = new Map();
+    const credited = new Set(sameDay ? old?.creditedIds || [] : []);
+    if (sameDay) {
+      for (const entry of [...history, ...(old.focusGroup ? entriesOf(old) : [])]) {
+        if (personalIds.has(entry.id)) focused.set(entry.id, entry);
+      }
+      for (const entry of [...entriesOf(old), ...entriesOf(old.regularPlan), ...history]) {
+        if (entry.credited) credited.add(entry.id);
+      }
+    }
+    let result;
+    if (focus) {
+      const regularEntries = new Map(regular?.date === date ? entriesOf(regular).map(entry => [entry.id, entry]) : []);
+      const entries = [...new Set(focus.wordIds)].filter(id => personalIds.has(id)).map(id => {
+        const previous = focused.get(id);
+        if (previous) return {...previous};
+        const existing = regularEntries.get(id);
+        const startStars = existing?.startStars ?? starsFor(id);
+        const newWord = existing ? !existing.review : !Object.hasOwn(schedule, id) && startStars < 2;
+        const entry = {
+          id, review: false, groupStudy: true, newWord, startStars,
+          targetStars: existing?.targetStars ?? targetFor(!newWord, startStars), status: existing?.status || 'pending'
+        };
+        if (existing?.retryAt) entry.retryAt = existing.retryAt;
+        return entry;
+      });
+      result = { date, entries, focusGroup: focus.id };
+      if (regular) result.regularPlan = { date: regular.date, entries: entriesOf(regular).filter(entry => personalIds.has(entry.id)).map(entry => ({...entry})) };
+      for (const entry of entries) focused.delete(entry.id);
+    } else {
+      result = makePlan(personal, schedule, regular, target, now, starsFor);
+    }
+    if (focused.size) result.focusHistory = [...focused.values()];
+    if (credited.size) result.creditedIds = [...credited];
+    for (const entry of result.entries) if (credited.has(entry.id)) entry.credited = true;
+    return result;
+  }
+
+  function groups(entries, focused = false) {
     const result = [];
     for (const review of [false, true]) {
       const list = entries.filter(e => e.review === review);
       for (let i = 0; i < list.length; i += 20) {
         const number = i / 20 + 1;
-        const label = review ? '到期复习' : '今日新词';
+        const label = review ? '到期复习' : focused ? '词组学习' : '今日新词';
         result.push({
           key: (review ? 'review-' : 'new-') + number,
           label: label + (list.length >= 20 ? ' · 第 ' + number + ' 组' : ''),
@@ -99,8 +145,22 @@ const Study = (() => {
       entry.status = 'seen';
       delete entry.retryAt;
       // A later wrong answer can undo a pass. Keep the original target on the next attempt.
-      if (entry.review) schedule[entry.id] = Math.min(schedule[entry.id] ?? now, now);
+      if (entry.review || (entry.groupStudy && !entry.newWord)) schedule[entry.id] = Math.min(schedule[entry.id] ?? now, now);
       else delete schedule[entry.id];
+    }
+    return credit;
+  }
+
+  function gradeDailyPlan(plan, entry, stars, schedule, now) {
+    const credit = grade(entry, stars, schedule, now);
+    if (credit) plan.creditedIds = [...new Set([...(plan.creditedIds || []), entry.id])];
+    // The same personal word can be part of the regular plan and several groups.
+    for (const list of [plan.regularPlan?.entries, plan.focusHistory]) {
+      const other = list?.find(item => item.id === entry.id);
+      if (!other) continue;
+      other.status = stars >= other.targetStars ? 'done' : 'seen';
+      if (entry.credited) other.credited = true;
+      delete other.retryAt;
     }
     return credit;
   }
@@ -187,6 +247,6 @@ const Study = (() => {
   function evaluate(options, choices) {
     return options.map((option, index) => option.type === (choices[index] || null));
   }
-  return { dateKey, goal, goalPosition, goalAt, nextDay, makePlan, groups, ready, nextCard, seeCard, grade, intervals, targetFor, key, addRelations, relationLists, relationKeys, relationTerms, toggleChoice, evaluate };
+  return { dateKey, goal, goalPosition, goalAt, nextDay, makePlan, makeDailyPlan, groups, ready, nextCard, seeCard, grade, gradeDailyPlan, intervals, targetFor, key, addRelations, relationLists, relationKeys, relationTerms, toggleChoice, evaluate };
 })();
 if (typeof module !== 'undefined') module.exports = Study;

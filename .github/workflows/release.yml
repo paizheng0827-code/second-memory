@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.all_platforms && '["windows-latest","macos-15"]' || '["windows-latest"]') }}
+        os: ${{ fromJSON((github.ref_type == 'tag' || inputs.all_platforms) && '["windows-latest","macos-15"]' || '["windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     env:
       VERSION: ${{ needs.verify.outputs.version }}
@@ -77,6 +77,10 @@ jobs:
             if [[ $arch == arm64 ]]; then sub=mac-arm64; fi
             app="release-$VERSION/$sub/Second Memory.app"
             test -s "$app/Contents/Resources/dictionary.db"
+            test -s "$app/Contents/Resources/app.asar"
+            expected="$arch"
+            if [[ "$arch" == x64 ]]; then expected=x86_64; fi
+            test "$(lipo -archs "$app/Contents/MacOS/Second Memory")" = "$expected"
             codesign --force --deep --timestamp=none --sign - "$app"
             codesign --verify --deep --strict "$app"
             ditto -c -k --sequesterRsrc --keepParent "$app" "packages/Second-Memory-$VERSION-mac-$arch.zip"
@@ -192,8 +196,10 @@ jobs:
           cd packages
           test -s "Second-Memory-Setup-$VERSION.exe"
           test -s "Second-Memory-$VERSION-win-x64.zip"
+          test -s "Second-Memory-$VERSION-mac-arm64.zip"
+          test -s "Second-Memory-$VERSION-mac-x64.zip"
           test -s "Second-Memory-$VERSION-source.zip"
-          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 3
+          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 5
           sha256sum Second-Memory-* > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Second Memory $VERSION" --notes-file ../RELEASE.md --latest ./*
           gh release view "$GITHUB_REF_NAME" --json url,assets --jq '.url, (.assets[].name)'

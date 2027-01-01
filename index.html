@@ -61,7 +61,7 @@
         </section>
 
         <button class="reminder-mini" id="openReminder"><span>◷</span><span><small>STUDY PING</small><b id="reminderState">设置提醒</b></span></button>
-        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.29.0 / <span id="saveMode">本地保存</span></p>
+        <p class="sidebar-foot">SAT VOCABULARY SYSTEM<br />V 1.30.0 / <span id="saveMode">本地保存</span></p>
       </aside>
 
       <section class="content">
@@ -158,6 +158,13 @@
         <section class="view" id="planView">
           <div class="plan-panel study-panel">
             <p class="eyebrow">DAILY GOAL / 学习计划</p>
+            <div class="plan-word-group">
+              <label for="planWordGroup">今日学习范围</label>
+              <select id="planWordGroup"><option value="">常规计划（新词 + 到期复习）</option></select>
+              <button type="button" class="quiz-secondary" data-go="library">管理单词组</button>
+            </div>
+            <p class="plan-note">选择单词组后，今天仅学习该组全部单词，到期复习留待常规计划。次日自动恢复常规计划。</p>
+            <div id="regularGoalControls">
             <div class="plan-title">
               <label for="dailyGoal">每天学习多少个新词？</label>
               <strong><input id="goalValue" type="number" min="1" max="1000" step="1" value="12" inputmode="numeric" aria-label="每日新词数" /> 个 / 天</strong>
@@ -168,14 +175,15 @@
             </div>
             <div class="slider-scale"><span>1 词</span><button type="button" id="goalMidpoint" aria-label="设为每天 100 个新词">100 词</button><span>1000 词</span></div>
             <p class="plan-note" id="goalHint">拖动滑块，松手保存。也可以直接输入词数，按回车保存。每 20 个新词一组，到期复习另计。</p>
+            </div>
             <p id="goalGroups"></p>
             <div class="plan-breakdown">
               <div><strong id="planReview">0</strong><span>今日复习</span></div>
-              <div><strong id="planNew">0</strong><span>今日新词</span></div>
+              <div><strong id="planNew">0</strong><span id="planNewLabel">今日新词</span></div>
               <div><strong id="planDone">0</strong><span>已经完成</span></div>
             </div>
             <p id="planNote" class="plan-note" role="status"></p>
-            <div class="review-rules">
+            <div class="review-rules" id="regularReviewRules">
               <h3>什么时候再见？</h3>
               <p>新词至少达到 2 星。复习要比本轮开始时多 1 星，已满 5 星的词答对即可。</p>
               <div class="review-intervals"><span>2 星 <b>1 天后</b></span><span>3 星 <b>2 天后</b></span><span>4 星 <b>4 天后</b></span><span>5 星 <b>7 天后</b></span></div>
@@ -324,6 +332,11 @@
 
         <section class="view" id="libraryView">
           <div class="library-heading"><h2>我的词库</h2><label class="search"><span>⌕</span><input id="searchWords" placeholder="搜索单词或释义" aria-label="搜索单词或释义" /></label></div>
+          <section class="word-group-bar" aria-label="单词组">
+            <div class="word-group-filter"><label for="libraryGroupFilter">单词组</label><select id="libraryGroupFilter"><option value="">全部单词</option></select></div>
+            <div class="word-group-buttons"><button type="button" id="newWordGroup" class="primary-button">＋ 新建组</button><button type="button" id="editWordGroup" class="quiz-secondary" hidden>编辑组</button><button type="button" id="deleteWordGroup" class="quiz-secondary" hidden>删除组</button></div>
+            <p id="libraryGroupSummary" role="status"></p>
+          </section>
           <div class="library-tabs" aria-label="按记忆程度筛选">
             <button class="active" data-filter="all">全部 <b id="allCount">0</b></button>
             <button data-filter="mastered">熟记 <span>5 星</span> <b id="masteredCount">0</b></button>
@@ -600,6 +613,30 @@
         <div class="tour-controls"><button id="tourBack">上一步</button><button id="tourNext">下一步</button></div>
       </aside>
     </div>
+    <dialog id="wordGroupDialog" class="study-panel word-group-dialog" aria-labelledby="wordGroupTitle">
+      <form id="wordGroupForm">
+        <h2 id="wordGroupTitle">新建单词组</h2>
+        <label for="wordGroupName">组名</label><input id="wordGroupName" maxlength="80" required placeholder="例如：SAT 阅读词汇">
+        <div class="word-group-editor-heading"><label for="wordGroupSearch">选择组内单词</label><span id="wordGroupSelectionCount"></span></div>
+        <input id="wordGroupSearch" type="search" placeholder="搜索我的词库" autocomplete="off">
+        <div class="word-group-buttons"><button type="button" id="wordGroupSelectAll" class="quiz-secondary">全选匹配结果</button><button type="button" id="wordGroupClearAll" class="quiz-secondary">清除匹配结果</button></div>
+        <div class="word-group-choices" id="wordGroupChoices"></div>
+        <div class="library-pagination"><button type="button" id="wordGroupEditorPrev">上一页</button><span id="wordGroupEditorPage"></span><button type="button" id="wordGroupEditorNext">下一页</button></div>
+        <p id="wordGroupError" role="alert"></p>
+        <div class="plan-actions"><button type="button" id="cancelWordGroup" class="quiz-secondary">取消</button><button type="submit" class="primary-button">保存单词组</button></div>
+      </form>
+    </dialog>
+    <dialog id="wordMembershipDialog" class="study-panel word-group-dialog" aria-labelledby="wordMembershipTitle">
+      <form id="wordMembershipForm">
+        <h2 id="wordMembershipTitle">选择所属单词组</h2><p id="wordMembershipWord"></p>
+        <div class="word-group-choices" id="wordMembershipChoices"></div>
+        <div class="plan-actions"><button type="button" id="cancelWordMembership" class="quiz-secondary">取消</button><button type="submit" class="primary-button">保存分组</button></div>
+      </form>
+    </dialog>
+    <dialog id="deleteWordGroupDialog" class="study-panel word-group-dialog" aria-labelledby="deleteWordGroupTitle">
+      <h2 id="deleteWordGroupTitle">删除单词组</h2><p>确认删除「<strong id="deleteWordGroupName"></strong>」的分组？其单词仍属于我的词库。</p>
+      <div class="plan-actions"><button type="button" id="cancelDeleteWordGroup" class="quiz-secondary">取消</button><button type="button" id="confirmDeleteWordGroup" class="primary-button">删除组</button></div>
+    </dialog>
     <script src="buddy-core.js"></script>
     <script src="buddy-art.js"></script>
     <script src="sync-data.js"></script>
@@ -609,6 +646,7 @@
     <script src="sat-words.js"></script>
     <script src="sat-relations.js"></script>
     <script src="study.js"></script>
+    <script src="word-groups.js"></script>
     <script src="pronunciation.js"></script>
     <script src="daily-quiz.js"></script>
     <script src="today.js"></script>

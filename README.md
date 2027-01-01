@@ -2,10 +2,11 @@
 
 Second Memory 是一款面向 Windows、macOS、Android 和 iOS 的英语学习应用。用离线大词典建立自己的词库，再按每日计划翻卡、听美式发音、复习和测试。最新 Windows 版可在「设置 → 风格」中切换梦核风、汽水风、科技风、星月夜和圣诞节。
 
-## Windows 历史版本
+## 桌面版历史版本
 
 | 版本 | 主要变化 |
 | --- | --- |
+| [1.30.0](https://github.com/paizheng0827-code/second-memory/releases/tag/v1.30.0) | 自定义单词组、指定今日学习词组，并发布 Windows 和双架构 macOS 版本 |
 | [1.29.0](https://github.com/paizheng0827-code/second-memory/releases/tag/v1.29.0) | SAT 连接词分类测试、双向同反义词索引和词条跳转 |
 | [1.28.0](https://github.com/paizheng0827-code/second-memory/releases/tag/v1.28.0) | 超级挑战、四种全服榜单、经验与伙伴等级、记忆回环图标、取词弹窗自动关闭 |
 | [1.27.3](https://github.com/paizheng0827-code/second-memory/releases/tag/v1.27.3) | 计划滑块中点为 100 词，可直接输入词数。学习圈支持每日 1000 词 |
@@ -26,7 +27,7 @@ Second Memory 是一款面向 Windows、macOS、Android 和 iOS 的英语学习�
 
 ## 下载与运行
 
-当前版本只发布 Windows x64。前往 [GitHub Releases](https://github.com/paizheng0827-code/second-memory/releases/latest) 下载安装包或免安装压缩包。[历史版本](https://github.com/paizheng0827-code/second-memory/releases)保留其他平台已有的文件。
+当前版本发布 Windows x64、Apple 芯片 Mac 和 Intel Mac。前往 [GitHub Releases](https://github.com/paizheng0827-code/second-memory/releases/latest) 下载安装程序或应用压缩包。[历史版本](https://github.com/paizheng0827-code/second-memory/releases)保留其他平台已有的文件。
 
 | 设备 | 在 Assets 选择 | 使用方法 |
 | --- | --- | --- |
@@ -178,6 +179,12 @@ Windows 1.21.0 起，点击右上角头像，选择 **登录 GitHub 并开启云
 | 4 星 | 4 天后 |
 | 5 星 | 7 天后 |
 
+### 自定义单词组
+
+在「我的词库 → 单词组」创建或编辑单词组，搜索并多选组内成员。每个单词可以属于多个组，移出组或删除组时仍可在词库中找到单词。
+
+在「计划 → 今日学习范围」选择一个单词组后，今天会安排该组全部单词，每 20 个词为一个学习分组。当天暂停系统的到期复习任务，次日自动恢复常规计划。可以随时切回常规计划。词组和已完成的学习进度会随 GitHub 云同步保存。
+
 ## 记忆星级和添加时间
 
 “我的词库”保留“全部”，并按星级分为“熟记”（5 星）、“正在记”（3–4 星）和“没记住”（0–2 星）。星星从红色逐级变为绿色。每道题只调整题目单词的星级，答对加 1 星，答错减 1 星，范围为 0–5 星。重练错题也计分。翻卡、自评、跳过和未作答不影响星级。每题反馈和本轮总结都会显示星级变化。
@@ -274,7 +281,7 @@ npm start
 - `npm run test:capture` 使用合成图片和 Windows 英语 OCR 测试原图标记、短语匹配、拼写纠错和 1000 次依次确认。请先运行 `npm test` 准备词典。
 - `npm run test:hook` 检查记忆钩子的编辑入口、重启保存、恢复默认、账号隔离和五种主题下的布局。
 - `npm run test:pk` 用临时学习号和本地数据库检查八人对战、混合出题和七日赛。服务端规则和数据库迁移在 `community/`，使用同一份 `pk-core.js`。运行 `npm test` 包含多人服务测试。
-- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.29.0/`。首次安装依赖和下载打包组件需要联网。
+- `npm run build` 生成 Windows x64 应用和 NSIS 安装程序，输出在 `release-1.30.0/`。首次安装依赖和下载打包组件需要联网。
 - 打包后可双击 `启动 Second Memory.cmd` 启动本地构建。
 
 

@@ -8,6 +8,7 @@ const guest={
   sm_saved_ids:['lucid','apple'], sm_custom_words:[{id:'apple',word:'apple',meaning:'苹果'}],
   sm_word_progress:{apple:{stars:3,addedAt:null,memoryHook:'红苹果'},lucid:{stars:5,addedAt:1700000000000}},
   sm_schedule:{apple:1790000000000}, sm_activity:{'2026-12-20':2},sm_daily_goal:21,
+  sm_word_groups_v1:[{id:'group:reading',name:'阅读词汇',wordIds:['lucid','apple']}],
   sm_learned_v1:['b'.repeat(32),'c'.repeat(32)],
   sm_companion_v1:{seed:'e'.repeat(32),hatched:true,days:['2026-12-20'],rolls:2},
   sm_day_plan:{date:'2026-12-20',entries:[{id:'lucid',status:'done'}]},
@@ -37,6 +38,8 @@ assert.deepEqual(Snapshot.read(store),guest);
 assert(!map.has(key('sm_cloud_v1')));
 assert(!map.has(key('sm_circle_local')));
 assert.equal(map.get('github:42:sm_saved_ids'),'["other"]');
+assert.throws(()=>Snapshot.check({sm_word_groups_v1:[{id:'group:reading',name:'',wordIds:['lucid']}]}),/格式/);
+assert.throws(()=>Snapshot.check({sm_word_groups_v1:[{id:'group:reading',name:'阅读',wordIds:['lucid','lucid']}]}),/格式/);
 assert.throws(()=>Snapshot.copyGuest(store,key,guest),/变化/);
 const second=k=>'google:73:'+k;
 const existing={...guest.sm_companion_v1,seed:'f'.repeat(32),rolls:3};

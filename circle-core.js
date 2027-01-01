@@ -3,7 +3,7 @@ const CircleCore = (() => {
   const rankDay = (now=Date.now()) => new Date(now+8*3600000).toISOString().slice(0,10);
   const normalize = word => String(word||'').normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
   function goal(plan,limit) {
-    const fresh=plan.entries.filter(e=>!e.review && e.status==='done');
+    const fresh=plan.entries.filter(e=>!e.review && e.newWord!==false && e.status==='done');
     return limit>0 && fresh.length>=limit ? {day:plan.date,kind:'goal',value:limit} : null;
   }
   function exam(day,run) {

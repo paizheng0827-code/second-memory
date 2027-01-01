@@ -1,4 +1,5 @@
 let dailyGoal, dayPlan, todayWords = [], cardId = null, wakeAt = 0;
+let selectedPlanGroupId = '';
 let studyGroups = [], activeGroup = null, selectedGroupKey = null;
 let listOrder = [], hideEnglish = false, hideChinese = false;
 const expandedWords = new Set();
@@ -20,7 +21,7 @@ function studyReference(text) {
 
 function statusLabel(entry) {
   if (entry.status === 'done') return '已达标 · ' + Study.intervals[starsFor(entry.id)] + ' 天后复习';
-  const state = entry.status === 'again' ? '再看一次' : entry.status === 'seen' ? '待测试' : entry.review ? '复习' : '新词';
+  const state = entry.status === 'again' ? '再看一次' : entry.status === 'seen' ? '待测试' : entry.review ? '复习' : entry.groupStudy ? '词组学习' : '新词';
   const stars = starsFor(entry.id);
   if (stars >= entry.targetStars) return state + (stars === 5 ? ' · 答对保持 5 星' : ' · 目标至少 ' + entry.targetStars + ' 星');
   return `${state} · ${stars} → ${entry.targetStars} 星`;
@@ -44,23 +45,29 @@ const unfinishedGroup = () => studyGroups.find(group => group.entries.some(item 
 
 function syncToday(personal) {
   const now = Date.now(), prior = dayPlan;
-  dayPlan = Study.makePlan(personal, schedule, prior, dailyGoal, now, starsFor);
+  if (prior?.date !== Study.dateKey(now)) selectedPlanGroupId = '';
+  const focus = WordGroups.get(selectedPlanGroupId);
+  selectedPlanGroupId = focus?.id || '';
+  dayPlan = Study.makeDailyPlan(personal, schedule, prior, dailyGoal, now, starsFor, focus);
   todayKey = dayPlan.date;
   const newDay = prior?.date !== todayKey;
-  if (newDay) {
+  const scopeChanged = (prior?.focusGroup || '') !== selectedPlanGroupId;
+  if (newDay || scopeChanged) {
     selectedGroupKey = null;
     hideEnglish = hideChinese = false;
+  }
+  if (newDay) {
     if ($('#learnView').classList.contains('active')) $('#pageKicker').textContent = 'DAILY DOSE / ' + dateLabel();
     if ($('#planView').classList.contains('active')) $('#pageKicker').textContent = 'STUDY PLAN / ' + dateLabel();
   }
-  studyGroups = Study.groups(dayPlan.entries);
+  studyGroups = Study.groups(dayPlan.entries, Boolean(focus));
   const previousKey = activeGroup?.key;
   activeGroup = studyGroups.find(group => group.key === selectedGroupKey) || unfinishedGroup() || studyGroups[0];
   selectedGroupKey = activeGroup?.key;
   const byId = new Map(personal.map(word => [word.id, word]));
   const entries = activeGroup?.entries || [];
   const ids = entries.map(entry => entry.id);
-  const changed = newDay || previousKey !== selectedGroupKey;
+  const changed = newDay || scopeChanged || previousKey !== selectedGroupKey;
   if (changed || todayWords.some(word => !ids.includes(word.id))) {
     resetDailyQuiz();
     expandedWords.clear();
@@ -110,7 +117,8 @@ function renderGroups() {
   }).join('');
   $('#groupRules').textContent = activeGroup.review
     ? '复习目标按开始时的星级计算，每个词至少升 1 星，满星词答对并保持 5 星。'
-    : '每个新词在测试中达到 2 星才算学会。翻卡不计星，复习不占新词名额。';
+    : dayPlan.focusGroup ? '仅学习所选词组。新词达到 2 星，已学词按起始星级提升 1 星，满星词答对即可。'
+      : '每个新词在测试中达到 2 星才算学会。翻卡不计星，复习不占新词名额。';
   $('#listTitle').textContent = activeGroup.label + ' · 单词表';
   $('#quizHeading').textContent = activeGroup.label + ' · 测试';
   $('#listBreakdown').textContent = `本组已达标 ${doneCount(activeGroup.entries)} / ${todayWords.length} 词`;
@@ -187,15 +195,22 @@ function renderPlan(size) {
   const reviews = dayPlan.entries.filter(item => item.review).length;
   const fresh = dayPlan.entries.length - reviews;
   if (document.activeElement !== $('#goalValue')) displayGoal(dailyGoal);
+  WordGroups.renderPlan(selectedPlanGroupId);
+  const focus = WordGroups.get(selectedPlanGroupId);
+  $('#regularGoalControls').hidden = Boolean(focus);
+  $('#regularReviewRules').hidden = Boolean(focus);
+  $('#planNewLabel').textContent = focus ? '词组学习' : '今日新词';
   $('#planReview').textContent = reviews;
   $('#planNew').textContent = fresh;
   $('#planDone').textContent = doneCount(dayPlan.entries);
-  const full = Math.floor(dailyGoal / 20), rest = dailyGoal % 20;
+  const planned = focus ? fresh : dailyGoal;
+  const full = Math.floor(planned / 20), rest = planned % 20;
   const sizes = full > 3 ? [`${full} × 20`] : Array(full).fill(20);
   if (rest) sizes.push(rest);
-  $('#goalGroups').textContent = `新词分 ${Math.ceil(dailyGoal / 20)} 组　·　${sizes.join(' + ')} 词`;
+  $('#goalGroups').textContent = planned ? `${focus ? '词组' : '新词'}分 ${Math.ceil(planned / 20)} 组　·　${sizes.join(' + ')} 词` : '词组暂无单词';
   let note = `今天安排 ${fresh} 个新词，另有 ${reviews} 个到期复习词。`;
-  if (!size) note = '我的词库还是空的。先去大词典选词，或自己添加单词。';
+  if (focus) note = `今日词组「${focus.name}」共 ${fresh} 词。${fresh ? '' : '可以前往我的词库添加该组单词。'}`;
+  else if (!size) note = '我的词库还是空的。先去大词典选词，或自己添加单词。';
   else if (fresh > dailyGoal) note += '已保留今天练过的新词，明天按新目标安排。';
   else if (fresh < dailyGoal) note += '可学的新词少于计划，可以继续加词。';
   $('#planNote').textContent = note;
@@ -225,13 +240,14 @@ function renderStudyCard(size) {
   $('#noticeLabel').textContent = activeGroup?.label || 'YOUR WORD GARDEN';
   $('#noticeTitle').textContent = !size ? '先收下你的第一个词' : !activeGroup ? '今天没有待学的词'
     : remaining ? '还有 ' + remaining + ' 个词待达标' : next ? '本组已达标 ✦' : '今日单词已学完 ✦';
-  $('#noticeText').textContent = !size ? '在大词典里选择「加入我的词库」，或自己添加单词。'
+  $('#noticeText').textContent = dayPlan.focusGroup && !activeGroup ? '当前词组没有单词，可以在我的词库中管理组内单词，或更换今天的学习范围。'
+    : !size ? '在大词典里选择「加入我的词库」，或自己添加单词。'
     : !activeGroup ? '词库里的词都还没到复习时间。你也可以加入新词。'
     : remaining ? (waiting ? `还有 ${waiting} 个词将在一分钟内重新出现。` : '') + '做测试提升星级，达到每个词的目标后完成本组。'
     : next ? '继续学习「' + next.label + '」，或回看本组词卡。'
     : `今天已达标 ${dayPlan.entries.length} 个词。下次复习将按每个词的星级安排。`;
-  $('#noticeAction').textContent = !activeGroup ? '去大词典选词 →' : !remaining && next ? '继续下一组 →' : '去测试 ↓';
-  $('#noticeExtra').textContent = activeGroup ? '再看一遍单词卡' : '自己添加单词';
+  $('#noticeAction').textContent = !activeGroup ? dayPlan.focusGroup ? '去我的词库 →' : '去大词典选词 →' : !remaining && next ? '继续下一组 →' : '去测试 ↓';
+  $('#noticeExtra').textContent = activeGroup ? '再看一遍单词卡' : dayPlan.focusGroup ? '调整计划' : '自己添加单词';
 }
 
 function checkStudyClock() {
@@ -244,7 +260,7 @@ function checkStudyClock() {
 function recordStudy(id, rating) {
   const entry = dayPlan.entries.find(item => item.id === id);
   if (!entry || !rating) return '';
-  if (Study.grade(entry, rating.after, schedule, Date.now())) {
+  if (Study.gradeDailyPlan(dayPlan, entry, rating.after, schedule, Date.now())) {
     activity[todayKey] = (activity[todayKey] || 0) + 1;
     storage.set('sm_activity', activity);
   }
@@ -351,22 +367,29 @@ function renderDailyList() {
 function initToday() {
   dailyGoal = Study.goal(storage.get('sm_daily_goal', 12));
   dayPlan = storage.get('sm_day_plan', null);
+  selectedPlanGroupId = dayPlan?.date === Study.dateKey(Date.now()) ? dayPlan.focusGroup || '' : '';
   selectedGroupKey = dayPlan?.group;
   $('#groupTabs').addEventListener('click', event => {
     const button = event.target.closest('[data-group]');
     if (button) switchGroup(button.dataset.group);
   });
   initGoalControls();
+  $('#planWordGroup').addEventListener('change', event => {
+    const id = event.target.value;
+    checkStudyClock();
+    selectedPlanGroupId = id;
+    renderCounts(); renderLibrary();
+  });
   document.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => showView(button.dataset.go)));
   document.querySelectorAll('[data-jump]').forEach(button => button.addEventListener('click', () => jumpTo(button.dataset.jump)));
   $('.brand').addEventListener('click', event => { event.preventDefault(); showView('learn'); });
   $('#noticeAction').addEventListener('click', () => {
-    if (!activeGroup) return showView('dictionary');
+    if (!activeGroup) return showView(dayPlan.focusGroup ? 'library' : 'dictionary');
     const next = unfinishedGroup();
     if (next && doneCount(activeGroup.entries) === todayWords.length) return switchGroup(next.key);
     jumpTo('dailyQuiz');
   });
-  $('#noticeExtra').addEventListener('click', () => todayWords.length ? selectStudyCard(todayWords[0].id) : showView('add'));
+  $('#noticeExtra').addEventListener('click', () => todayWords.length ? selectStudyCard(todayWords[0].id) : showView(dayPlan.focusGroup ? 'plan' : 'add'));
   $('#closeLibraryWord').addEventListener('click', () => $('#libraryWordDialog').close());
   $('#toggleEnglish').addEventListener('click', () => { hideEnglish = !hideEnglish; expandedWords.clear(); renderDailyList(); });
   $('#toggleChinese').addEventListener('click', () => { hideChinese = !hideChinese; expandedWords.clear(); renderDailyList(); });

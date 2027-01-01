@@ -23,7 +23,7 @@ const PK = (() => {
       && (n>2||!c.partial) && parts(c,n)[0]>=0;
   }
   function summary(plan,limit,exam) {
-    const fresh=plan.entries.filter(e=>!e.review && e.status==='done').length;
+    const fresh=plan.entries.filter(e=>!e.review && e.newWord!==false && e.status==='done').length;
     const reviews=plan.entries.filter(e=>e.review);
     const done=reviews.filter(e=>e.status==='done').length;
     const best=exam?.date===plan.date && exam.ids?.length?Object.values(exam.best||{}):[];
