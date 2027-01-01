@@ -8,6 +8,11 @@ on:
         description: Only compile and smoke-test the native capture helper
         type: boolean
         default: false
+      architecture:
+        description: Architecture to package
+        type: choice
+        default: both
+        options: [both, arm64, x64]
 
 permissions:
   contents: read
@@ -19,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: ${{ fromJSON(inputs.capture_only && '["arm64"]' || '["arm64","x64"]') }}
+        arch: ${{ fromJSON((inputs.capture_only || inputs.architecture == 'arm64') && '["arm64"]' || inputs.architecture == 'x64' && '["x64"]' || '["arm64","x64"]') }}
 
     steps:
       - name: Checkout source
@@ -48,6 +53,7 @@ jobs:
 
       - name: Verify packaged Mac capture
         if: ${{ !inputs.capture_only }}
+        timeout-minutes: 4
         run: |
           sub=mac
           expected=x86_64
@@ -55,11 +61,15 @@ jobs:
           app="$PWD/release-mac-${{ matrix.arch }}/$sub/Second Memory.app"
           test -x "$app/Contents/Helpers/mac-capture"
           test "$(lipo -archs "$app/Contents/MacOS/Second Memory")" = "$expected"
+          codesign --force --deep --timestamp=none --sign - "$app"
+          codesign --verify --deep --strict "$app"
           "$app/Contents/Helpers/mac-capture" --self-test
           node tests/mac-selection-start.test.js "$app/Contents/Helpers/mac-capture"
           if [[ "$(uname -m)" == "$expected" ]]; then
             SM_TEST_MAC_APP="$app" npm run test:capture -- --packaged
           fi
+          version="$(node -p "require('./package.json').version")"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$PWD/release-mac-${{ matrix.arch }}/Second-Memory-$version-mac-${{ matrix.arch }}-verified.zip"
 
       - name: Upload installers
         if: ${{ !inputs.capture_only }}

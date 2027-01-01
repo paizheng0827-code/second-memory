@@ -24,7 +24,7 @@ function hiddenWindow(options) {
 }
 const host={
   app:{isPackaged:packaged,whenReady:()=>({then:callback=>{ready=callback()}}),getPath:k=>app.getPath(k),on(){}},
-  BrowserWindow:hiddenWindow,ipcMain,globalShortcut:{register:()=>true,unregisterAll(){}},
+  BrowserWindow:hiddenWindow,ipcMain,globalShortcut:{register:()=>true,unregister(){},unregisterAll(){}},
   screen:{getDisplayNearestPoint:()=>display,getAllDisplays:()=>[display],getCursorScreenPoint:()=>({x:20,y:20})},
   systemPreferences:{getMediaAccessStatus:()=> 'granted'},
   desktopCapturer:{getSources:async()=>[{display_id:'10',thumbnail}]}
@@ -63,7 +63,15 @@ async function open(lines, width=1350) {
   await view("typeof current!=='undefined' && !!current && $('#snapshot').naturalWidth>0");
   return active._lookupInitial.words;
 }
-setTimeout(()=>{console.error('Timeout',errors);app.exit(1)},105000);
+const timeout=setTimeout(()=>{console.error('Timeout',errors);process.exit(1)},105000);
+async function finish(code) {
+  clearTimeout(timeout);
+  try {
+    await vm.runInContext('dictionaryWorker?.terminate()',context);
+    for (const window of windows) if (!window.isDestroyed()) window.destroy();
+  } catch (error) { console.error(error); code=1; }
+  process.exit(code);
+}
 app.whenReady().then(async()=>{
   vm.runInContext(fs.readFileSync(path.join(source,'main.js'),'utf8'),context);
   await ready;
@@ -79,7 +87,7 @@ app.whenReady().then(async()=>{
     await view("current?.term==='college'");
     assert(!errors.length, errors.join(' '));
     console.log('MAC_CAPTURE_UI_OK',packaged?'packaged':'development');
-    app.exit(0);
+    await finish(0);
     return;
   }
   const twenty=await open(['college of pharmacy, lucid apple','mitigate focus science green puppy',
@@ -158,5 +166,5 @@ app.whenReady().then(async()=>{
   await click('#save');await view('complete');
   assert.equal(await windows[0].webContents.executeJavaScript('personalWords().length'),13);
   assert.deepEqual(errors,[]);
-  console.log('CAPTURE_DESKTOP_OK',packaged?'packaged':'development');app.exit(0);
-}).catch(error=>{console.error(error,errors);app.exit(1)});
+  console.log('CAPTURE_DESKTOP_OK',packaged?'packaged':'development');await finish(0);
+}).catch(error=>{console.error(error,errors);finish(1)});

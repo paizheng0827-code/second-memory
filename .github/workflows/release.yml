@@ -69,6 +69,7 @@ jobs:
           Copy-Item -LiteralPath "$dir\Second Memory Setup $env:VERSION.exe" -Destination "$out\Second-Memory-Setup-$env:VERSION.exe"
           [IO.Compression.ZipFile]::CreateFromDirectory("$dir\win-unpacked","$out\Second-Memory-$env:VERSION-win-x64.zip")
       - if: runner.os == 'macOS'
+        timeout-minutes: 20
         run: |
           npm run mac:capture
           mkdir packages
