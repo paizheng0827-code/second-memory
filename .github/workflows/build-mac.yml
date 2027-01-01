@@ -38,6 +38,7 @@ jobs:
         run: |
           npm run mac:capture
           node tests/mac-selection-start.test.js
+          node tests/mac-selection-system.test.js
 
       - name: Build macOS
         if: ${{ !inputs.capture_only }}
