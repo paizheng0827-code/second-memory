@@ -3,6 +3,11 @@ name: Build Second Memory macOS
 
 on:
   workflow_dispatch:
+    inputs:
+      capture_only:
+        description: Only compile and smoke-test the native capture helper
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -14,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [arm64, x64]
+        arch: ${{ fromJSON(inputs.capture_only && '["arm64"]' || '["arm64","x64"]') }}
 
     steps:
       - name: Checkout source
@@ -28,12 +33,20 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Native capture smoke test
+        if: inputs.capture_only
+        run: |
+          npm run mac:capture
+          node tests/mac-selection-start.test.js
+
       - name: Build macOS
+        if: ${{ !inputs.capture_only }}
         run: npm run build:mac -- --${{ matrix.arch }} --config.directories.output=release-mac-${{ matrix.arch }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
 
       - name: Verify packaged Mac capture
+        if: ${{ !inputs.capture_only }}
         run: |
           sub=mac
           expected=x86_64
@@ -42,11 +55,13 @@ jobs:
           test -x "$app/Contents/Helpers/mac-capture"
           test "$(lipo -archs "$app/Contents/MacOS/Second Memory")" = "$expected"
           "$app/Contents/Helpers/mac-capture" --self-test
+          node tests/mac-selection-start.test.js "$app/Contents/Helpers/mac-capture"
           if [[ "$(uname -m)" == "$expected" ]]; then
             SM_TEST_MAC_APP="$app" npm run test:capture -- --packaged
           fi
 
       - name: Upload installers
+        if: ${{ !inputs.capture_only }}
         uses: actions/upload-artifact@v4
         with:
           name: Second-Memory-macOS-${{ matrix.arch }}

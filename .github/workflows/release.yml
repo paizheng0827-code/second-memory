@@ -86,6 +86,7 @@ jobs:
             codesign --force --deep --timestamp=none --sign - "$app"
             codesign --verify --deep --strict "$app"
             "$app/Contents/Helpers/mac-capture" --self-test
+            node tests/mac-selection-start.test.js "$app/Contents/Helpers/mac-capture"
             if [[ "$(uname -m)" == "$expected" ]]; then
               SM_TEST_MAC_APP="$PWD/$app" npm run test:capture -- --packaged
             fi
