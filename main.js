@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, screen, desktopCapturer, globalShortcut, nativeTheme, Notification: DesktopNotification } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, screen, desktopCapturer, globalShortcut, nativeTheme, systemPreferences, Notification: DesktopNotification } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const os = require('node:os');
@@ -18,6 +18,11 @@ let registeredShortcut = null;
 let selectionMonitor = null;
 let selectionState = 'off';
 let selectionError = '';
+const captureSupported = process.platform === 'win32' || process.platform === 'darwin';
+const isMac = process.platform === 'darwin';
+const macCaptureHelper = () => app.isPackaged
+  ? path.join(process.resourcesPath, '..', 'Helpers', 'mac-capture')
+  : path.join(__dirname, '.local-mac-capture', 'mac-capture');
 const captureDefaults = { closeScreenshotOutside: true, closeSelectionOutside: true, screenshotEnabled: true, selectionEnabled: false, shortcut: 'CommandOrControl+Shift+X' };
 let captureSettings = { ...captureDefaults };
 let requestNumber = 0;
@@ -49,18 +54,31 @@ function createWindow() {
   window.webContents.once('did-finish-load', () => { if (!window.isDestroyed()) window.show(); });
   window.loadFile('index.html');
   window.webContents.setWindowOpenHandler(({ url }) => { if (url.startsWith('https://platform.openai.com/')) shell.openExternal(url); return { action: 'deny' }; });
-  window.on('closed', () => { if (mainWindow === window) { mainWindow = null; if (captureWindow && !captureWindow.isDestroyed()) captureWindow.close(); if (lookupWindow && !lookupWindow.isDestroyed()) lookupWindow.close(); } });
+  window.on('focus', () => { if (isMac) sendCaptureState(); });
+  window.on('closed', () => {
+    if (mainWindow !== window) return;
+    mainWindow = null;
+    if (captureWindow && !captureWindow.isDestroyed()) captureWindow.close();
+    if (lookupWindow && !lookupWindow.isDestroyed()) lookupWindow.close();
+    if (isMac) {
+      stopSelectionMonitor();
+      if (registeredShortcut) globalShortcut.unregister(registeredShortcut);
+      registeredShortcut = null; shortcutRegistered = false;
+    }
+  });
+}
+function startCaptureServices() {
+  if (!captureSupported) return;
+  try { updateRegisteredShortcut(captureSettings); } catch { shortcutRegistered = false; }
+  if (captureSettings.selectionEnabled) startSelectionMonitor();
 }
 app.whenReady().then(async () => {
   if (process.platform==='win32') app.setAppUserModelId?.('com.secondmemory.desktop');
   await Promise.all([loadCaptureSettings(),accounts.restore()]); createWindow();
-  if (process.platform === 'win32') {
-    try { updateRegisteredShortcut(captureSettings); } catch { shortcutRegistered = false; }
-    if (captureSettings.selectionEnabled) startSelectionMonitor();
-  }
+  startCaptureServices();
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
-app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
+app.on('activate', () => { if (!mainWindow || mainWindow.isDestroyed()) { createWindow(); startCaptureServices(); } });
 app.on('will-quit', () => { stopSelectionMonitor(); globalShortcut.unregisterAll(); if (dictionaryWorker) dictionaryWorker.terminate(); });
 
 function getDictionaryWorker() {
@@ -130,43 +148,54 @@ function updateRegisteredShortcut(settings) {
     registeredShortcut = wanted; shortcutRegistered = true;
   }
 }
-function captureState() { return { ...captureSettings, shortcutRegistered, selectionState, selectionError, supported: process.platform === 'win32' }; }
+function macScreenPermission() {
+  try { return systemPreferences?.getMediaAccessStatus('screen') || 'unknown'; } catch { return 'unknown'; }
+}
+const macScreenPermissionMessage = '请在 macOS 系统设置 → 隐私与安全性 → 屏幕录制（或屏幕与系统录音）中允许 Second Memory，然后重新打开应用。';
+const macSelectionPermissionMessage = '请在 macOS 系统设置 → 隐私与安全性 → 辅助功能中允许 Second Memory（如系统显示取词组件，也请授权），然后重新保存取词设置。';
+function captureState() { return { ...captureSettings, shortcutRegistered, selectionState, selectionError, supported: captureSupported,
+  platform: process.platform, ...(isMac ? { screenPermission: macScreenPermission() } : {}) }; }
 function sendCaptureState() { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('capture-settings-status', captureState()); }
 function stopSelectionMonitor() {
   const child = selectionMonitor; selectionMonitor = null; selectionState = 'off'; selectionError = '';
   if (child && !child.killed) child.kill();
 }
-function startSelectionMonitor() {
-  if (selectionMonitor || process.platform !== 'win32') return;
+function startSelectionMonitor(prompt = false) {
+  if (selectionMonitor || !captureSupported) return;
   selectionState = 'starting'; selectionError = ''; sendCaptureState();
   const script = app.isPackaged ? path.join(process.resourcesPath, 'selection-monitor.ps1') : path.join(__dirname, 'selection-monitor.ps1');
-  const executable = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const executable = isMac ? macCaptureHelper() : path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const args = isMac ? ['selection', String(process.pid), ...(prompt ? ['--prompt'] : [])]
+    : ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-OwnerPid', String(process.pid)];
+  const failureMessage = isMac ? 'Mac 选中取词组件无法启动，请检查辅助功能权限，并重新保存取词设置。' : '选中取词已停止，请检查 Windows 无障碍组件并重新保存设置。';
   let child;
-  try { child = spawn(executable, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-OwnerPid', String(process.pid)], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); }
-  catch { selectionState = 'error'; selectionError = '选中取词无法启动，请检查 Windows 无障碍组件。'; sendCaptureState(); return; }
+  try { child = spawn(executable, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); }
+  catch { selectionState = 'error'; selectionError = failureMessage; sendCaptureState(); return; }
   selectionMonitor = child; let buffer = '';
   child.stdout.setEncoding('utf8'); child.stdout.on('data', chunk => {
     if (selectionMonitor !== child || !captureSettings.selectionEnabled) return;
     buffer += chunk; if (buffer.length > 8192) buffer = '';
     let newline; while ((newline = buffer.indexOf('\n')) >= 0) {
       const line = buffer.slice(0, newline).trim(); buffer = buffer.slice(newline + 1);
-      if (line === 'READY') { selectionState = 'running'; sendCaptureState(); continue; }
+      if (line === 'READY') { selectionState = 'running'; selectionError = ''; sendCaptureState(); continue; }
+      if (isMac && line === 'PERMISSION') { selectionState = 'permission'; selectionError = macSelectionPermissionMessage; sendCaptureState(); continue; }
+      if (selectionState !== 'running') continue;
       if (lookupWindow?._lookupInitial?.capture) continue;
       const match = line.match(/^TEXT\|(-?\d+)\|(-?\d+)\|([A-Za-z0-9+/=]+)$/); if (!match || captureBusy) continue;
       const text = Buffer.from(match[3], 'base64').toString('utf8').trim();
       if (text.length > 120 || !/^[a-zA-Z]+(?:[-'][a-zA-Z]+)*(?: [a-zA-Z]+(?:[-'][a-zA-Z]+)*)*$/.test(text)) continue;
       let point = { x: Number(match[1]), y: Number(match[2]) }; if (!Number.isSafeInteger(point.x) || !Number.isSafeInteger(point.y)) continue;
-      try { point = screen.screenToDipPoint(point); } catch {}
+      if (!isMac) { try { point = screen.screenToDipPoint(point); } catch {} }
       popupAt({ x: point.x, y: point.y, width: 0, height: 0 }, { text, status: '' });
     }
   });
   child.stderr.on('data', () => {});
-  const failed = () => { if (selectionMonitor !== child) return; selectionMonitor = null; selectionState = 'error'; selectionError = '选中取词已停止，请检查 Windows 无障碍组件并重新保存设置。'; sendCaptureState(); };
+  const failed = () => { if (selectionMonitor !== child) return; selectionMonitor = null; selectionState = 'error'; selectionError = failureMessage; sendCaptureState(); };
   child.on('error', failed); child.on('exit', failed);
 }
 async function saveCaptureSettings(value) {
   if (!value || typeof value.screenshotEnabled !== 'boolean' || typeof value.selectionEnabled !== 'boolean' || !validShortcut(value.shortcut)) throw new Error('请选择有效的快捷键组合。');
-  if (process.platform !== 'win32') throw new Error('屏幕取词和选中取词目前支持 Windows。');
+  if (!captureSupported) throw new Error('屏幕取词和选中取词目前支持 Windows 和 macOS。');
   const next = { screenshotEnabled: value.screenshotEnabled, selectionEnabled: value.selectionEnabled, shortcut: value.shortcut };
   for (const key of ['closeScreenshotOutside','closeSelectionOutside']) {
     if (value[key] !== undefined && typeof value[key] !== 'boolean') throw new Error('请检查取词窗口设置。');
@@ -177,7 +206,10 @@ async function saveCaptureSettings(value) {
   try { await fs.mkdir(app.getPath('userData'), { recursive: true }); await fs.writeFile(path.join(app.getPath('userData'), 'capture-settings.json'), JSON.stringify(next), 'utf8'); }
   catch { try { updateRegisteredShortcut(previous); } catch {} throw new Error('设置保存失败，请检查应用的数据目录。'); }
   captureSettings = next;
-  if (next.selectionEnabled) { if (selectionState === 'error') stopSelectionMonitor(); startSelectionMonitor(); } else stopSelectionMonitor();
+  if (next.selectionEnabled) {
+    if (selectionState === 'error' || selectionState === 'permission') stopSelectionMonitor();
+    startSelectionMonitor(true);
+  } else stopSelectionMonitor();
   if (!next.screenshotEnabled && captureWindow && !captureWindow.isDestroyed()) captureWindow.close();
   sendCaptureState(); return captureState();
 }
@@ -191,6 +223,7 @@ function popupAt(bounds, initial = { text: '', status: '正在本机识别英文
   const y = Math.max(area.y, Math.min(bounds.y + bounds.height + 10, area.y + area.height - height));
   const backgroundColor = appTheme==='starry' ? '#11192f' : appTheme==='christmas' ? '#f9f3e4' : '#f8f3fc';
   const window = new BrowserWindow({ x, y, width, height, minWidth: 350, minHeight: 400, frame: false, resizable: true, alwaysOnTop: true, skipTaskbar: true, backgroundColor, icon: appIcon, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  if (isMac) window.setVisibleOnAllWorkspaces?.(true, { visibleOnFullScreen: true });
   lookupWindow = window;
   window._lookupInitial = initial;
   // Single-word OCR and failed OCR both replace _lookupInitial. Keep the original source.
@@ -216,9 +249,10 @@ async function runLocalOcr(image) {
     await fs.writeFile(imagePath, png);
     const script = app.isPackaged ? path.join(process.resourcesPath, 'ocr.ps1') : path.join(__dirname, 'ocr.ps1');
     return await new Promise((resolve, reject) => {
-      const executable = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-      execFile(executable, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-ImagePath', imagePath], { windowsHide: true, timeout: 20000, maxBuffer: 1024 * 1024, encoding: 'utf8' }, (error, stdout, stderr) => {
-        if (error) return reject(new Error(stderr.includes('OCR_LANGUAGE_UNAVAILABLE') ? '请先在 Windows 设置中安装英语文字识别语言包。' : '本机文字识别失败，请检查 Windows 英语 OCR 组件。'));
+      const executable = isMac ? macCaptureHelper() : path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+      const args = isMac ? ['ocr', imagePath] : ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-ImagePath', imagePath];
+      execFile(executable, args, { windowsHide: true, timeout: 20000, maxBuffer: 1024 * 1024, encoding: 'utf8' }, (error, stdout, stderr) => {
+        if (error) return reject(new Error(isMac ? 'Mac 本机文字识别失败，请检查应用文件或重新框选英文。' : String(stderr).includes('OCR_LANGUAGE_UNAVAILABLE') ? '请先在 Windows 设置中安装英语文字识别语言包。' : '本机文字识别失败，请检查 Windows 英语 OCR 组件。'));
         try {
           const raw = stdout.trim();
           if (!raw.startsWith('{')) return resolve({ text: raw });
@@ -235,7 +269,7 @@ async function runLocalOcr(image) {
 }
 
 async function startScreenCapture() {
-  if (process.platform !== 'win32') return { ok: false, message: '屏幕取词目前支持 Windows。' };
+  if (!captureSupported) return { ok: false, message: '屏幕取词目前支持 Windows 和 macOS。' };
   if (!captureSettings.screenshotEnabled) return { ok: false, message: '请先在设置中开启截图取词。' };
   if (captureBusy) return { ok: false, message: '请先完成或取消当前框选。' };
   captureBusy = true;
@@ -245,10 +279,12 @@ async function startScreenCapture() {
     const maxWidth = Math.max(...displays.map(d => Math.ceil(d.bounds.width * d.scaleFactor)));
     const maxHeight = Math.max(...displays.map(d => Math.ceil(d.bounds.height * d.scaleFactor)));
     const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: maxWidth, height: maxHeight }, fetchWindowIcons: false });
+    if (isMac && macScreenPermission() !== 'granted') throw new Error(macScreenPermissionMessage);
     const source = sources.find(item => item.display_id === String(display.id)) || (sources.length === 1 ? sources[0] : null);
     if (!source || source.thumbnail.isEmpty()) throw new Error('无法读取当前屏幕，请检查系统的屏幕录制权限。');
     const screenshot = source.thumbnail; const bounds = display.bounds;
     const overlay = new BrowserWindow({ ...bounds, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, movable: false, alwaysOnTop: true, skipTaskbar: true, hasShadow: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+    if (isMac) { overlay.setVisibleOnAllWorkspaces?.(true, { visibleOnFullScreen: true }); overlay.setAlwaysOnTop?.(true, 'screen-saver'); }
     captureWindow = overlay;
     overlay.loadFile('capture.html');
     overlay.once('ready-to-show', () => { overlay.show(); overlay.focus(); });
@@ -257,7 +293,11 @@ async function startScreenCapture() {
     overlay._captureImage = screenshot;
     overlay._displayBounds = bounds;
     return { ok: true };
-  } catch (error) { captureBusy = false; return { ok: false, message: error.message || '无法开始屏幕框选。' }; }
+  } catch (error) {
+    captureBusy = false;
+    if (isMac) sendCaptureState();
+    return { ok: false, message: isMac && macScreenPermission() !== 'granted' ? macScreenPermissionMessage : error.message || '无法开始屏幕框选。' };
+  }
 }
 
 ipcMain.handle('capture-start', async event => event.sender === mainWindow?.webContents ? startScreenCapture() : { ok: false, message: '无法启动屏幕取词。' });

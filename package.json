@@ -6,7 +6,8 @@
   "scripts": {
     "dictionary": "node scripts/prepare-dictionary.js",
     "icons": "electron scripts/build-icons.js",
-    "prestart": "npm run dictionary",
+    "mac:capture": "node scripts/prepare-mac-capture.js",
+    "prestart": "npm run dictionary && npm run mac:capture",
     "start": "electron .",
     "pretest": "npm run dictionary",
     "test": "node scripts/run-tests.js",
@@ -25,7 +26,7 @@
     "test:mobile": "npm run mobile -- android && electron tests/mobile-desktop.js",
     "prebuild": "npm run dictionary",
     "build": "electron-builder --win --x64 --publish never",
-    "build:mac": "npm run dictionary && electron-builder --mac dmg zip --publish never",
+    "build:mac": "npm run dictionary && npm run mac:capture && electron-builder --mac dmg zip --publish never",
     "mobile": "npm run dictionary && node scripts/mobile.js"
   },
   "devDependencies": {
@@ -147,6 +148,13 @@
     },
     "mac": {
       "category": "public.app-category.education",
+      "extendInfo": {
+        "NSScreenCaptureUsageDescription": "用于你主动框选截图后，在本机识别英文并查询词典。"
+      },
+      "extraFiles": [{
+        "from": ".local-mac-capture/mac-capture",
+        "to": "Helpers/mac-capture"
+      }],
       "target": [
         "zip"
       ],

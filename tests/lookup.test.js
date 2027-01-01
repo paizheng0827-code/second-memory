@@ -19,6 +19,9 @@ assert.equal(typo.found, false); assert.ok(Array.from(typo.suggestions).includes
 assert.equal(context.queryLocalDictionary('triennial').found, true);
 assert.equal(context.parseCaptureShortcut('Ctrl+Shift+X'), 'CommandOrControl+Shift+X');
 assert.equal(context.parseCaptureShortcut('Alt + Shift + W'), 'Alt+Shift+W');
+assert.equal(context.parseCaptureShortcut('Cmd+Shift+X', 'darwin'), 'CommandOrControl+Shift+X');
+assert.equal(context.parseCaptureShortcut('Ctrl+Option+W', 'darwin'), 'Control+Alt+W');
+assert.equal(context.displayCaptureShortcut('CommandOrControl+Shift+X', 'darwin'), 'Cmd+Shift+X');
 assert.throws(() => context.parseCaptureShortcut('Shift+X'), /Ctrl 或 Alt/);
 assert.throws(() => context.parseCaptureShortcut('Ctrl+Ctrl+X'), /Ctrl 或 Alt/);
 assert.throws(() => context.queryLocalDictionary('<img>'), /英文单词或词组/);
